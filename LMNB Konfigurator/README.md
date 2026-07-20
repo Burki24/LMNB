@@ -17,7 +17,7 @@ Beschreibung des Moduls.
 
 ### 2. Voraussetzungen
 
-- Symcon ab Version 7.1
+- Symcon ab Version 8.1
 
 ### 3. Software-Installation
 
@@ -26,7 +26,7 @@ Beschreibung des Moduls.
 
 ### 4. Einrichten der Instanzen in Symcon
 
- Unter 'Instanz hinzufügen' kann das 'LMNB Konfigurator'-Modul mithilfe des Schnellfilters gefunden werden.  
+ Unter 'Instanz hinzufügen' kann das 'LMNB Konfigurator'-Modul mithilfe des Schnellfilters gefunden werden.
 	- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
 
 __Konfigurationsseite__:
