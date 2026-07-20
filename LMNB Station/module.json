@@ -1,0 +1,12 @@
+{
+    "id": "{EBBF7B1F-2E14-D2C8-05A9-B0F4328799EF}",
+    "name": "LMNB Station",
+    "type": 3,
+    "vendor": "SenMVKU Berlin",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "LMNBST",
+    "url": ""
+}

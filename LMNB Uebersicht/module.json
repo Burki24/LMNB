@@ -1,0 +1,12 @@
+{
+    "id": "{709A4532-51C2-6BB2-04B7-32805C49A861}",
+    "name": "LMNB Uebersicht",
+    "type": 3,
+    "vendor": "SenMVKU Berlin",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "LMNBU",
+    "url": ""
+}

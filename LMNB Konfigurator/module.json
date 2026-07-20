@@ -1,0 +1,12 @@
+{
+    "id": "{075A7C2D-FAEA-E2F9-DDE5-A44CCDECBBE6}",
+    "name": "LMNB Konfigurator",
+    "type": 4,
+    "vendor": "SenMVKU Berlin",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "LMNBKF",
+    "url": ""
+}
