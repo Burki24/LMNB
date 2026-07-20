@@ -1,21 +1,15 @@
 <?php
 
 declare(strict_types=1);
-	class LMNBUebersicht extends IPSModule
+	class LMNBUebersicht extends IPSModuleStrict
 	{
-		public function Create()
+		public function Create(): void
 		{
 			//Never delete this line!
 			parent::Create();
 		}
 
-		public function Destroy()
-		{
-			//Never delete this line!
-			parent::Destroy();
-		}
-
-		public function ApplyChanges()
+		public function ApplyChanges(): void
 		{
 			//Never delete this line!
 			parent::ApplyChanges();
