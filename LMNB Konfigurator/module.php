@@ -15,6 +15,8 @@ class LMNBKonfigurator extends IPSModuleStrict
     public function Create(): void
     {
         parent::Create();
+
+        $this->RegisterPropertyBoolean('ShowInactiveStations', false);
     }
 
     public function ReceiveData(string $JSONString): string
@@ -65,6 +67,11 @@ class LMNBKonfigurator extends IPSModuleStrict
             [
                 'type'    => 'Label',
                 'caption' => 'Select the Berlin air quality monitoring stations to be created.'
+            ],
+            [
+                'type'    => 'CheckBox',
+                'name'    => 'ShowInactiveStations',
+                'caption' => 'Show inactive/historical stations'
             ]
         ];
 
@@ -289,6 +296,8 @@ class LMNBKonfigurator extends IPSModuleStrict
     {
         $values = [];
 
+        $showInactiveStations = $this->ReadPropertyBoolean('ShowInactiveStations');
+
         foreach ($stations as $station) {
             if (!is_array($station)) {
                 $this->SendDebug(__FUNCTION__, 'A station entry is not a JSON object and was skipped.', 0);
@@ -304,6 +313,13 @@ class LMNBKonfigurator extends IPSModuleStrict
             $name = $this->stringValue($station['name'] ?? null, $code);
             $address = $this->normalizeWhitespace($this->stringValue($station['address'] ?? null));
             $active = ($station['active'] ?? false) === true;
+            $instanceID = $existingInstances[$code] ?? 0;
+
+            // Existing instances remain visible even if the station is now inactive.
+            if (!$active && !$showInactiveStations && $instanceID === 0) {
+                continue;
+            }
+
             $activeComponents = $station['activeComponents'] ?? [];
 
             $values[] = [
@@ -315,7 +331,8 @@ class LMNBKonfigurator extends IPSModuleStrict
                 'address'          => $address,
                 'activeComponents' => is_array($activeComponents) ? count($activeComponents) : 0,
                 'measuringStart'   => $this->formatDate($station['measuringStart'] ?? null),
-                'instanceID'       => $existingInstances[$code] ?? 0,
+                'instanceID'       => $instanceID,
+                '_sortGroup'       => $active ? 0 : ($instanceID > 0 ? 1 : 2),
                 'create'           => [
                     'moduleID'      => self::STATION_MODULE_ID,
                     'configuration' => [
@@ -329,8 +346,20 @@ class LMNBKonfigurator extends IPSModuleStrict
 
         usort(
             $values,
-            static fn (array $left, array $right): int => strnatcasecmp((string) $left['code'], (string) $right['code'])
+            static function (array $left, array $right): int {
+                $groupComparison = ((int) $left['_sortGroup']) <=> ((int) $right['_sortGroup']);
+                if ($groupComparison !== 0) {
+                    return $groupComparison;
+                }
+
+                return strnatcasecmp((string) $left['code'], (string) $right['code']);
+            }
         );
+
+        foreach ($values as &$value) {
+            unset($value['_sortGroup']);
+        }
+        unset($value);
 
         return $values;
     }
