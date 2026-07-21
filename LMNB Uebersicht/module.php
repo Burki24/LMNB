@@ -4,14 +4,63 @@ declare(strict_types=1);
 
 class LMNBUebersicht extends IPSModuleStrict
 {
+    private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';
+    private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
+
+    private const TIMER_UPDATE = 'Update';
+
+    private const STATUS_PARENT_MISSING = 200;
+    private const STATUS_API_ERROR = 201;
+    private const STATUS_INVALID_RESPONSE = 202;
+    private const STATUS_NO_DATA = 203;
+
+    /** @var array<string, string> */
+    private const COMPONENT_CAPTIONS = [
+        'pm10' => 'PM10',
+        'no2'  => 'NO₂',
+        'o3'   => 'O₃',
+        'co'   => 'CO',
+        'so2'  => 'SO₂'
+    ];
+
+    /** @var array<int, string> */
+    private const LQI_CAPTIONS = [
+        0 => 'Not determinable',
+        1 => 'Very good',
+        2 => 'Good',
+        3 => 'Satisfactory',
+        4 => 'Sufficient',
+        5 => 'Poor',
+        6 => 'Very poor'
+    ];
+
+    /** @var array<int, int> */
+    private const LQI_COLORS = [
+        0 => 0x808080,
+        1 => 0x1B8A3A,
+        2 => 0x72B043,
+        3 => 0xE5C100,
+        4 => 0xE67E22,
+        5 => 0xD64541,
+        6 => 0x8B1A1A
+    ];
+
     public function Create(): void
     {
         parent::Create();
+
+        $this->RegisterPropertyInteger('UpdateInterval', 15);
+
+        $this->RegisterTimer(
+            self::TIMER_UPDATE,
+            0,
+            'LMNBU_UpdateOverview($_IPS["TARGET"]);'
+        );
     }
 
     public function GetCompatibleParents(): string
     {
-        return '{"type":"connect","moduleIDs":["{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}"]}';
+        return sprintf('{"type":"connect","moduleIDs":["%s"]}', self::API_MODULE_ID);
     }
 
     public function ReceiveData(string $JSONString): string
@@ -24,5 +73,981 @@ class LMNBUebersicht extends IPSModuleStrict
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
+
+        $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+        $this->SetSummary('Berlin');
+        $this->maintainVariables();
+
+        if (!$this->hasParent()) {
+            $this->SetStatus(self::STATUS_PARENT_MISSING);
+            return;
+        }
+
+        $this->setConfiguredTimer();
+        $this->SetStatus(IS_ACTIVE);
+
+        if (IPS_GetKernelRunlevel() === KR_READY) {
+            $this->UpdateOverview();
+        }
+    }
+
+    public function UpdateOverview(): bool
+    {
+        if (!$this->hasParent()) {
+            $this->SetStatus(self::STATUS_PARENT_MISSING);
+            return false;
+        }
+
+        try {
+            $stationData = $this->requestApi('GetStations');
+            $lqiData = $this->requestApi('GetLQIData');
+
+            $stationMap = $this->buildStationMap($stationData);
+            $summary = $this->buildOverviewSummary($lqiData, $stationMap);
+
+            if ($summary['evaluatedStations'] === 0 && $summary['indeterminateStations'] === 0) {
+                $this->SetStatus(self::STATUS_NO_DATA);
+                return false;
+            }
+
+            $this->writeSummaryValues($summary);
+            $this->SetStatus(IS_ACTIVE);
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->SetStatus($this->statusForException($exception));
+
+            return false;
+        }
+    }
+
+    private function maintainVariables(): void
+    {
+        $created = $this->MaintainVariable(
+            'AirQualityIndex',
+            $this->Translate('Berlin air quality index'),
+            VARIABLETYPE_INTEGER,
+            $this->lqiPresentation(),
+            10,
+            true
+        );
+        if ($created) {
+            $this->SetValue('AirQualityIndex', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'WorstStations',
+            $this->Translate('Station(s) with highest index'),
+            VARIABLETYPE_STRING,
+            $this->textPresentation(true),
+            20,
+            true
+        );
+        if ($created) {
+            $this->SetValue('WorstStations', '');
+        }
+
+        $created = $this->MaintainVariable(
+            'DeterminingComponents',
+            $this->Translate('Determining component(s)'),
+            VARIABLETYPE_STRING,
+            $this->textPresentation(false),
+            30,
+            true
+        );
+        if ($created) {
+            $this->SetValue('DeterminingComponents', '');
+        }
+
+        $created = $this->MaintainVariable(
+            'LastMeasurement',
+            $this->Translate('Measurement time'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            40,
+            true
+        );
+        if ($created) {
+            $this->SetValue('LastMeasurement', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'EvaluatedStations',
+            $this->Translate('Evaluated stations'),
+            VARIABLETYPE_INTEGER,
+            $this->countPresentation(),
+            50,
+            true
+        );
+        if ($created) {
+            $this->SetValue('EvaluatedStations', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'IndeterminateStations',
+            $this->Translate('Stations not determinable'),
+            VARIABLETYPE_INTEGER,
+            $this->countPresentation(),
+            60,
+            true
+        );
+        if ($created) {
+            $this->SetValue('IndeterminateStations', 0);
+        }
+
+        for ($lqi = 1; $lqi <= 6; $lqi++) {
+            $created = $this->MaintainVariable(
+                'StationsLQI' . $lqi,
+                sprintf($this->Translate('Stations with LQI %d'), $lqi),
+                VARIABLETYPE_INTEGER,
+                $this->countPresentation(),
+                90 + ($lqi * 10),
+                true
+            );
+
+            if ($created) {
+                $this->SetValue('StationsLQI' . $lqi, 0);
+            }
+        }
+
+        $created = $this->MaintainVariable(
+            'LastSuccessfulUpdate',
+            $this->Translate('Last successful update'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            200,
+            true
+        );
+        if ($created) {
+            $this->SetValue('LastSuccessfulUpdate', 0);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function lqiPresentation(): array
+    {
+        $intervals = [];
+
+        foreach (self::LQI_CAPTIONS as $value => $caption) {
+            $intervals[] = [
+                'IntervalMinValue' => $value,
+                'IntervalMaxValue' => $value + 1,
+                'ConstantActive'   => true,
+                'ConstantValue'    => $value === 0
+                    ? $this->Translate($caption)
+                    : sprintf('%d – %s', $value, $this->Translate($caption)),
+                'ConversionFactor' => 1,
+                'PrefixActive'     => false,
+                'PrefixValue'      => '',
+                'SuffixActive'     => false,
+                'SuffixValue'      => '',
+                'DigitsActive'     => false,
+                'DigitsValue'      => 0,
+                'IconActive'       => false,
+                'IconValue'        => '',
+                'ColorActive'      => true,
+                'Color'            => self::LQI_COLORS[$value]
+            ];
+        }
+
+        return [
+            'PRESENTATION'     => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'MIN'              => 0,
+            'MAX'              => 6,
+            'INTERVALS_ACTIVE' => true,
+            'INTERVALS'        => $this->encodeJson($intervals, '[]')
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function textPresentation(bool $multiline): array
+    {
+        return [
+            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'MULTILINE'    => $multiline
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function countPresentation(): array
+    {
+        return [
+            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'MIN'          => 0,
+            'SUFFIX'       => ' ' . $this->Translate('stations')
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function dateTimePresentation(): array
+    {
+        return [
+            'PRESENTATION'    => VARIABLE_PRESENTATION_DATE_TIME,
+            'DATE'            => 1,
+            'MONTH_TEXT'      => true,
+            'DAY_OF_THE_WEEK' => true,
+            'TIME'            => 1
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $summary
+     */
+    private function writeSummaryValues(array $summary): void
+    {
+        $this->SetValue('AirQualityIndex', $summary['airQualityIndex']);
+        $this->SetValue('WorstStations', implode(', ', $summary['worstStations']));
+        $this->SetValue('DeterminingComponents', implode(', ', $summary['determiningComponents']));
+        $this->SetValue('LastMeasurement', $summary['lastMeasurement']);
+        $this->SetValue('EvaluatedStations', $summary['evaluatedStations']);
+        $this->SetValue('IndeterminateStations', $summary['indeterminateStations']);
+
+        for ($lqi = 1; $lqi <= 6; $lqi++) {
+            $this->SetValue('StationsLQI' . $lqi, $summary['classCounts'][$lqi]);
+        }
+
+        $this->SetValue('LastSuccessfulUpdate', time());
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     *
+     * @return array<string, string>
+     */
+    private function buildStationMap(array $stationData): array
+    {
+        $rows = $this->normalizeRows($stationData);
+        $map = [];
+
+        foreach ($rows as $row) {
+            $code = $this->extractStationCode($row);
+            if ($code === '') {
+                continue;
+            }
+
+            $name = $this->stringValue($row['name'] ?? null);
+            $label = $this->stationLabel($code, $name);
+            $map[$this->canonicalStationCode($code)] = $label;
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $lqiData
+     * @param array<string, string>                           $stationMap
+     *
+     * @return array{
+     *     airQualityIndex: int,
+     *     worstStations: list<string>,
+     *     determiningComponents: list<string>,
+     *     lastMeasurement: int,
+     *     evaluatedStations: int,
+     *     indeterminateStations: int,
+     *     classCounts: array<int, int>
+     * }
+     */
+    private function buildOverviewSummary(array $lqiData, array $stationMap): array
+    {
+        $rows = $this->normalizeRows($lqiData);
+        $records = [];
+
+        foreach ($rows as $row) {
+            $stationCode = $this->extractStationCode($row);
+            if ($stationCode === '') {
+                $this->SendDebug(__FUNCTION__, 'An LQI row without a station code was skipped.', 0);
+                continue;
+            }
+
+            $canonicalCode = $this->canonicalStationCode($stationCode);
+            if ($canonicalCode === '') {
+                continue;
+            }
+
+            if (!isset($records[$canonicalCode])) {
+                $records[$canonicalCode] = [
+                    'code'                => $stationCode,
+                    'latestTimestamp'     => 0,
+                    'overallPresent'      => false,
+                    'overallTimestamp'    => 0,
+                    'overallValue'        => null,
+                    'indeterminate'       => false,
+                    'components'          => []
+                ];
+            }
+
+            $timestamp = $this->extractTimestamp($row);
+            $records[$canonicalCode]['latestTimestamp'] = max(
+                $records[$canonicalCode]['latestTimestamp'],
+                $timestamp
+            );
+
+            $overall = $this->extractOverallLqi($row);
+            if ($overall['present'] && $timestamp >= $records[$canonicalCode]['overallTimestamp']) {
+                $records[$canonicalCode]['overallPresent'] = true;
+                $records[$canonicalCode]['overallTimestamp'] = $timestamp;
+                $records[$canonicalCode]['overallValue'] = $overall['value'];
+                $records[$canonicalCode]['indeterminate'] = $overall['indeterminate'];
+            }
+
+            foreach ($this->extractComponentLqis($row) as $component => $value) {
+                $existingTimestamp = $records[$canonicalCode]['components'][$component]['timestamp'] ?? -1;
+                if ($timestamp < $existingTimestamp) {
+                    continue;
+                }
+
+                $records[$canonicalCode]['components'][$component] = [
+                    'value'     => $value,
+                    'timestamp' => $timestamp
+                ];
+            }
+        }
+
+        $classCounts = array_fill(1, 6, 0);
+        $evaluatedStations = 0;
+        $indeterminateStations = 0;
+        $lastMeasurement = 0;
+        $airQualityIndex = 0;
+        $stationResults = [];
+
+        foreach ($records as $canonicalCode => $record) {
+            $lastMeasurement = max($lastMeasurement, (int) $record['latestTimestamp']);
+
+            $componentValues = [];
+            foreach ($record['components'] as $component => $componentData) {
+                $componentValues[$component] = (int) $componentData['value'];
+                $lastMeasurement = max($lastMeasurement, (int) $componentData['timestamp']);
+            }
+
+            $overallValue = $record['overallValue'];
+            if ($record['overallPresent'] !== true && $componentValues !== []) {
+                $overallValue = max($componentValues);
+            }
+
+            if ($record['indeterminate'] === true && $overallValue === null) {
+                $indeterminateStations++;
+                continue;
+            }
+
+            if (!is_int($overallValue) || $overallValue < 1 || $overallValue > 6) {
+                continue;
+            }
+
+            $evaluatedStations++;
+            $classCounts[$overallValue]++;
+            $airQualityIndex = max($airQualityIndex, $overallValue);
+
+            $determiningComponents = [];
+            foreach ($componentValues as $component => $componentValue) {
+                if ($componentValue === $overallValue) {
+                    $determiningComponents[] = $component;
+                }
+            }
+
+            $stationResults[] = [
+                'code'                  => $canonicalCode,
+                'index'                 => $overallValue,
+                'determiningComponents' => $determiningComponents
+            ];
+        }
+
+        $worstStations = [];
+        $determiningComponents = [];
+
+        if ($airQualityIndex > 0) {
+            foreach ($stationResults as $stationResult) {
+                if ($stationResult['index'] !== $airQualityIndex) {
+                    continue;
+                }
+
+                $code = $stationResult['code'];
+                $worstStations[] = $stationMap[$code] ?? $this->stationLabel($code, '');
+
+                foreach ($stationResult['determiningComponents'] as $component) {
+                    $determiningComponents[$component] = true;
+                }
+            }
+        }
+
+        natcasesort($worstStations);
+        $worstStations = array_values(array_unique($worstStations));
+
+        $componentCaptions = [];
+        foreach (array_keys($determiningComponents) as $component) {
+            $componentCaptions[] = self::COMPONENT_CAPTIONS[$component] ?? strtoupper($component);
+        }
+        sort($componentCaptions, SORT_NATURAL | SORT_FLAG_CASE);
+
+        if ($airQualityIndex > 0 && $componentCaptions === []) {
+            $componentCaptions[] = $this->Translate('Not specified by API');
+        }
+
+        return [
+            'airQualityIndex'       => $airQualityIndex,
+            'worstStations'         => $worstStations,
+            'determiningComponents' => $componentCaptions,
+            'lastMeasurement'       => $lastMeasurement,
+            'evaluatedStations'     => $evaluatedStations,
+            'indeterminateStations' => $indeterminateStations,
+            'classCounts'           => $classCounts
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $data
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeRows(array $data): array
+    {
+        if (array_is_list($data)) {
+            $rows = [];
+            foreach ($data as $row) {
+                if (is_array($row)) {
+                    $rows[] = $row;
+                }
+            }
+
+            return $rows;
+        }
+
+        foreach (['data', 'items', 'values', 'results', 'lqis', 'stations'] as $containerKey) {
+            $container = $data[$containerKey] ?? null;
+            if (is_array($container)) {
+                $rows = $this->normalizeRows($container);
+                if ($rows !== []) {
+                    $parentTimestamp = $this->extractTimestamp($data);
+                    if ($parentTimestamp > 0) {
+                        foreach ($rows as &$row) {
+                            if ($this->extractTimestamp($row) === 0) {
+                                $row['timestamp'] = $parentTimestamp;
+                            }
+                        }
+                        unset($row);
+                    }
+
+                    return $rows;
+                }
+            }
+        }
+
+        if ($this->looksLikeDataRow($data)) {
+            return [$data];
+        }
+
+        $rows = [];
+        foreach ($data as $key => $value) {
+            if (!is_array($value)) {
+                continue;
+            }
+
+            if (!array_is_list($value)) {
+                if ($this->extractStationCode($value) === '' && is_string($key) && $this->isPossibleStationCode($key)) {
+                    $value['station'] = $key;
+                }
+
+                if ($this->looksLikeDataRow($value)) {
+                    $rows[] = $value;
+                    continue;
+                }
+            }
+
+            foreach ($this->normalizeRows($value) as $row) {
+                if ($this->extractStationCode($row) === '' && is_string($key) && $this->isPossibleStationCode($key)) {
+                    $row['station'] = $key;
+                }
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function looksLikeDataRow(array $row): bool
+    {
+        if ($this->extractStationCode($row) !== '') {
+            return true;
+        }
+
+        foreach (array_keys($row) as $key) {
+            if (!is_string($key)) {
+                continue;
+            }
+
+            $normalizedKey = $this->normalizeKey($key);
+            if (in_array($normalizedKey, ['lqi', 'overalllqi', 'airqualityindex', 'datetime', 'timestamp'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function extractStationCode(array $row): string
+    {
+        foreach (['station', 'stationCode', 'station_code', 'measuringStation', 'code'] as $key) {
+            if (!array_key_exists($key, $row)) {
+                continue;
+            }
+
+            $value = $row[$key];
+            if (is_string($value) || is_int($value)) {
+                $code = trim((string) $value);
+                if ($this->isPossibleStationCode($code)) {
+                    return $code;
+                }
+            }
+
+            if (is_array($value)) {
+                foreach (['code', 'stationCode', 'id'] as $nestedKey) {
+                    $nestedValue = $value[$nestedKey] ?? null;
+                    if (is_string($nestedValue) || is_int($nestedValue)) {
+                        $code = trim((string) $nestedValue);
+                        if ($this->isPossibleStationCode($code)) {
+                            return $code;
+                        }
+                    }
+                }
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array{present: bool, value: int|null, indeterminate: bool}
+     */
+    private function extractOverallLqi(array $row): array
+    {
+        $singleComponent = $this->extractComponentCode($row);
+        $rawComponentCode = $this->extractRawComponentCode($row);
+
+        if (in_array($rawComponentCode, ['lqi', 'overalllqi', 'airqualityindex'], true)) {
+            foreach (['value', 'lqi', 'index'] as $valueKey) {
+                if (array_key_exists($valueKey, $row)) {
+                    return $this->parseLqiValue($row[$valueKey], true);
+                }
+            }
+        }
+
+        foreach ($row as $key => $value) {
+            if (!is_string($key)) {
+                continue;
+            }
+
+            $normalizedKey = $this->normalizeKey($key);
+            if (!in_array($normalizedKey, ['lqi', 'overalllqi', 'totallqi', 'airqualityindex', 'overallindex'], true)) {
+                continue;
+            }
+
+            // In rows containing one explicit pollutant, a field named "lqi"
+            // belongs to that pollutant and is not the station's overall index.
+            if ($normalizedKey === 'lqi' && $singleComponent !== '') {
+                continue;
+            }
+
+            if (is_array($value)) {
+                foreach (['value', 'lqi', 'index'] as $nestedKey) {
+                    if (array_key_exists($nestedKey, $value)) {
+                        return $this->parseLqiValue($value[$nestedKey], true);
+                    }
+                }
+            }
+
+            return $this->parseLqiValue($value, true);
+        }
+
+        return [
+            'present'       => false,
+            'value'         => null,
+            'indeterminate' => false
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, int>
+     */
+    private function extractComponentLqis(array $row): array
+    {
+        $components = [];
+
+        foreach ($row as $key => $value) {
+            if (!is_string($key)) {
+                continue;
+            }
+
+            $normalizedKey = $this->normalizeKey($key);
+            foreach (array_keys(self::COMPONENT_CAPTIONS) as $component) {
+                if (!$this->keyRepresentsComponent($normalizedKey, $component)) {
+                    continue;
+                }
+
+                $parsed = $this->parseLqiValue($value, false);
+                if ($parsed['value'] !== null) {
+                    $components[$component] = $parsed['value'];
+                }
+            }
+        }
+
+        foreach (['components', 'componentLqis', 'component_lqis', 'indices', 'values'] as $containerKey) {
+            $container = $row[$containerKey] ?? null;
+            if (!is_array($container)) {
+                continue;
+            }
+
+            if (array_is_list($container)) {
+                foreach ($container as $entry) {
+                    if (!is_array($entry)) {
+                        continue;
+                    }
+
+                    $component = $this->extractComponentCode($entry);
+                    if ($component === '') {
+                        continue;
+                    }
+
+                    foreach (['lqi', 'index', 'value'] as $valueKey) {
+                        if (!array_key_exists($valueKey, $entry)) {
+                            continue;
+                        }
+
+                        $parsed = $this->parseLqiValue($entry[$valueKey], false);
+                        if ($parsed['value'] !== null) {
+                            $components[$component] = $parsed['value'];
+                        }
+                        break;
+                    }
+                }
+            } else {
+                foreach ($container as $componentKey => $componentValue) {
+                    if (!is_string($componentKey)) {
+                        continue;
+                    }
+
+                    $component = $this->normalizeComponentCode($componentKey);
+                    if ($component === '') {
+                        continue;
+                    }
+
+                    if (is_array($componentValue)) {
+                        foreach (['lqi', 'index', 'value'] as $valueKey) {
+                            if (array_key_exists($valueKey, $componentValue)) {
+                                $componentValue = $componentValue[$valueKey];
+                                break;
+                            }
+                        }
+                    }
+
+                    $parsed = $this->parseLqiValue($componentValue, false);
+                    if ($parsed['value'] !== null) {
+                        $components[$component] = $parsed['value'];
+                    }
+                }
+            }
+        }
+
+        $singleComponent = $this->extractComponentCode($row);
+        if ($singleComponent !== '') {
+            foreach (['lqi', 'index', 'value'] as $valueKey) {
+                if (!array_key_exists($valueKey, $row)) {
+                    continue;
+                }
+
+                $parsed = $this->parseLqiValue($row[$valueKey], false);
+                if ($parsed['value'] !== null) {
+                    $components[$singleComponent] = $parsed['value'];
+                }
+                break;
+            }
+        }
+
+        return $components;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function extractComponentCode(array $row): string
+    {
+        $rawComponentCode = $this->extractRawComponentCode($row);
+
+        return $rawComponentCode === '' ? '' : $this->normalizeComponentCode($rawComponentCode);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function extractRawComponentCode(array $row): string
+    {
+        foreach (['core', 'component', 'componentCode', 'component_code', 'pollutant'] as $key) {
+            $value = $row[$key] ?? null;
+            if (is_string($value)) {
+                return $this->normalizeKey($value);
+            }
+        }
+
+        return '';
+    }
+
+    private function normalizeComponentCode(string $value): string
+    {
+        $normalized = $this->normalizeKey($value);
+
+        foreach (array_keys(self::COMPONENT_CAPTIONS) as $component) {
+            if (
+                $normalized === $component
+                || str_starts_with($normalized, $component)
+                || str_ends_with($normalized, $component)
+                || str_starts_with($normalized, 'lqi' . $component)
+                || str_starts_with($normalized, 'index' . $component)
+            ) {
+                return $component;
+            }
+        }
+
+        return '';
+    }
+
+    private function keyRepresentsComponent(string $normalizedKey, string $component): bool
+    {
+        return $normalizedKey === $component
+            || str_starts_with($normalizedKey, 'lqi' . $component)
+            || str_starts_with($normalizedKey, $component . 'lqi')
+            || str_starts_with($normalizedKey, 'index' . $component)
+            || str_starts_with($normalizedKey, $component . 'index');
+    }
+
+    /**
+     * @return array{present: bool, value: int|null, indeterminate: bool}
+     */
+    private function parseLqiValue(mixed $value, bool $recognizeIndeterminate): array
+    {
+        if (is_int($value) && $value >= 1 && $value <= 6) {
+            return ['present' => true, 'value' => $value, 'indeterminate' => false];
+        }
+
+        if (is_float($value) && floor($value) === $value && $value >= 1 && $value <= 6) {
+            return ['present' => true, 'value' => (int) $value, 'indeterminate' => false];
+        }
+
+        if (is_string($value)) {
+            $trimmed = trim($value);
+            if (preg_match('/^[1-6]$/', $trimmed) === 1) {
+                return ['present' => true, 'value' => (int) $trimmed, 'indeterminate' => false];
+            }
+
+            if ($recognizeIndeterminate) {
+                $normalized = $this->normalizeKey($trimmed);
+                if (in_array($normalized, ['u', 'unknown', 'undetermined', 'unbestimmt', 'nichtbestimmbar'], true)) {
+                    return ['present' => true, 'value' => null, 'indeterminate' => true];
+                }
+            }
+        }
+
+        return [
+            'present'       => $value !== null,
+            'value'         => null,
+            'indeterminate' => false
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function extractTimestamp(array $row): int
+    {
+        foreach (['datetime', 'dateTime', 'timestamp', 'time', 'measuredAt', 'measurementTime', 'date'] as $key) {
+            if (!array_key_exists($key, $row)) {
+                continue;
+            }
+
+            $timestamp = $this->parseTimestamp($row[$key]);
+            if ($timestamp > 0) {
+                return $timestamp;
+            }
+        }
+
+        return 0;
+    }
+
+    private function parseTimestamp(mixed $value): int
+    {
+        if (is_int($value)) {
+            return $value > 20_000_000_000 ? (int) floor($value / 1000) : max(0, $value);
+        }
+
+        if (is_float($value)) {
+            $timestamp = (int) floor($value);
+            return $timestamp > 20_000_000_000 ? (int) floor($timestamp / 1000) : max(0, $timestamp);
+        }
+
+        if (!is_string($value) || trim($value) === '') {
+            return 0;
+        }
+
+        $timestamp = strtotime($value);
+
+        return $timestamp === false ? 0 : $timestamp;
+    }
+
+    /**
+     * @return array<string, mixed>|list<array<string, mixed>>
+     */
+    private function requestApi(string $command): array
+    {
+        $request = [
+            'DataID'    => self::DATA_ID_REQUEST,
+            'Command'   => $command,
+            'Parameters' => []
+        ];
+
+        $requestJson = $this->encodeJson($request, '');
+        if ($requestJson === '') {
+            throw new RuntimeException('The API request could not be encoded.');
+        }
+
+        $responseJson = $this->SendDataToParent($requestJson);
+        if (!is_string($responseJson) || $responseJson === '') {
+            throw new RuntimeException('The API splitter did not return a valid response.');
+        }
+
+        try {
+            $response = json_decode($responseJson, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new UnexpectedValueException('The API splitter returned invalid JSON.', 0, $exception);
+        }
+
+        if (!is_array($response) || array_is_list($response)) {
+            throw new UnexpectedValueException('The API splitter response is not a JSON object.');
+        }
+
+        if (($response['Success'] ?? false) !== true) {
+            $error = $response['Error'] ?? 'Unknown API error';
+            throw new RuntimeException(is_string($error) ? $error : 'Unknown API error');
+        }
+
+        $data = $response['Data'] ?? null;
+        if (!is_array($data)) {
+            throw new UnexpectedValueException('The API response does not contain valid data.');
+        }
+
+        return $data;
+    }
+
+    private function stationLabel(string $code, string $name): string
+    {
+        $publicCode = $this->publicStationCode($code);
+        $name = trim($name);
+
+        if ($name === '') {
+            return $publicCode !== '' ? $publicCode : strtoupper($code);
+        }
+
+        if ($publicCode !== '' && preg_match('/^' . preg_quote($publicCode, '/') . '\b/u', $name) !== 1) {
+            return $publicCode . ' ' . $name;
+        }
+
+        return $name;
+    }
+
+    private function canonicalStationCode(string $code): string
+    {
+        $normalized = strtolower(trim($code));
+        $normalized = preg_replace('/[^a-z0-9_-]/', '', $normalized) ?? '';
+
+        if (preg_match('/^\d{1,3}$/', $normalized) === 1) {
+            return 'mc' . str_pad($normalized, 3, '0', STR_PAD_LEFT);
+        }
+
+        return $normalized;
+    }
+
+    private function publicStationCode(string $code): string
+    {
+        $canonical = $this->canonicalStationCode($code);
+
+        if (preg_match('/^(?:mc|mp)(\d+)$/', $canonical, $matches) === 1) {
+            return $matches[1];
+        }
+
+        return strtoupper($code);
+    }
+
+    private function isPossibleStationCode(string $code): bool
+    {
+        return preg_match('/^(?:(?:mc|mp))?\d{1,4}$/i', trim($code)) === 1;
+    }
+
+    private function normalizeKey(string $key): string
+    {
+        $normalized = strtolower($key);
+        $normalized = str_replace(['₂', '₃', '₁', '₀'], ['2', '3', '1', '0'], $normalized);
+
+        return preg_replace('/[^a-z0-9]/', '', $normalized) ?? '';
+    }
+
+    private function stringValue(mixed $value, string $default = ''): string
+    {
+        return is_string($value) ? trim($value) : $default;
+    }
+
+    private function setConfiguredTimer(): void
+    {
+        $intervalMinutes = max(0, min(1440, $this->ReadPropertyInteger('UpdateInterval')));
+        $this->SetTimerInterval(self::TIMER_UPDATE, $intervalMinutes * 60_000);
+    }
+
+    private function hasParent(): bool
+    {
+        $parentID = $this->getParentID();
+
+        return $parentID > 0 && IPS_InstanceExists($parentID);
+    }
+
+    private function getParentID(): int
+    {
+        $instance = IPS_GetInstance($this->InstanceID);
+
+        return (int) ($instance['ConnectionID'] ?? 0);
+    }
+
+    private function statusForException(Throwable $exception): int
+    {
+        return $exception instanceof UnexpectedValueException
+            ? self::STATUS_INVALID_RESPONSE
+            : self::STATUS_API_ERROR;
+    }
+
+    private function encodeJson(mixed $value, string $fallback): string
+    {
+        try {
+            return json_encode(
+                $value,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+        } catch (JsonException $exception) {
+            $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
+
+            return $fallback;
+        }
     }
 }

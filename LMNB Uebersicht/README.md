@@ -1,67 +1,61 @@
-# LMNB Uebersicht
-Beschreibung des Moduls.
+# LMNB Übersicht
+
+Fasst den aktuellen Berliner Luftqualitätsindex (LQI) aller verfügbaren Messstationen zusammen.
 
 ### Inhaltsverzeichnis
 
 1. [Funktionsumfang](#1-funktionsumfang)
 2. [Voraussetzungen](#2-voraussetzungen)
 3. [Software-Installation](#3-software-installation)
-4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
-5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
-6. [WebFront](#6-webfront)
-7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
+4. [Einrichten der Instanz](#4-einrichten-der-instanz)
+5. [Statusvariablen und Darstellungen](#5-statusvariablen-und-darstellungen)
+6. [PHP-Befehlsreferenz](#6-php-befehlsreferenz)
 
 ### 1. Funktionsumfang
 
-*
+- Ermittelt den höchsten aktuellen LQI im Berliner Messnetz.
+- Zeigt die Stationen mit dem höchsten Index an.
+- Ermittelt, soweit von der API ausgewiesen, die bestimmenden Schadstoffkomponenten.
+- Zählt die ausgewerteten und nicht abschließend bewertbaren Stationen.
+- Zählt die Stationen je LQI-Stufe von 1 bis 6.
+- Aktualisiert die Daten zyklisch über den gemeinsamen LMNB-API-Splitter.
 
 ### 2. Voraussetzungen
 
 - Symcon ab Version 8.1
+- Eine verbundene Instanz des Moduls `LMNB Api`
 
 ### 3. Software-Installation
 
-* Über den Module Store das 'LMNB Uebersicht'-Modul installieren.
-* Alternativ über das Module Control folgende URL hinzufügen
+Die Library über die Modulverwaltung installieren beziehungsweise aktualisieren.
 
-### 4. Einrichten der Instanzen in Symcon
+### 4. Einrichten der Instanz
 
- Unter 'Instanz hinzufügen' kann das 'LMNB Uebersicht'-Modul mithilfe des Schnellfilters gefunden werden.
-	- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
+Unter **Instanz hinzufügen** das Modul **LMNB Übersicht** auswählen und mit einer vorhandenen Instanz **LMNB Api** verbinden.
 
-__Konfigurationsseite__:
+Name | Beschreibung
+--- | ---
+Aktualisierungsintervall | Zyklus in Minuten; `0` deaktiviert die automatische Aktualisierung.
 
-Name     | Beschreibung
--------- | ------------------
-         |
-         |
+### 5. Statusvariablen und Darstellungen
 
-### 5. Statusvariablen und Profile
+Alle Variablen verwenden native Symcon-Darstellungen und keine klassischen Variablenprofile.
 
-Die Statusvariablen/Kategorien werden automatisch angelegt. Das Löschen einzelner kann zu Fehlfunktionen führen.
+Name | Typ | Beschreibung
+--- | --- | ---
+Berliner Luftqualitätsindex | Integer | Höchster aktueller LQI; `0` bedeutet nicht bestimmbar.
+Station(en) mit höchstem Index | String | Messstationen mit dem höchsten aktuellen LQI.
+Bestimmende Komponente(n) | String | Schadstoffe, welche den höchsten LQI bestimmen.
+Messzeitpunkt | Integer | Jüngster Zeitstempel der ausgewerteten LQI-Daten.
+Ausgewertete Stationen | Integer | Anzahl der Stationen mit einem gültigen LQI von 1 bis 6.
+Nicht abschließend bewertbare Stationen | Integer | Anzahl der Stationen mit dem Sonderstatus `U`.
+Stationen mit LQI 1 bis 6 | Integer | Anzahl der Stationen je LQI-Stufe.
+Letzte erfolgreiche Aktualisierung | Integer | Zeitpunkt des letzten erfolgreichen Abrufs.
 
-#### Statusvariablen
+### 6. PHP-Befehlsreferenz
 
-Name   | Typ     | Beschreibung
------- | ------- | ------------
-       |         |
-       |         |
+```php
+bool LMNBU_UpdateOverview(int $InstanzID);
+```
 
-#### Profile
-
-Name   | Typ
------- | -------
-       |
-       |
-
-### 6. Visualisierung
-
-Die Funktionalität, die das Modul in der Visualisierung bietet.
-
-### 7. PHP-Befehlsreferenz
-
-`boolean LMNBU_BeispielFunktion(integer $InstanzID);`
-Erklärung der Funktion.
-
-Beispiel:
-`LMNBU_BeispielFunktion(12345);`
+Aktualisiert die Übersicht sofort und liefert bei Erfolg `true` zurück.
