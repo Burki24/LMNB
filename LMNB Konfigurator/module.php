@@ -40,6 +40,26 @@ class LMNBKonfigurator extends IPSModuleStrict
 
     public function GetConfigurationForm(): string
     {
+        try {
+            $form = $this->loadFormTemplate();
+        } catch (Throwable $exception) {
+            $this->SetStatus(self::STATUS_INVALID_RESPONSE);
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+
+            return $this->encodeForm(
+                [
+                    'elements' => [
+                        [
+                            'type'    => 'Label',
+                            'caption' => 'The configuration form could not be loaded.'
+                        ]
+                    ],
+                    'actions' => [],
+                    'status'  => []
+                ]
+            );
+        }
+
         $values = [];
         $message = '';
 
@@ -63,105 +83,99 @@ class LMNBKonfigurator extends IPSModuleStrict
             }
         }
 
-        $elements = [
-            [
-                'type'    => 'Label',
-                'caption' => 'Select the Berlin air quality monitoring stations to be created.'
-            ],
-            [
-                'type'    => 'CheckBox',
-                'name'    => 'ShowInactiveStations',
-                'caption' => 'Show inactive/historical stations'
-            ]
-        ];
+        try {
+            $this->setConfiguratorValues($form, 'Stations', $values);
+        } catch (Throwable $exception) {
+            $this->SetStatus(self::STATUS_INVALID_RESPONSE);
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+
+            return $this->encodeForm(
+                [
+                    'elements' => [
+                        [
+                            'type'    => 'Label',
+                            'caption' => 'The configuration form is invalid.'
+                        ]
+                    ],
+                    'actions' => [],
+                    'status'  => []
+                ]
+            );
+        }
 
         if ($message !== '') {
-            $elements[] = [
+            $form['elements'][] = [
                 'type'    => 'Label',
                 'caption' => sprintf($this->Translate('The station list could not be loaded: %s'), $message)
             ];
         }
 
-        $form = [
-            'elements' => $elements,
-            'actions'  => [
-                [
-                    'type'              => 'Configurator',
-                    'name'              => 'Stations',
-                    'caption'           => 'Monitoring stations',
-                    'delete'            => true,
-                    'discoveryInterval' => 60,
-                    'sort'              => [
-                        'column'    => 'code',
-                        'direction' => 'ascending'
-                    ],
-                    'columns'           => [
-                        [
-                            'name'    => 'code',
-                            'caption' => 'Station',
-                            'width'   => '90px'
-                        ],
-                        [
-                            'name'    => 'name',
-                            'caption' => 'Name',
-                            'width'   => 'auto'
-                        ],
-                        [
-                            'name'    => 'stationType',
-                            'caption' => 'Type',
-                            'width'   => '120px'
-                        ],
-                        [
-                            'name'    => 'activeState',
-                            'caption' => 'Status',
-                            'width'   => '90px'
-                        ],
-                        [
-                            'name'    => 'euCode',
-                            'caption' => 'EU code',
-                            'width'   => '100px'
-                        ],
-                        [
-                            'name'    => 'address',
-                            'caption' => 'Address',
-                            'width'   => '250px'
-                        ],
-                        [
-                            'name'        => 'activeComponents',
-                            'caption'     => 'Components',
-                            'width'       => '100px',
-                            'quickFilter' => false
-                        ],
-                        [
-                            'name'        => 'measuringStart',
-                            'caption'     => 'Measuring since',
-                            'width'       => '120px',
-                            'quickFilter' => false
-                        ]
-                    ],
-                    'values'            => $values
-                ]
-            ],
-            'status'   => [
-                [
-                    'code'    => self::STATUS_API_ERROR,
-                    'icon'    => 'error',
-                    'caption' => 'API communication error'
-                ],
-                [
-                    'code'    => self::STATUS_INVALID_RESPONSE,
-                    'icon'    => 'error',
-                    'caption' => 'Invalid API response'
-                ],
-                [
-                    'code'    => self::STATUS_PARENT_MISSING,
-                    'icon'    => 'error',
-                    'caption' => 'LMNB API splitter not connected'
-                ]
-            ]
-        ];
-
         return $this->encodeForm($form);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function loadFormTemplate(): array
+    {
+        $formPath = __DIR__ . '/form.json';
+        if (!is_file($formPath) || !is_readable($formPath)) {
+            throw new RuntimeException('The form.json file could not be read.');
+        }
+
+        $formJson = file_get_contents($formPath);
+        if (!is_string($formJson) || $formJson === '') {
+            throw new RuntimeException('The form.json file could not be read.');
+        }
+
+        try {
+            $form = json_decode($formJson, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new UnexpectedValueException('The form.json file contains invalid JSON.', 0, $exception);
+        }
+
+        if (!is_array($form) || array_is_list($form)) {
+            throw new UnexpectedValueException('The form.json root element is not a JSON object.');
+        }
+
+        if (!isset($form['elements']) || !is_array($form['elements'])) {
+            throw new UnexpectedValueException('The form.json file does not contain a valid elements section.');
+        }
+
+        if (!isset($form['actions']) || !is_array($form['actions'])) {
+            throw new UnexpectedValueException('The form.json file does not contain a valid actions section.');
+        }
+
+        if (!isset($form['status']) || !is_array($form['status'])) {
+            throw new UnexpectedValueException('The form.json file does not contain a valid status section.');
+        }
+
+        return $form;
+    }
+
+    /**
+     * @param array<string, mixed>              $form
+     * @param list<array<string, mixed>>        $values
+     */
+    private function setConfiguratorValues(array &$form, string $name, array $values): void
+    {
+        foreach ($form['actions'] as &$action) {
+            if (!is_array($action) || ($action['name'] ?? null) !== $name) {
+                continue;
+            }
+
+            if (($action['type'] ?? null) !== 'Configurator') {
+                throw new UnexpectedValueException(sprintf('The form field %s is not a Configurator.', $name));
+            }
+
+            $action['values'] = $values;
+            unset($action);
+
+            return;
+        }
+        unset($action);
+
+        throw new UnexpectedValueException(sprintf('The Configurator field %s was not found in form.json.', $name));
     }
 
     /**
