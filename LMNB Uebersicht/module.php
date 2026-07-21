@@ -8,6 +8,10 @@ class LMNBUebersicht extends IPSModuleStrict
     private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
 
     private const TIMER_UPDATE = 'Update';
+    private const TIMER_PARENT_CONNECTION = 'ParentConnection';
+
+    private const ACTION_PARENT_CONNECTION = 'ParentConnection';
+    private const PARENT_CONNECTION_DELAY_MS = 500;
 
     private const STATUS_PARENT_MISSING = 200;
     private const STATUS_API_ERROR = 201;
@@ -56,6 +60,12 @@ class LMNBUebersicht extends IPSModuleStrict
             0,
             'LMNBU_UpdateOverview($_IPS["TARGET"]);'
         );
+
+        $this->RegisterTimer(
+            self::TIMER_PARENT_CONNECTION,
+            0,
+            'IPS_RequestAction($_IPS["TARGET"], "' . self::ACTION_PARENT_CONNECTION . '", true);'
+        );
     }
 
     public function GetCompatibleParents(): string
@@ -70,25 +80,55 @@ class LMNBUebersicht extends IPSModuleStrict
         return '';
     }
 
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
+    {
+        switch ($Message) {
+            case FM_CONNECT:
+                $this->SendDebug(__FUNCTION__, 'LMNB API parent connected.', 0);
+                $this->scheduleParentConnectionCheck();
+                break;
+
+            case FM_DISCONNECT:
+                $this->SendDebug(__FUNCTION__, 'LMNB API parent disconnected.', 0);
+                $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+                $this->SetStatus(self::STATUS_PARENT_MISSING);
+                break;
+        }
+    }
+
+    public function RequestAction(string $Ident, mixed $Value): void
+    {
+        switch ($Ident) {
+            case self::ACTION_PARENT_CONNECTION:
+                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+                $this->initializeParentConnection();
+                break;
+
+            default:
+                throw new InvalidArgumentException('Invalid action: ' . $Ident);
+        }
+    }
+
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
+        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+
         $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+        $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
         $this->SetSummary('Berlin');
         $this->maintainVariables();
 
         if (!$this->hasParent()) {
             $this->SetStatus(self::STATUS_PARENT_MISSING);
+            $this->scheduleParentConnectionCheck();
             return;
         }
 
-        $this->setConfiguredTimer();
-        $this->SetStatus(IS_ACTIVE);
-
-        if (IPS_GetKernelRunlevel() === KR_READY) {
-            $this->UpdateOverview();
-        }
+        $this->initializeParentConnection();
     }
 
     public function UpdateOverview(): bool
@@ -1113,6 +1153,30 @@ class LMNBUebersicht extends IPSModuleStrict
     private function stringValue(mixed $value, string $default = ''): string
     {
         return is_string($value) ? trim($value) : $default;
+    }
+
+    private function scheduleParentConnectionCheck(): void
+    {
+        $this->SetTimerInterval(
+            self::TIMER_PARENT_CONNECTION,
+            self::PARENT_CONNECTION_DELAY_MS
+        );
+    }
+
+    private function initializeParentConnection(): void
+    {
+        if (!$this->hasParent()) {
+            $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+            $this->SetStatus(self::STATUS_PARENT_MISSING);
+            return;
+        }
+
+        $this->setConfiguredTimer();
+        $this->SetStatus(IS_ACTIVE);
+
+        if (IPS_GetKernelRunlevel() === KR_READY) {
+            $this->UpdateOverview();
+        }
     }
 
     private function setConfiguredTimer(): void
