@@ -1,16 +1,20 @@
 {
-    "id": "{709A4532-51C2-6BB2-04B7-32805C49A861}",
-    "name": "LMNB Uebersicht",
-    "type": 3,
-    "vendor": "SenMVKU Berlin",
-    "aliases": [],
-    "parentRequirements": [
-        "{A3E591AB-BA98-EC5E-5698-65B05B4787C0}"
-    ],
-    "childRequirements": [],
-    "implemented": [
-        "{691BD341-39A4-B11C-58E9-F8CE2FE0FA58}"
-    ],
-    "prefix": "LMNBU",
-    "url": ""
+    "id":  "{709A4532-51C2-6BB2-04B7-32805C49A861}",
+    "name":  "LMNB Uebersicht",
+    "type":  3,
+    "vendor":  "SenMVKU Berlin",
+    "aliases":  [
+
+                ],
+    "parentRequirements":  [
+                               "{A3E591AB-BA98-EC5E-5698-65B05B4787C0}"
+                           ],
+    "childRequirements":  [
+
+                          ],
+    "implemented":  [
+                        "{691BD341-39A4-B11C-58E9-F8CE2FE0FA58}"
+                    ],
+    "prefix":  "LMNBU",
+    "url":  ""
 }
