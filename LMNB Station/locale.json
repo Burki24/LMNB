@@ -1,8 +1,9 @@
 {
     "translations": {
         "de": {
-            "Translation 1": "Übersetzung 1",
-            "Translation 2": "Übersetzung 2"
+            "This instance is normally created using the LMNB configurator.": "Diese Instanz wird normalerweise über den LMNB Konfigurator angelegt.",
+            "Station code": "Stationscode",
+            "Invalid station code": "Ungültiger Stationscode"
         }
     }
 }

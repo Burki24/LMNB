@@ -1,67 +1,36 @@
 # LMNB Konfigurator
-Beschreibung des Moduls.
 
-### Inhaltsverzeichnis
+Der Konfigurator lädt die öffentlich verfügbaren Messstationen des Berliner Luftgütemessnetzes über die verbundene `LMNB Api`-Instanz und legt daraus `LMNB Station`-Instanzen an.
 
-1. [Funktionsumfang](#1-funktionsumfang)
-2. [Voraussetzungen](#2-voraussetzungen)
-3. [Software-Installation](#3-software-installation)
-4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
-5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
-6. [WebFront](#6-webfront)
-7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
+## Funktionsumfang
 
-### 1. Funktionsumfang
+- Abruf der Stationsliste über den API-Splitter
+- Anzeige von Stationscode, Name, Typ, Status, EU-Code, Adresse, aktiven Komponenten und Messbeginn
+- Erkennung bereits angelegter Stationsinstanzen am gleichen API-Splitter
+- Anlegen und Löschen von `LMNB Station`-Instanzen
+- Übergabe des API-Stationscodes, beispielsweise `mc124`, an die neue Stationsinstanz
 
-*
-
-### 2. Voraussetzungen
+## Voraussetzungen
 
 - Symcon ab Version 8.1
+- verbundene Instanz `LMNB Api`
 
-### 3. Software-Installation
+## Einrichtung
 
-* Über den Module Store das 'LMNB Konfigurator'-Modul installieren.
-* Alternativ über das Module Control folgende URL hinzufügen
+1. Eine Instanz `LMNB Konfigurator` anlegen.
+2. Den kompatiblen Parent `LMNB Api` auswählen beziehungsweise automatisch anlegen lassen.
+3. In der Stationsliste die gewünschten Messstationen auswählen und anlegen.
 
-### 4. Einrichten der Instanzen in Symcon
+Die Stationsliste wird beim Öffnen der Konfiguration neu von der Berliner Luftdaten-API geladen.
 
- Unter 'Instanz hinzufügen' kann das 'LMNB Konfigurator'-Modul mithilfe des Schnellfilters gefunden werden.
-	- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
+## Statuscodes
 
-__Konfigurationsseite__:
+Code | Bedeutung
+--- | ---
+102 | Instanz aktiv
+200 | Kommunikation mit der API fehlgeschlagen
+201 | Antwort des API-Splitters ist ungültig
 
-Name     | Beschreibung
--------- | ------------------
-         |
-         |
+## Statusvariablen und Darstellungen
 
-### 5. Statusvariablen und Profile
-
-Die Statusvariablen/Kategorien werden automatisch angelegt. Das Löschen einzelner kann zu Fehlfunktionen führen.
-
-#### Statusvariablen
-
-Name   | Typ     | Beschreibung
------- | ------- | ------------
-       |         |
-       |         |
-
-#### Profile
-
-Name   | Typ
------- | -------
-       |
-       |
-
-### 6. Visualisierung
-
-Die Funktionalität, die das Modul in der Visualisierung bietet.
-
-### 7. PHP-Befehlsreferenz
-
-`boolean LMNBKF_BeispielFunktion(integer $InstanzID);`
-Erklärung der Funktion.
-
-Beispiel:
-`LMNBKF_BeispielFunktion(12345);`
+Der Konfigurator legt keine Statusvariablen an.

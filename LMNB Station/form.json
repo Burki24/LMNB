@@ -1,5 +1,21 @@
 {
-    "elements": [],
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "This instance is normally created using the LMNB configurator."
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "StationCode",
+            "caption": "Station code"
+        }
+    ],
     "actions": [],
-    "status": []
+    "status": [
+        {
+            "code": 200,
+            "icon": "error",
+            "caption": "Invalid station code"
+        }
+    ]
 }

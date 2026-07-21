@@ -1,17 +1,28 @@
 <?php
 
 declare(strict_types=1);
-	class LMNBStation extends IPSModuleStrict
-	{
-		public function Create(): void
-		{
-			//Never delete this line!
-			parent::Create();
-		}
 
-		public function ApplyChanges(): void
-		{
-			//Never delete this line!
-			parent::ApplyChanges();
-		}
-	}
+class LMNBStation extends IPSModuleStrict
+{
+    private const STATUS_INVALID_CONFIGURATION = 200;
+
+    public function Create(): void
+    {
+        parent::Create();
+
+        $this->RegisterPropertyString('StationCode', '');
+    }
+
+    public function ApplyChanges(): void
+    {
+        parent::ApplyChanges();
+
+        $stationCode = $this->ReadPropertyString('StationCode');
+        if ($stationCode === '' || preg_match('/^[A-Za-z0-9_-]+$/', $stationCode) !== 1) {
+            $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
+            return;
+        }
+
+        $this->SetStatus(IS_ACTIVE);
+    }
+}

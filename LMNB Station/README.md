@@ -1,67 +1,27 @@
 # LMNB Station
-Beschreibung des Moduls.
 
-### Inhaltsverzeichnis
+Das Stationsmodul bildet eine Messstation des Berliner Luftgütemessnetzes ab. Die vollständige Messwertverarbeitung wird in den folgenden Entwicklungsschritten ergänzt.
 
-1. [Funktionsumfang](#1-funktionsumfang)
-2. [Voraussetzungen](#2-voraussetzungen)
-3. [Software-Installation](#3-software-installation)
-4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
-5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
-6. [WebFront](#6-webfront)
-7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
+## Aktuelle Konfiguration
 
-### 1. Funktionsumfang
+Eigenschaft | Beschreibung
+--- | ---
+`StationCode` | API-Code der Station, beispielsweise `mc124`
 
-*
+Die Instanz wird normalerweise über den `LMNB Konfigurator` angelegt.
 
-### 2. Voraussetzungen
+## Voraussetzungen
 
 - Symcon ab Version 8.1
+- verbundene Instanz `LMNB Api`
 
-### 3. Software-Installation
+## Statuscodes
 
-* Über den Module Store das 'LMNB Station'-Modul installieren.
-* Alternativ über das Module Control folgende URL hinzufügen
+Code | Bedeutung
+--- | ---
+102 | Konfiguration gültig
+200 | Stationscode fehlt oder ist ungültig
 
-### 4. Einrichten der Instanzen in Symcon
+## Statusvariablen und Darstellungen
 
- Unter 'Instanz hinzufügen' kann das 'LMNB Station'-Modul mithilfe des Schnellfilters gefunden werden.
-	- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
-
-__Konfigurationsseite__:
-
-Name     | Beschreibung
--------- | ------------------
-         |
-         |
-
-### 5. Statusvariablen und Profile
-
-Die Statusvariablen/Kategorien werden automatisch angelegt. Das Löschen einzelner kann zu Fehlfunktionen führen.
-
-#### Statusvariablen
-
-Name   | Typ     | Beschreibung
------- | ------- | ------------
-       |         |
-       |         |
-
-#### Profile
-
-Name   | Typ
------- | -------
-       |
-       |
-
-### 6. Visualisierung
-
-Die Funktionalität, die das Modul in der Visualisierung bietet.
-
-### 7. PHP-Befehlsreferenz
-
-`boolean LMNBST_BeispielFunktion(integer $InstanzID);`
-Erklärung der Funktion.
-
-Beispiel:
-`LMNBST_BeispielFunktion(12345);`
+In diesem Entwicklungsstand werden noch keine Statusvariablen angelegt. Später werden ausschließlich die neuen Symcon-Darstellungen verwendet; klassische Variablenprofile sind nicht vorgesehen.

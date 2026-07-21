@@ -1,8 +1,24 @@
 {
     "translations": {
         "de": {
-            "Translation 1": "Übersetzung 1",
-            "Translation 2": "Übersetzung 2"
+            "Select the Berlin air quality monitoring stations to be created.": "Wählen Sie die anzulegenden Messstationen des Berliner Luftgütemessnetzes aus.",
+            "The station list could not be loaded: %s": "Die Stationsliste konnte nicht geladen werden: %s",
+            "Monitoring stations": "Messstationen",
+            "Station": "Station",
+            "Name": "Name",
+            "Type": "Typ",
+            "Status": "Status",
+            "EU code": "EU-Code",
+            "Address": "Adresse",
+            "Components": "Komponenten",
+            "Measuring since": "Messbeginn",
+            "Active": "Aktiv",
+            "Inactive": "Inaktiv",
+            "Background": "Hintergrund",
+            "Suburb": "Stadtrand",
+            "Traffic": "Verkehr",
+            "API communication error": "API-Kommunikationsfehler",
+            "Invalid API response": "Ungültige API-Antwort"
         }
     }
 }
