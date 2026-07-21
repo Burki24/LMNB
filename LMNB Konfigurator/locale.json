@@ -18,7 +18,9 @@
             "Suburb": "Stadtrand",
             "Traffic": "Verkehr",
             "API communication error": "API-Kommunikationsfehler",
-            "Invalid API response": "Ungültige API-Antwort"
+            "Invalid API response": "Ungültige API-Antwort",
+            "No LMNB API splitter is connected. Please select or create an LMNB Api parent instance.": "Es ist kein LMNB-API-Splitter verbunden. Bitte wählen oder erstellen Sie eine übergeordnete Instanz „LMNB Api“.",
+            "LMNB API splitter not connected": "LMNB-API-Splitter nicht verbunden"
         }
     }
 }

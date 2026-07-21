@@ -5,10 +5,12 @@ declare(strict_types=1);
 class LMNBKonfigurator extends IPSModuleStrict
 {
     private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';
+    private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
     private const STATION_MODULE_ID = '{EBBF7B1F-2E14-D2C8-05A9-B0F4328799EF}';
 
     private const STATUS_API_ERROR = 200;
     private const STATUS_INVALID_RESPONSE = 201;
+    private const STATUS_PARENT_MISSING = 202;
 
     public function Create(): void
     {
@@ -19,7 +21,12 @@ class LMNBKonfigurator extends IPSModuleStrict
     {
         parent::ApplyChanges();
 
-        $this->SetStatus(IS_ACTIVE);
+        $this->SetStatus($this->hasParent() ? IS_ACTIVE : self::STATUS_PARENT_MISSING);
+    }
+
+    public function GetCompatibleParents(): string
+    {
+        return '{"type":"require","moduleIDs":["' . self::API_MODULE_ID . '"]}';
     }
 
     public function GetConfigurationForm(): string
@@ -27,19 +34,24 @@ class LMNBKonfigurator extends IPSModuleStrict
         $values = [];
         $message = '';
 
-        try {
-            $stations = $this->requestStations();
-            $existingInstances = $this->getExistingStationInstances();
-            $values = $this->buildConfiguratorValues($stations, $existingInstances);
-            $this->SetStatus(IS_ACTIVE);
-        } catch (UnexpectedValueException $exception) {
-            $message = $exception->getMessage();
-            $this->SetStatus(self::STATUS_INVALID_RESPONSE);
-            $this->SendDebug(__FUNCTION__, $message, 0);
-        } catch (Throwable $exception) {
-            $message = $exception->getMessage();
-            $this->SetStatus(self::STATUS_API_ERROR);
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $message), 0);
+        if (!$this->hasParent()) {
+            $message = $this->Translate('No LMNB API splitter is connected. Please select or create an LMNB Api parent instance.');
+            $this->SetStatus(self::STATUS_PARENT_MISSING);
+        } else {
+            try {
+                $stations = $this->requestStations();
+                $existingInstances = $this->getExistingStationInstances();
+                $values = $this->buildConfiguratorValues($stations, $existingInstances);
+                $this->SetStatus(IS_ACTIVE);
+            } catch (UnexpectedValueException $exception) {
+                $message = $exception->getMessage();
+                $this->SetStatus(self::STATUS_INVALID_RESPONSE);
+                $this->SendDebug(__FUNCTION__, $message, 0);
+            } catch (Throwable $exception) {
+                $message = $exception->getMessage();
+                $this->SetStatus(self::STATUS_API_ERROR);
+                $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $message), 0);
+            }
         }
 
         $elements = [
@@ -126,6 +138,11 @@ class LMNBKonfigurator extends IPSModuleStrict
                     'code'    => self::STATUS_INVALID_RESPONSE,
                     'icon'    => 'error',
                     'caption' => 'Invalid API response'
+                ],
+                [
+                    'code'    => self::STATUS_PARENT_MISSING,
+                    'icon'    => 'error',
+                    'caption' => 'LMNB API splitter not connected'
                 ]
             ]
         ];
@@ -151,9 +168,13 @@ class LMNBKonfigurator extends IPSModuleStrict
             throw new RuntimeException('The API request could not be encoded.', 0, $exception);
         }
 
+        if (!$this->hasParent()) {
+            throw new RuntimeException('No LMNB API splitter is connected.');
+        }
+
         $responseJson = $this->SendDataToParent($request);
-        if ($responseJson === '') {
-            throw new RuntimeException('The API splitter did not return a response.');
+        if (!is_string($responseJson) || $responseJson === '') {
+            throw new RuntimeException('The API splitter did not return a valid response.');
         }
 
         try {
@@ -235,6 +256,13 @@ class LMNBKonfigurator extends IPSModuleStrict
         }
 
         return $instances;
+    }
+
+    private function hasParent(): bool
+    {
+        $parentID = $this->getParentID();
+
+        return $parentID > 0 && IPS_InstanceExists($parentID);
     }
 
     private function getParentID(): int

@@ -13,6 +13,11 @@ class LMNBStation extends IPSModuleStrict
         $this->RegisterPropertyString('StationCode', '');
     }
 
+    public function GetCompatibleParents(): string
+    {
+        return '{"type":"connect","moduleIDs":["{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}"]}';
+    }
+
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
