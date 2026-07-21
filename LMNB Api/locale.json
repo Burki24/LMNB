@@ -1,8 +1,10 @@
 {
     "translations": {
         "de": {
-            "Translation 1": "Übersetzung 1",
-            "Translation 2": "Übersetzung 2"
+            "API communication error": "API-Kommunikationsfehler",
+            "Test API connection": "API-Verbindung testen",
+            "Timeout": "Zeitüberschreitung",
+            "seconds": "Sekunden"
         }
     }
 }
