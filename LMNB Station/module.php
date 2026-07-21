@@ -9,7 +9,7 @@ declare(strict_types=1);
 			parent::Create();
 		}
 
-		public function ApplyChanges():
+		public function ApplyChanges(): void
 		{
 			//Never delete this line!
 			parent::ApplyChanges();
