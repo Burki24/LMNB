@@ -17,6 +17,13 @@ class LMNBKonfigurator extends IPSModuleStrict
         parent::Create();
     }
 
+    public function ReceiveData(string $JSONString): string
+    {
+        $this->SendDebug(__FUNCTION__, $JSONString, 0);
+
+        return '';
+    }
+
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
