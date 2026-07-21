@@ -1,5 +1,112 @@
 {
-    "elements": [],
-    "actions": [],
-    "status": []
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "This instance is normally created using the LMNB configurator."
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "StationCode",
+            "caption": "Station code"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "UpdateInterval",
+            "caption": "Update interval",
+            "suffix": " minutes",
+            "minimum": 0,
+            "maximum": 1440
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "StationInformation",
+            "caption": "Station information",
+            "expanded": true,
+            "visible": false,
+            "items": []
+        },
+        {
+            "type": "Label",
+            "name": "FormMessage",
+            "caption": "",
+            "visible": false
+        },
+        {
+            "type": "Label",
+            "caption": "Select the hourly measuring components to be created as status variables."
+        },
+        {
+            "type": "Label",
+            "name": "NoComponents",
+            "caption": "No hourly measuring components are available for this station.",
+            "visible": true
+        },
+        {
+            "type": "List",
+            "name": "Components",
+            "caption": "Measuring components",
+            "visible": false,
+            "add": false,
+            "delete": false,
+            "loadValuesFromConfiguration": false,
+            "rowCount": 4,
+            "columns": [
+                {
+                    "name": "create",
+                    "caption": "Create",
+                    "width": "80px",
+                    "edit": {
+                        "type": "CheckBox"
+                    }
+                },
+                {
+                    "name": "name",
+                    "caption": "Component",
+                    "width": "auto"
+                },
+                {
+                    "name": "core",
+                    "caption": "Code",
+                    "width": "90px",
+                    "save": true
+                },
+                {
+                    "name": "unit",
+                    "caption": "Unit",
+                    "width": "100px"
+                }
+            ],
+            "values": []
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "name": "UpdateValues",
+            "caption": "Update values now",
+            "onClick": ""
+        }
+    ],
+    "status": [
+        {
+            "code": 200,
+            "icon": "error",
+            "caption": "Invalid station code"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "LMNB API splitter not connected"
+        },
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "API communication error"
+        },
+        {
+            "code": 203,
+            "icon": "error",
+            "caption": "Invalid API response"
+        }
+    ]
 }

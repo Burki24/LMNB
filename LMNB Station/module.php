@@ -220,6 +220,26 @@ class LMNBStation extends IPSModuleStrict
 
     public function GetConfigurationForm(): string
     {
+        try {
+            $form = $this->loadFormTemplate();
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+
+            return $this->encodeJson(
+                [
+                    'elements' => [
+                        [
+                            'type'    => 'Label',
+                            'caption' => 'Invalid API response'
+                        ]
+                    ],
+                    'actions' => [],
+                    'status'  => []
+                ],
+                '{"elements":[],"actions":[],"status":[]}'
+            );
+        }
+
         $stationCode = trim($this->ReadPropertyString('StationCode'));
         $station = [];
         $componentDefinitions = [];
@@ -246,125 +266,180 @@ class LMNBStation extends IPSModuleStrict
         $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
         $componentRows = $this->buildComponentRows($availableComponents);
 
-        $elements = [
-            [
-                'type'    => 'Label',
-                'caption' => 'This instance is normally created using the LMNB configurator.'
-            ],
-            [
-                'type'    => 'ValidationTextBox',
-                'name'    => 'StationCode',
-                'caption' => 'Station code'
-            ],
-            [
-                'type'    => 'NumberSpinner',
-                'name'    => 'UpdateInterval',
-                'caption' => 'Update interval',
-                'suffix'  => ' minutes',
-                'minimum' => 0,
-                'maximum' => 1440
-            ]
-        ];
-
-        if ($station !== []) {
-            $elements[] = [
-                'type'    => 'ExpansionPanel',
-                'caption' => 'Station information',
-                'expanded' => true,
-                'items'   => $this->buildStationInformationElements($station)
-            ];
-        }
-
-        if ($errorMessage !== '') {
-            $elements[] = [
-                'type'    => 'Label',
-                'caption' => $errorMessage
-            ];
-        }
-
-        $elements[] = [
-            'type'    => 'Label',
-            'caption' => 'Select the hourly measuring components to be created as status variables.'
-        ];
-
-        if ($componentRows === []) {
-            $elements[] = [
-                'type'    => 'Label',
-                'caption' => 'No hourly measuring components are available for this station.'
-            ];
-        } else {
-            $elements[] = [
-                'type'    => 'List',
-                'name'    => 'Components',
-                'caption' => 'Measuring components',
-                'add'     => false,
-                'delete'  => false,
-                'loadValuesFromConfiguration' => false,
-                'rowCount' => min(12, max(4, count($componentRows))),
-                'columns' => [
-                    [
-                        'name'    => 'create',
-                        'caption' => 'Create',
-                        'width'   => '80px',
-                        'edit'    => [
-                            'type' => 'CheckBox'
-                        ]
-                    ],
-                    [
-                        'name'    => 'name',
-                        'caption' => 'Component',
-                        'width'   => 'auto'
-                    ],
-                    [
-                        'name'    => 'core',
-                        'caption' => 'Code',
-                        'width'   => '90px',
-                        'save'    => true
-                    ],
-                    [
-                        'name'    => 'unit',
-                        'caption' => 'Unit',
-                        'width'   => '100px'
-                    ]
-                ],
-                'values'  => $componentRows
-            ];
-        }
-
-        $form = [
-            'elements' => $elements,
-            'actions'  => [
+        try {
+            $this->setElementProperties(
+                $form,
+                'StationInformation',
                 [
-                    'type'    => 'Button',
-                    'caption' => 'Update values now',
+                    'visible' => $station !== [],
+                    'items'   => $station !== [] ? $this->buildStationInformationElements($station) : []
+                ]
+            );
+
+            $this->setElementProperties(
+                $form,
+                'FormMessage',
+                [
+                    'visible' => $errorMessage !== '',
+                    'caption' => $errorMessage
+                ]
+            );
+
+            $this->setElementProperties(
+                $form,
+                'NoComponents',
+                [
+                    'visible' => $componentRows === []
+                ]
+            );
+
+            $this->setElementProperties(
+                $form,
+                'Components',
+                [
+                    'visible'  => $componentRows !== [],
+                    'rowCount' => min(12, max(4, count($componentRows))),
+                    'values'   => $componentRows
+                ]
+            );
+
+            $this->setActionProperties(
+                $form,
+                'UpdateValues',
+                [
                     'onClick' => 'echo LMNBST_UpdateValues($id) ? "' . addslashes($this->Translate('Values updated successfully.')) . '" : "' . addslashes($this->Translate('The values could not be updated. Please check the module status and debug output.')) . '";'
                 ]
-            ],
-            'status'   => [
+            );
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+
+            return $this->encodeJson(
                 [
-                    'code'    => self::STATUS_INVALID_CONFIGURATION,
-                    'icon'    => 'error',
-                    'caption' => 'Invalid station code'
+                    'elements' => [
+                        [
+                            'type'    => 'Label',
+                            'caption' => 'Invalid API response'
+                        ]
+                    ],
+                    'actions' => [],
+                    'status'  => []
                 ],
-                [
-                    'code'    => self::STATUS_PARENT_MISSING,
-                    'icon'    => 'error',
-                    'caption' => 'LMNB API splitter not connected'
-                ],
-                [
-                    'code'    => self::STATUS_API_ERROR,
-                    'icon'    => 'error',
-                    'caption' => 'API communication error'
-                ],
-                [
-                    'code'    => self::STATUS_INVALID_RESPONSE,
-                    'icon'    => 'error',
-                    'caption' => 'Invalid API response'
-                ]
-            ]
-        ];
+                '{"elements":[],"actions":[],"status":[]}'
+            );
+        }
 
         return $this->encodeJson($form, '{"elements":[],"actions":[],"status":[]}');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function loadFormTemplate(): array
+    {
+        $formPath = __DIR__ . '/form.json';
+        if (!is_file($formPath) || !is_readable($formPath)) {
+            throw new RuntimeException('The form.json file could not be read.');
+        }
+
+        $formJson = file_get_contents($formPath);
+        if (!is_string($formJson) || $formJson === '') {
+            throw new RuntimeException('The form.json file could not be read.');
+        }
+
+        try {
+            $form = json_decode($formJson, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new UnexpectedValueException('The form.json file contains invalid JSON.', 0, $exception);
+        }
+
+        if (!is_array($form) || array_is_list($form)) {
+            throw new UnexpectedValueException('The form.json root element is not a JSON object.');
+        }
+
+        if (!isset($form['elements']) || !is_array($form['elements'])) {
+            throw new UnexpectedValueException('The form.json file does not contain a valid elements section.');
+        }
+
+        if (!isset($form['actions']) || !is_array($form['actions'])) {
+            throw new UnexpectedValueException('The form.json file does not contain a valid actions section.');
+        }
+
+        if (!isset($form['status']) || !is_array($form['status'])) {
+            throw new UnexpectedValueException('The form.json file does not contain a valid status section.');
+        }
+
+        return $form;
+    }
+
+    /**
+     * @param array<string, mixed> $form
+     * @param array<string, mixed> $properties
+     */
+    private function setElementProperties(array &$form, string $name, array $properties): void
+    {
+        if (!isset($form['elements']) || !is_array($form['elements'])) {
+            throw new UnexpectedValueException('The configuration form does not contain a valid elements section.');
+        }
+
+        if ($this->updateElementProperties($form['elements'], $name, $properties)) {
+            return;
+        }
+
+        throw new UnexpectedValueException(sprintf('The form element %s was not found in form.json.', $name));
+    }
+
+    /**
+     * @param array<int, mixed>    $elements
+     * @param array<string, mixed> $properties
+     */
+    private function updateElementProperties(array &$elements, string $name, array $properties): bool
+    {
+        foreach ($elements as &$element) {
+            if (!is_array($element)) {
+                continue;
+            }
+
+            if (($element['name'] ?? null) === $name) {
+                $element = array_replace($element, $properties);
+                unset($element);
+
+                return true;
+            }
+
+            if (isset($element['items']) && is_array($element['items']) && $this->updateElementProperties($element['items'], $name, $properties)) {
+                unset($element);
+
+                return true;
+            }
+        }
+        unset($element);
+
+        return false;
+    }
+
+    /**
+     * @param array<string, mixed> $form
+     * @param array<string, mixed> $properties
+     */
+    private function setActionProperties(array &$form, string $name, array $properties): void
+    {
+        if (!isset($form['actions']) || !is_array($form['actions'])) {
+            throw new UnexpectedValueException('The configuration form does not contain a valid actions section.');
+        }
+
+        foreach ($form['actions'] as &$action) {
+            if (!is_array($action) || ($action['name'] ?? null) !== $name) {
+                continue;
+            }
+
+            $action = array_replace($action, $properties);
+            unset($action);
+
+            return;
+        }
+        unset($action);
+
+        throw new UnexpectedValueException(sprintf('The form action %s was not found in form.json.', $name));
     }
 
     public function UpdateValues(): bool
