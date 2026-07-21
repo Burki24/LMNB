@@ -6,10 +6,10 @@ Folgende Module beinhaltet das Luftmessnetz Berlin LMNB Repository:
 	Zentrale REST-Schnittstelle zur öffentlichen API des Berliner Luftgütemessnetzes.
 
 - __LMNB Konfigurator__ ([Dokumentation](LMNB%20Konfigurator))  
-	Kurze Beschreibung des Moduls.
+	Listet die verfügbaren Messstationen auf und legt Stationsinstanzen an.
 
 - __LMNB Station__ ([Dokumentation](LMNB%20Station))  
-	Kurze Beschreibung des Moduls.
+	Liest ausgewählte aktuelle Stundenwerte einer Messstation aus und stellt sie mit nativen Symcon-Darstellungen bereit.
 
 - __LMNB Uebersicht__ ([Dokumentation](LMNB%20Uebersicht))  
 	Kurze Beschreibung des Moduls.
