@@ -523,9 +523,39 @@ class LMNBUebersicht extends IPSModuleStrict
     {
         if (array_is_list($data)) {
             $rows = [];
+
             foreach ($data as $row) {
-                if (is_array($row)) {
+                if (!is_array($row)) {
+                    continue;
+                }
+
+                $nestedRows = null;
+                foreach (['data', 'items', 'values', 'results', 'lqis'] as $containerKey) {
+                    $container = $row[$containerKey] ?? null;
+                    if (is_array($container)) {
+                        $nestedRows = $this->normalizeRows($container);
+                        break;
+                    }
+                }
+
+                if ($nestedRows === null) {
                     $rows[] = $row;
+                    continue;
+                }
+
+                $parentStationCode = $this->extractStationCode($row);
+                $parentTimestamp = $this->extractTimestamp($row);
+
+                foreach ($nestedRows as $nestedRow) {
+                    if ($this->extractStationCode($nestedRow) === '' && $parentStationCode !== '') {
+                        $nestedRow['station'] = $parentStationCode;
+                    }
+
+                    if ($this->extractTimestamp($nestedRow) === 0 && $parentTimestamp > 0) {
+                        $nestedRow['timestamp'] = $parentTimestamp;
+                    }
+
+                    $rows[] = $nestedRow;
                 }
             }
 
@@ -537,15 +567,19 @@ class LMNBUebersicht extends IPSModuleStrict
             if (is_array($container)) {
                 $rows = $this->normalizeRows($container);
                 if ($rows !== []) {
+                    $parentStationCode = $this->extractStationCode($data);
                     $parentTimestamp = $this->extractTimestamp($data);
-                    if ($parentTimestamp > 0) {
-                        foreach ($rows as &$row) {
-                            if ($this->extractTimestamp($row) === 0) {
-                                $row['timestamp'] = $parentTimestamp;
-                            }
+
+                    foreach ($rows as &$row) {
+                        if ($this->extractStationCode($row) === '' && $parentStationCode !== '') {
+                            $row['station'] = $parentStationCode;
                         }
-                        unset($row);
+
+                        if ($this->extractTimestamp($row) === 0 && $parentTimestamp > 0) {
+                            $row['timestamp'] = $parentTimestamp;
+                        }
                     }
+                    unset($row);
 
                     return $rows;
                 }
@@ -908,6 +942,10 @@ class LMNBUebersicht extends IPSModuleStrict
      */
     private function parseLqiValue(mixed $value, bool $recognizeIndeterminate): array
     {
+        if ($value === null && $recognizeIndeterminate) {
+            return ['present' => true, 'value' => null, 'indeterminate' => true];
+        }
+
         if (is_int($value) && $value >= 1 && $value <= 6) {
             return ['present' => true, 'value' => $value, 'indeterminate' => false];
         }
