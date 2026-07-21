@@ -105,6 +105,18 @@ class LMNBUebersicht extends IPSModuleStrict
             $stationMap = $this->buildStationMap($stationData);
             $summary = $this->buildOverviewSummary($lqiData, $stationMap);
 
+            $this->SendDebug(
+                'LQISummary',
+                sprintf(
+                    '%d API rows, %d evaluated stations, %d indeterminate stations, highest LQI %d',
+                    count($this->normalizeRows($lqiData)),
+                    $summary['evaluatedStations'],
+                    $summary['indeterminateStations'],
+                    $summary['airQualityIndex']
+                ),
+                0
+            );
+
             if ($summary['evaluatedStations'] === 0 && $summary['indeterminateStations'] === 0) {
                 $this->SetStatus(self::STATUS_NO_DATA);
                 return false;
@@ -636,6 +648,15 @@ class LMNBUebersicht extends IPSModuleStrict
      */
     private function extractOverallLqi(array $row): array
     {
+        $lqiCode = $this->extractLqiCode($row);
+        if (in_array($lqiCode, ['lqi', 'overalllqi', 'airqualityindex'], true)) {
+            foreach (['value', 'index', 'grade', 'note'] as $valueKey) {
+                if (array_key_exists($valueKey, $row)) {
+                    return $this->parseLqiValue($row[$valueKey], true);
+                }
+            }
+        }
+
         $singleComponent = $this->extractComponentCode($row);
         $rawComponentCode = $this->extractRawComponentCode($row);
 
@@ -657,9 +678,11 @@ class LMNBUebersicht extends IPSModuleStrict
                 continue;
             }
 
-            // In rows containing one explicit pollutant, a field named "lqi"
-            // belongs to that pollutant and is not the station's overall index.
-            if ($normalizedKey === 'lqi' && $singleComponent !== '') {
+            // In /api/lqis/data the field named "lqi" can contain the
+            // series code (for example pm10 or no2), while the actual index
+            // is stored in "value". Such a code must not be parsed as the
+            // station's overall index.
+            if ($normalizedKey === 'lqi' && ($singleComponent !== '' || $lqiCode !== '')) {
                 continue;
             }
 
@@ -689,6 +712,23 @@ class LMNBUebersicht extends IPSModuleStrict
     private function extractComponentLqis(array $row): array
     {
         $components = [];
+
+        // The Berlin API returns LQI data as rows with an LQI code and a separate
+        // value, for example: {"station":"mc010","lqi":"pm10","value":2}.
+        $lqiCode = $this->normalizeComponentCode($this->extractLqiCode($row));
+        if ($lqiCode !== '') {
+            foreach (['value', 'index', 'grade', 'note'] as $valueKey) {
+                if (!array_key_exists($valueKey, $row)) {
+                    continue;
+                }
+
+                $parsed = $this->parseLqiValue($row[$valueKey], false);
+                if ($parsed['value'] !== null) {
+                    $components[$lqiCode] = $parsed['value'];
+                }
+                break;
+            }
+        }
 
         foreach ($row as $key => $value) {
             if (!is_string($key)) {
@@ -791,6 +831,33 @@ class LMNBUebersicht extends IPSModuleStrict
         $rawComponentCode = $this->extractRawComponentCode($row);
 
         return $rawComponentCode === '' ? '' : $this->normalizeComponentCode($rawComponentCode);
+    }
+
+    /**
+     * Returns the LQI series code used by /api/lqis/data. The field named
+     * "lqi" can either contain the series code (lqi, pm10, no2, o3, co, so2)
+     * or, in alternative response formats, the actual numeric index value.
+     */
+    private function extractLqiCode(array $row): string
+    {
+        foreach (['lqiCode', 'lqi_code', 'indexCode', 'index_code'] as $key) {
+            $value = $row[$key] ?? null;
+            if (is_string($value) && trim($value) !== '') {
+                return $this->normalizeKey($value);
+            }
+        }
+
+        $value = $row['lqi'] ?? null;
+        if (!is_string($value)) {
+            return '';
+        }
+
+        $normalized = $this->normalizeKey($value);
+        if (in_array($normalized, ['lqi', 'overalllqi', 'airqualityindex'], true)) {
+            return $normalized;
+        }
+
+        return $this->normalizeComponentCode($normalized);
     }
 
     /**
