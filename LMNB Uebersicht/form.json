@@ -42,7 +42,7 @@
         },
         {
             "code": 203,
-            "icon": "warning",
+            "icon": "error",
             "caption": "No current air quality index data"
         }
     ]
