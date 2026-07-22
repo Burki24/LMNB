@@ -92,7 +92,7 @@
                 {
                     "type": "Select",
                     "name": "HistoryPreset",
-                    "caption": "Displayed period",
+                    "caption": "Default displayed period",
                     "options": [
                         {
                             "caption": "Last 24 hours",

@@ -12,6 +12,7 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 - Konfigurierbares Aktualisierungsintervall
 - Manueller Messwertabruf
 - Optionale historische Messwertverläufe als responsive HTML-Grafiken
+- Interaktive HTML-SDK-Kachel mit direkter Auswahl des dargestellten Zeitraums
 - Stunden-, Tages-, Monats- und Jahresverläufe mit eigener Komponentenauswahl
 - Abgewählte Messwertvariablen bleiben erhalten und werden nicht mehr aktualisiert
 - Einzelnes Löschen erhaltener Variablen nach ausdrücklicher Bestätigung
@@ -33,7 +34,7 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 | `UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den Timer | `15` |
 | `Components` | Gespeicherte Auswahl der anzulegenden und zu aktualisierenden Messkomponenten | alle verfügbaren Komponenten |
 | `HistoryEnabled` | Aktiviert die historischen Messwertverläufe | `false` |
-| `HistoryPreset` | Zeitraum und Aggregation des Verlaufs | letzte 7 Tage / Stundenwerte |
+| `HistoryPreset` | Standardzeitraum und Aggregation des Verlaufs; eine Auswahl in der Kachel wird separat gespeichert | letzte 7 Tage / Stundenwerte |
 | `HistoryUpdateInterval` | Aktualisierungsintervall des Verlaufs in Minuten; `0` deaktiviert den Verlaufstimer | `60` |
 | `HistoryComponents` | Gespeicherte Komponentenauswahl für die Verlaufsdarstellung | Auswahl der aktuellen Messwerte |
 
@@ -74,7 +75,7 @@ Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `M
 
 ## Historische Messwertverläufe
 
-Der Verlauf ist optional und standardmäßig deaktiviert. Nach der Aktivierung erzeugt die Station eine Webinhalt-Variable mit einer separaten, responsiven Grafik je ausgewählter Messkomponente. Dadurch werden unterschiedliche Einheiten nicht auf einer gemeinsamen Achse vermischt.
+Der Verlauf ist optional und standardmäßig deaktiviert. Nach der Aktivierung erzeugt die Station weiterhin eine Webinhalt-Variable mit einer separaten, responsiven Grafik je ausgewählter Messkomponente. Zusätzlich stellt die Stationsinstanz eine interaktive HTML-SDK-Kachel bereit. In dieser Kachel kann der dargestellte Zeitraum unmittelbar gewechselt werden, ohne die Instanzkonfiguration zu öffnen. Dadurch werden unterschiedliche Einheiten weiterhin nicht auf einer gemeinsamen Achse vermischt.
 
 Verfügbare Voreinstellungen:
 
@@ -84,6 +85,10 @@ Verfügbare Voreinstellungen:
 - aktueller Monat als Tageswerte
 - Monatswerte seit Aufzeichnungsbeginn
 - Jahreswerte seit Aufzeichnungsbeginn
+
+In der interaktiven Kachel stehen Schaltflächen für **24 Stunden**, **7 Tage**, **31 Tage**, **aktueller Monat**, **Monatswerte** und **Jahreswerte** zur Verfügung. Auf schmalen Kacheln wechselt die Bedienung automatisch zu einem Auswahlfeld. Während des API-Abrufs wird ein Ladezustand angezeigt. Die Auswahl wird instanzbezogen gespeichert und bei den folgenden automatischen Verlaufsaktualisierungen beibehalten. Die Eigenschaft `HistoryPreset` definiert weiterhin den Standardzeitraum und setzt die Laufzeitauswahl auf diesen Wert zurück, sobald die Konfiguration geändert und übernommen wird.
+
+Die Variable `HistoryHtml` bleibt als statische Darstellung für bestehende Visualisierungen erhalten. Für die interaktive Zeitraumwahl muss in der Kachelvisualisierung die **Instanz LMNB Station** anstelle der Variablen `HistoryHtml` verwendet werden.
 
 Jede Grafik zeigt den aktuellen, minimalen, mittleren und maximalen Wert sowie den ausgewerteten Zeitraum. Der Hintergrund ist transparent; Farben und Kontraste passen sich automatisch an helle und dunkle Visualisierungen an. Die SVG-Koordinaten werden unabhängig von der Ländereinstellung des Symcon-Servers mit Dezimalpunkt erzeugt. Sämtliche SVG-Klassen sind mit dem Modulpräfix versehen; zusätzlich werden für Linie, Raster und Achsen explizite Darstellungsattribute verwendet. Dadurch können Styles der Symcon-Visualisierung die Diagramme nicht überlagern. Zur Begrenzung der HTML-Größe wird die dargestellte Kurve bei sehr langen Zeitreihen gleichmäßig auf höchstens 180 Punkte reduziert. Die Kennzahlen werden weiterhin aus allen gültigen API-Werten berechnet.
 
@@ -121,4 +126,4 @@ bool LMNBST_UpdateHistory(int $InstanzID);
 string LMNBST_DeleteMeasurementVariable(int $InstanzID, string $Core);
 ```
 
-`LMNBST_Initialize()` lädt Stations- und Komponentenmetadaten neu und richtet die Aktualisierung nach einer verfügbaren Parent-Schnittstelle ein. `LMNBST_UpdateValues()` aktualisiert die ausgewählten aktuellen Messwerte sofort. `LMNBST_UpdateHistory()` lädt den konfigurierten historischen Verlauf neu. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.
+`LMNBST_Initialize()` lädt Stations- und Komponentenmetadaten neu und richtet die Aktualisierung nach einer verfügbaren Parent-Schnittstelle ein. `LMNBST_UpdateValues()` aktualisiert die ausgewählten aktuellen Messwerte sofort. `LMNBST_UpdateHistory()` lädt den aktuell ausgewählten historischen Verlauf neu; ohne Kachelauswahl entspricht dieser dem konfigurierten Standardzeitraum. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.

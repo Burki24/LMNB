@@ -5,6 +5,22 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.14] - 2026-07-22
+
+### Hinzugefügt
+
+- Interaktive HTML-SDK-Kachel für historische Messwertverläufe der LMNB-Station.
+- Direkte Zeitraumwahl zwischen 24 Stunden, 7 Tagen, 31 Tagen, aktuellem Monat sowie Monats- und Jahreswerten seit Aufzeichnungsbeginn.
+- Responsive Schaltflächenleiste mit Auswahlfeld für schmale Darstellungen und sichtbarem Ladezustand.
+- Die zuletzt in der Kachel gewählte Zeitspanne wird instanzbezogen gespeichert und auch vom Verlaufstimer weiterverwendet.
+
+### Geändert
+
+- `HistoryPreset` bleibt der konfigurierte Standardzeitraum; Änderungen daran setzen die Laufzeitauswahl der Kachel gezielt auf den neuen Standard zurück.
+- Die bisherige Webinhalt-Variable `HistoryHtml` bleibt als statische, abwärtskompatible Darstellung erhalten.
+- Fehlgeschlagene Zeitraumwechsel belassen die zuletzt verfügbaren Daten in der Kachel und zeigen einen Hinweis an.
+
+
 ## [1.13] - 2026-07-22
 
 ### Hinzugefügt
