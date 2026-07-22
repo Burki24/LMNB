@@ -27,6 +27,15 @@ class LMNBUebersicht extends IPSModuleStrict
         'so2'  => 'SO₂'
     ];
 
+    /** @var array<string, string> */
+    private const COMPONENT_UNITS = [
+        'pm10' => 'µg/m³',
+        'no2'  => 'µg/m³',
+        'o3'   => 'µg/m³',
+        'co'   => 'mg/m³',
+        'so2'  => 'µg/m³'
+    ];
+
     /** @var array<int, string> */
     private const LQI_CAPTIONS = [
         0 => 'Not determinable',
@@ -789,7 +798,14 @@ class LMNBUebersicht extends IPSModuleStrict
     /**
      * @param array<string, mixed>|list<array<string, mixed>> $definitionData
      *
-     * @return array<string, array{code: string, core: string, name: string, maxCount: int|null}>
+     * @return array<string, array{
+     *     code: string,
+     *     core: string,
+     *     name: string,
+     *     maxCount: int|null,
+     *     threshold: float|null,
+     *     unit: string
+     * }>
      */
     private function buildExceedanceDefinitionMap(array $definitionData): array
     {
@@ -805,11 +821,15 @@ class LMNBUebersicht extends IPSModuleStrict
                 continue;
             }
 
+            $core = $this->normalizeComponentCode($this->stringValue($row['core'] ?? null));
+
             $definitions[$code] = [
-                'code'     => $this->stringValue($row['component'] ?? $row['code'] ?? null),
-                'core'     => $this->stringValue($row['core'] ?? null),
-                'name'     => $this->stringValue($row['name'] ?? null),
-                'maxCount' => $this->nonNegativeInteger($row['maxCount'] ?? null)
+                'code'      => $this->stringValue($row['component'] ?? $row['code'] ?? null),
+                'core'      => $core,
+                'name'      => $this->stringValue($row['name'] ?? null),
+                'maxCount'  => $this->nonNegativeInteger($row['maxCount'] ?? null),
+                'threshold' => $this->nonNegativeNumber($row['value'] ?? null),
+                'unit'      => self::COMPONENT_UNITS[$core] ?? ''
             ];
         }
 
@@ -817,9 +837,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>>                      $exceedanceData
-     * @param array<string, array{code: string, core: string, name: string, maxCount: int|null}> $definitions
-     * @param array<string, string>                                                $stationMap
+     * @param array<string, mixed>|list<array<string, mixed>> $exceedanceData
+     * @param array<string, array{
+     *     code: string,
+     *     core: string,
+     *     name: string,
+     *     maxCount: int|null,
+     *     threshold: float|null,
+     *     unit: string
+     * }> $definitions
+     * @param array<string, string> $stationMap
      *
      * @return array{
      *     exceedanceStations: int,
@@ -851,6 +878,7 @@ class LMNBUebersicht extends IPSModuleStrict
 
             $exceedanceDataTime = max($exceedanceDataTime, $this->extractTimestamp($row));
 
+            // The overview intentionally lists only series with at least one recorded exceedance.
             if ($count === 0) {
                 continue;
             }
@@ -858,27 +886,57 @@ class LMNBUebersicht extends IPSModuleStrict
             $canonicalStationCode = $this->canonicalStationCode($stationCode);
             $stationCodes[$canonicalStationCode] = true;
 
+            $core = $this->normalizeComponentCode($this->stringValue($row['core'] ?? null));
             $definition = $definitions[$normalizedComponentCode] ?? [
-                'code'     => $componentCode,
-                'core'     => $this->stringValue($row['core'] ?? null),
-                'name'     => '',
-                'maxCount' => null
+                'code'      => $componentCode,
+                'core'      => $core,
+                'name'      => '',
+                'maxCount'  => null,
+                'threshold' => null,
+                'unit'      => self::COMPONENT_UNITS[$core] ?? ''
             ];
 
             $stationCaption = $stationMap[$canonicalStationCode]
                 ?? $this->stationLabel($canonicalStationCode, '');
-            $componentCaption = $this->exceedanceComponentCaption($row, $definition);
+            $period = $this->normalizeKey($this->stringValue($row['period'] ?? null));
+            $pollutantCaption = $this->exceedancePollutantCaption($row, $definition);
+            $periodCaption = $this->exceedancePeriodCaption($period);
             $definitionName = trim($definition['name']);
-            $subject = $definitionName !== ''
-                ? sprintf('%s, %s', $componentCaption, $definitionName)
-                : $componentCaption;
-
             $maxCount = $definition['maxCount'];
-            $countText = $maxCount === null
-                ? sprintf($this->Translate('%d recorded exceedances'), $count)
-                : sprintf($this->Translate('%d of %d permitted exceedances'), $count, $maxCount);
+            $threshold = $definition['threshold'];
+            $thresholdUnit = $definition['unit'];
 
-            $detail = sprintf('%s – %s: %s', $stationCaption, $subject, $countText);
+            $countText = $this->formatExceedanceCount($count, $period);
+            $permittedText = $maxCount === null
+                ? $this->Translate('No permitted maximum supplied')
+                : sprintf(
+                    $this->Translate('%d permitted per calendar year'),
+                    $maxCount
+                );
+            $thresholdText = $threshold === null
+                ? ''
+                : sprintf(
+                    $this->Translate('threshold %s %s'),
+                    $this->formatNumber($threshold),
+                    $thresholdUnit
+                );
+
+            $subjectParts = array_values(array_filter([
+                $pollutantCaption,
+                $periodCaption,
+                $definitionName
+            ], static fn (string $part): bool => $part !== ''));
+
+            $detailParts = [
+                sprintf('%s – %s', $stationCaption, implode(', ', $subjectParts)),
+                $countText,
+                $permittedText
+            ];
+            if ($thresholdText !== '') {
+                $detailParts[] = $thresholdText;
+            }
+
+            $detail = implode(': ', [array_shift($detailParts), implode('; ', $detailParts)]);
             $details[] = $detail;
 
             $exceeded = $maxCount !== null && $count > $maxCount;
@@ -887,11 +945,17 @@ class LMNBUebersicht extends IPSModuleStrict
             }
 
             $records[] = [
-                'station'  => $stationCaption,
-                'subject'  => $subject,
-                'count'    => $count,
-                'maxCount' => $maxCount,
-                'exceeded' => $exceeded
+                'station'          => $stationCaption,
+                'componentCode'    => $normalizedComponentCode,
+                'pollutant'        => $pollutantCaption,
+                'definitionName'   => $definitionName,
+                'period'           => $period,
+                'periodCaption'    => $periodCaption,
+                'threshold'        => $threshold,
+                'thresholdUnit'    => $thresholdUnit,
+                'count'            => $count,
+                'maxCount'         => $maxCount,
+                'exceeded'         => $exceeded
             ];
         }
 
@@ -900,17 +964,20 @@ class LMNBUebersicht extends IPSModuleStrict
         usort(
             $records,
             static function (array $left, array $right): int {
+                $groupOrder = strnatcasecmp(
+                    (string) $left['pollutant'] . (string) $left['periodCaption'],
+                    (string) $right['pollutant'] . (string) $right['periodCaption']
+                );
+                if ($groupOrder !== 0) {
+                    return $groupOrder;
+                }
+
                 $statusOrder = ((int) $right['exceeded']) <=> ((int) $left['exceeded']);
                 if ($statusOrder !== 0) {
                     return $statusOrder;
                 }
 
-                $stationOrder = strnatcasecmp((string) $left['station'], (string) $right['station']);
-                if ($stationOrder !== 0) {
-                    return $stationOrder;
-                }
-
-                return strnatcasecmp((string) $left['subject'], (string) $right['subject']);
+                return strnatcasecmp((string) $left['station'], (string) $right['station']);
             }
         );
 
@@ -924,40 +991,70 @@ class LMNBUebersicht extends IPSModuleStrict
             'exceededAllowedCountDetails' => $exceededDetails !== []
                 ? implode(PHP_EOL, array_values($exceededDetails))
                 : $this->Translate('No permitted exceedance count has been exceeded.'),
-            'exceedanceHtml'               => $this->buildExceedanceHtml(
+            'exceedanceHtml'              => $this->buildExceedanceHtml(
                 $records,
                 count($stationCodes),
                 count($details),
                 count($exceededDetails)
             ),
-            'exceedanceDataTime'           => $exceedanceDataTime
+            'exceedanceDataTime'          => $exceedanceDataTime
         ];
     }
 
     /**
      * @param array<string, mixed> $row
-     * @param array{code: string, core: string, name: string, maxCount: int|null} $definition
+     * @param array{
+     *     code: string,
+     *     core: string,
+     *     name: string,
+     *     maxCount: int|null,
+     *     threshold: float|null,
+     *     unit: string
+     * } $definition
      */
-    private function exceedanceComponentCaption(array $row, array $definition): string
+    private function exceedancePollutantCaption(array $row, array $definition): string
     {
         $coreCode = $this->normalizeComponentCode(
             $this->stringValue($row['core'] ?? $definition['core'] ?? null)
         );
-        $coreCaption = $coreCode !== ''
+
+        return $coreCode !== ''
             ? (self::COMPONENT_CAPTIONS[$coreCode] ?? strtoupper($coreCode))
             : strtoupper($this->stringValue($definition['core'] ?? $definition['code'] ?? null, '?'));
+    }
 
-        $period = $this->normalizeKey($this->stringValue($row['period'] ?? null));
-        $periodCaption = match ($period) {
-            '1h'  => $this->Translate('1 hour'),
-            '8h', '8hg' => $this->Translate('8 hours, rolling'),
-            '24h' => $this->Translate('24 hours'),
-            default => ''
+    private function exceedancePeriodCaption(string $period): string
+    {
+        return match ($period) {
+            '1h'        => $this->Translate('1-hour mean'),
+            '8h', '8hg' => $this->Translate('daily maximum of the rolling 8-hour mean'),
+            '24h'       => $this->Translate('daily mean'),
+            default     => ''
+        };
+    }
+
+    private function formatExceedanceCount(int $count, string $period): string
+    {
+        $caption = match ($period) {
+            '1h'        => $count === 1
+                ? $this->Translate('exceedance hour')
+                : $this->Translate('exceedance hours'),
+            '8h', '8hg', '24h' => $count === 1
+                ? $this->Translate('exceedance day')
+                : $this->Translate('exceedance days'),
+            default     => $count === 1
+                ? $this->Translate('recorded exceedance')
+                : $this->Translate('recorded exceedances')
         };
 
-        return $periodCaption === ''
-            ? $coreCaption
-            : sprintf('%s (%s)', $coreCaption, $periodCaption);
+        return sprintf('%d %s', $count, $caption);
+    }
+
+    private function formatNumber(float $value): string
+    {
+        $digits = floor($value) === $value ? 0 : 1;
+
+        return number_format($value, $digits, ',', '.');
     }
 
     /**
@@ -1043,7 +1140,19 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param list<array{station: string, subject: string, count: int, maxCount: int|null, exceeded: bool}> $records
+     * @param list<array{
+     *     station: string,
+     *     componentCode: string,
+     *     pollutant: string,
+     *     definitionName: string,
+     *     period: string,
+     *     periodCaption: string,
+     *     threshold: float|null,
+     *     thresholdUnit: string,
+     *     count: int,
+     *     maxCount: int|null,
+     *     exceeded: bool
+     * }> $records
      */
     private function buildExceedanceHtml(
         array $records,
@@ -1058,12 +1167,27 @@ class LMNBUebersicht extends IPSModuleStrict
             . '<div class="lmnb-metric %s"><strong>%d</strong><span>%s</span></div>'
             . '</div>',
             $stationCount,
-            $this->escapeHtml($this->Translate('stations')),
+            $this->escapeHtml($this->Translate('stations with at least one exceedance')),
             $seriesCount,
-            $this->escapeHtml($this->Translate('series')),
+            $this->escapeHtml($this->Translate('station-limit combinations')),
             $exceededCount > 0 ? 'lmnb-metric-danger' : '',
             $exceededCount,
-            $this->escapeHtml($this->Translate('above permitted count'))
+            $this->escapeHtml($this->Translate('annual permitted counts exceeded'))
+        );
+
+        $explanation = sprintf(
+            '<div class="lmnb-explainer"><strong>%s</strong><p>%s</p><p class="lmnb-muted">%s</p></div>',
+            $this->escapeHtml($this->Translate('How to read these figures')),
+            $this->escapeHtml(
+                $this->Translate(
+                    'The figures count how often a pollutant threshold was exceeded during the current calendar year. They are not concentration readings.'
+                )
+            ),
+            $this->escapeHtml(
+                $this->Translate(
+                    'Only station-limit combinations with at least one recorded exceedance are shown; pollutants with a value of zero are hidden.'
+                )
+            )
         );
 
         if ($records === []) {
@@ -1073,59 +1197,128 @@ class LMNBUebersicht extends IPSModuleStrict
                 $this->escapeHtml($this->Translate('All available cumulative counts are currently zero.'))
             );
         } else {
-            $cards = [];
+            $groups = [];
 
             foreach ($records as $record) {
-                $maxCount = $record['maxCount'];
-                $exceeded = $record['exceeded'];
+                $groupKey = implode('|', [
+                    $record['componentCode'],
+                    $record['period'],
+                    $record['definitionName'],
+                    $record['threshold'] === null ? '' : (string) $record['threshold'],
+                    $record['thresholdUnit'],
+                    $record['maxCount'] === null ? '' : (string) $record['maxCount']
+                ]);
 
-                if ($maxCount === null) {
-                    $statusClass = 'lmnb-neutral';
-                    $statusText = $this->Translate('No permitted maximum supplied');
-                    $countText = sprintf(
-                        '<strong>%d</strong><span>%s</span>',
-                        $record['count'],
-                        $this->escapeHtml($this->Translate('recorded'))
+                if (!isset($groups[$groupKey])) {
+                    $groups[$groupKey] = [
+                        'pollutant'      => $record['pollutant'],
+                        'definitionName' => $record['definitionName'],
+                        'period'         => $record['period'],
+                        'periodCaption'  => $record['periodCaption'],
+                        'threshold'      => $record['threshold'],
+                        'thresholdUnit'  => $record['thresholdUnit'],
+                        'maxCount'       => $record['maxCount'],
+                        'records'        => []
+                    ];
+                }
+
+                $groups[$groupKey]['records'][] = $record;
+            }
+
+            $sections = [];
+
+            foreach ($groups as $group) {
+                $title = trim(
+                    $group['pollutant']
+                    . ($group['definitionName'] !== '' ? ' – ' . $group['definitionName'] : '')
+                );
+
+                $thresholdText = $group['threshold'] === null
+                    ? $this->Translate('Threshold not supplied by the API')
+                    : sprintf(
+                        '%s: %s %s',
+                        $this->Translate('Threshold'),
+                        $this->formatNumber($group['threshold']),
+                        $group['thresholdUnit']
                     );
-                    $progress = '';
-                } else {
-                    $statusClass = $exceeded ? 'lmnb-danger' : 'lmnb-ok';
-                    $statusText = $exceeded
-                        ? $this->Translate('Permitted count exceeded')
-                        : $this->Translate('Within permitted count');
-                    $countText = sprintf(
-                        '<strong>%d</strong><span>/ %d</span>',
-                        $record['count'],
-                        $maxCount
+
+                $ruleText = $group['maxCount'] === null
+                    ? $this->Translate('No annual permitted count supplied by the API')
+                    : sprintf(
+                        $this->Translate('Up to %d %s permitted per calendar year'),
+                        $group['maxCount'],
+                        $this->exceedanceUnitLabel((int) $group['maxCount'], (string) $group['period'])
                     );
-                    $progressValue = $maxCount === 0
-                        ? 100
-                        : min(100, (int) round(($record['count'] / $maxCount) * 100));
-                    $progress = sprintf(
-                        '<div class="lmnb-progress" role="progressbar" aria-valuemin="0" aria-valuemax="%d" aria-valuenow="%d">'
-                        . '<span style="width:%d%%"></span></div>',
-                        max(0, $maxCount),
-                        $record['count'],
-                        $progressValue
+
+                $cards = [];
+                foreach ($group['records'] as $record) {
+                    $maxCount = $record['maxCount'];
+                    $exceeded = $record['exceeded'];
+                    $countLabel = $this->formatExceedanceCount($record['count'], $record['period']);
+
+                    if ($maxCount === null) {
+                        $statusClass = 'lmnb-neutral';
+                        $remainingText = $this->Translate('No annual permitted count supplied');
+                        $progress = '';
+                    } else {
+                        $statusClass = $exceeded ? 'lmnb-danger' : 'lmnb-ok';
+                        $difference = abs($maxCount - $record['count']);
+
+                        $remainingText = $exceeded
+                            ? sprintf(
+                                $this->Translate('Exceeded by %d %s'),
+                                $difference,
+                                $this->exceedanceUnitLabel($difference, $record['period'])
+                            )
+                            : sprintf(
+                                $this->Translate('%d %s remaining'),
+                                $difference,
+                                $this->exceedanceUnitLabel($difference, $record['period'])
+                            );
+
+                        $progressValue = $maxCount === 0
+                            ? 100
+                            : min(100, (int) round(($record['count'] / $maxCount) * 100));
+                        $progress = sprintf(
+                            '<div class="lmnb-progress" role="progressbar" aria-valuemin="0" aria-valuemax="%d" aria-valuenow="%d">'
+                            . '<span style="width:%d%%"></span></div>',
+                            max(0, $maxCount),
+                            $record['count'],
+                            $progressValue
+                        );
+                    }
+
+                    $cards[] = sprintf(
+                        '<article class="lmnb-card lmnb-exceed %s">'
+                        . '<h3>%s</h3>'
+                        . '<div class="lmnb-primary-count">%s</div>'
+                        . '<p class="lmnb-remaining">%s</p>%s'
+                        . '</article>',
+                        $statusClass,
+                        $this->escapeHtml($record['station']),
+                        $this->escapeHtml($countLabel),
+                        $this->escapeHtml($remainingText),
+                        $progress
                     );
                 }
 
-                $cards[] = sprintf(
-                    '<article class="lmnb-card lmnb-exceed %s">'
-                    . '<div class="lmnb-card-top"><span class="lmnb-status">%s</span>'
-                    . '<div class="lmnb-count">%s</div></div>'
-                    . '<h3>%s</h3><p class="lmnb-lead">%s</p>%s'
-                    . '</article>',
-                    $statusClass,
-                    $this->escapeHtml($statusText),
-                    $countText,
-                    $this->escapeHtml($record['station']),
-                    $this->escapeHtml($record['subject']),
-                    $progress
+                $sections[] = sprintf(
+                    '<section class="lmnb-limit-group">'
+                    . '<header class="lmnb-limit-header">'
+                    . '<div><h3>%s</h3><p>%s · %s</p></div>'
+                    . '<div class="lmnb-limit-rule">%s</div>'
+                    . '</header>'
+                    . '<div class="lmnb-grid lmnb-station-grid">%s</div>'
+                    . '</section>',
+                    $this->escapeHtml($title),
+                    $this->escapeHtml($thresholdText),
+                    $this->escapeHtml((string) $group['periodCaption']),
+                    $this->escapeHtml($ruleText),
+                    implode('', $cards)
                 );
             }
 
-            $content = '<div class="lmnb-grid">' . implode('', $cards) . '</div>';
+            $content = '<div class="lmnb-limit-stack">' . implode('', $sections) . '</div>';
         }
 
         return $this->webContentStyles()
@@ -1139,9 +1332,25 @@ class LMNBUebersicht extends IPSModuleStrict
             . $this->escapeHtml($this->Translate('Exceedance counts'))
             . '</h2></div>'
             . '</header>'
+            . $explanation
             . $metrics
             . $content
             . '</section>';
+    }
+
+    private function exceedanceUnitLabel(int $count, string $period): string
+    {
+        return match ($period) {
+            '1h' => $count === 1
+                ? $this->Translate('hour')
+                : $this->Translate('hours'),
+            '8h', '8hg', '24h' => $count === 1
+                ? $this->Translate('day')
+                : $this->Translate('days'),
+            default => $count === 1
+                ? $this->Translate('occurrence')
+                : $this->Translate('occurrences')
+        };
     }
 
     private function webContentStyles(): string
@@ -1309,6 +1518,68 @@ html, body {
     text-decoration: none;
 }
 .lmnb-copy a:hover { text-decoration: underline; }
+.lmnb-explainer {
+    margin-bottom: 14px;
+    border-left: 4px solid var(--lmnb-info);
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: color-mix(in srgb, var(--lmnb-info) 8%, transparent);
+}
+.lmnb-explainer p { margin: 4px 0 0; }
+.lmnb-muted {
+    color: color-mix(in srgb, currentColor 62%, transparent);
+    font-size: .82rem;
+}
+.lmnb-limit-stack {
+    display: grid;
+    gap: 18px;
+}
+.lmnb-limit-group {
+    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border-radius: 16px;
+    padding: 14px;
+    background: color-mix(in srgb, currentColor 3%, transparent);
+}
+.lmnb-limit-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+.lmnb-limit-header h3 {
+    margin-bottom: 3px;
+    font-size: 1.08rem;
+}
+.lmnb-limit-header p {
+    margin-bottom: 0;
+    color: color-mix(in srgb, currentColor 67%, transparent);
+    font-size: .82rem;
+}
+.lmnb-limit-rule {
+    flex: 0 0 auto;
+    max-width: 300px;
+    border-radius: 999px;
+    padding: 6px 10px;
+    background: color-mix(in srgb, var(--lmnb-info) 10%, transparent);
+    color: color-mix(in srgb, currentColor 82%, transparent);
+    font-size: .76rem;
+    font-weight: 700;
+    text-align: center;
+}
+.lmnb-station-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.lmnb-primary-count {
+    margin-top: 8px;
+    font-size: 1.12rem;
+    font-weight: 800;
+}
+.lmnb-remaining {
+    margin: 3px 0 0;
+    color: color-mix(in srgb, currentColor 65%, transparent);
+    font-size: .8rem;
+}
 .lmnb-metrics {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1414,6 +1685,8 @@ html, body {
     .lmnb-header { align-items: stretch; flex-direction: column; }
     .lmnb-counter { align-self: flex-start; }
     .lmnb-metrics { grid-template-columns: 1fr; }
+    .lmnb-limit-header { flex-direction: column; }
+    .lmnb-limit-rule { max-width: none; align-self: stretch; }
     .lmnb-alert { grid-template-columns: 1fr; }
     .lmnb-alert-icon { width: 31px; height: 31px; }
 }
@@ -1499,6 +1772,24 @@ HTML;
         $text = preg_replace('/\n{3,}/u', "\n\n", $text) ?? $text;
 
         return trim($text);
+    }
+
+    private function nonNegativeNumber(mixed $value): ?float
+    {
+        if (is_int($value) || is_float($value)) {
+            return $value >= 0 ? (float) $value : null;
+        }
+
+        if (is_string($value)) {
+            $normalized = str_replace(',', '.', trim($value));
+            if ($normalized !== '' && is_numeric($normalized)) {
+                $number = (float) $normalized;
+
+                return $number >= 0 ? $number : null;
+            }
+        }
+
+        return null;
     }
 
     private function nonNegativeInteger(mixed $value): ?int

@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
+## [1.7] - 2026-07-22
+
+### Geändert
+
+- Überschreitungsübersicht verständlich nach Schadstoff, Bewertungszeitraum und Grenz-/Zielwert gruppiert.
+- Schwellenwerte werden mit der passenden Konzentrationseinheit dargestellt.
+- Überschreitungszahlen werden ausdrücklich als Stunden- oder Tageszählwerte erläutert und nicht mehr mit Konzentrationsmesswerten verwechselt.
+- Stationskarten zeigen erfasste Fälle sowie die verbleibende oder überschrittene zulässige Jahresanzahl.
+- Messreihen mit dem Wert `0` werden in der HTML-Übersicht als ausgeblendete Nullwerte erklärt.
+
 ## [1.6] - 2026-07-22
 
 ### Hinzugefügt

@@ -13,7 +13,7 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 - Übernahme der aktuell veröffentlichten Meldungen aus der API
 - Responsive HTML-Übersicht der Meldungen mit transparentem Hintergrund und automatischer Hell-/Dunkel-Anpassung
 - Auswertung der kumulierten Überschreitungszahlen des laufenden Kalenderjahres
-- Responsive HTML-Übersicht der Überschreitungszahlen mit Kennzahlen, Statuskarten und Fortschrittsanzeige
+- Responsive HTML-Übersicht der Überschreitungszahlen mit Erläuterung, Gruppierung nach Schadstoff/Grenzwert, Schwellenwerten, Einheiten und Fortschrittsanzeige
 - Vergleich der Überschreitungszahlen mit der jeweils zulässigen Anzahl
 - Zyklische und manuelle Aktualisierung
 - Automatische Reaktion auf Verbinden und Trennen des API-Splitters
@@ -69,7 +69,11 @@ Dabei werden getrennt ausgewiesen:
 
 Ein Messwert `null` bedeutet, dass für diese Stations-/Messreihen-Kombination kein auswertbarer Wert vorliegt. Ein Wert `0` ist gültig, wird aber nicht als erfasste Überschreitung gezählt.
 
-Die zusätzliche Webinhalt-Variable stellt die Jahreswerte als responsive Karten dar. Sie zeigt die Anzahl betroffener Stationen und Messreihen, bereits überschrittene zulässige Höchstzahlen sowie den Fortschritt je Messreihe. Der Hintergrund ist transparent und die Darstellung reagiert auf Hell- und Dunkelmodus.
+Die zusätzliche Webinhalt-Variable stellt die Jahreswerte verständlich gruppiert nach Schadstoff, Bewertungszeitraum und Grenz-/Zielwert dar. Die angezeigten Zahlen sind **Zählwerte von Überschreitungen** und keine Konzentrationsmesswerte. Der zugehörige Schwellenwert wird separat mit Einheit ausgegeben, beispielsweise `120 µg/m³`.
+
+Je nach Bewertungszeitraum werden die Zählwerte als Überschreitungsstunden oder Überschreitungstage bezeichnet. Pro Station wird angezeigt, wie viele Fälle bereits erfasst wurden und wie viele bis zur zulässigen Jahresanzahl verbleiben. Station-Grenzwert-Kombinationen mit dem Wert `0` werden in der HTML-Übersicht bewusst ausgeblendet; dadurch erscheinen nur Schadstoffe, für die im laufenden Jahr tatsächlich mindestens eine Überschreitung erfasst wurde.
+
+Der Hintergrund ist transparent und die Darstellung reagiert auf Hell- und Dunkelmodus.
 
 ## LQI-Stufen
 
