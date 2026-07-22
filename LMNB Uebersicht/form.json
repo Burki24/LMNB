@@ -15,6 +15,10 @@
         {
             "type": "Label",
             "caption": "The Berlin air quality index is calculated hourly. A value of 0 means that no conclusive overall assessment is currently possible."
+        },
+        {
+            "type": "Label",
+            "caption": "Notices are published by the monitoring network. Exceedance data contain cumulative counts for the current calendar year and are compared with the permitted count supplied by the API."
         }
     ],
     "actions": [

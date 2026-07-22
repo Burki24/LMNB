@@ -4,6 +4,20 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
+## [1.5] - 2026-07-22
+
+### Hinzugefügt
+
+- Übernahme der aktuell veröffentlichten Meldungen aus `/api/alerts` in die LMNB-Übersicht.
+- Aufbereitung von HTML-Meldungstexten als lesbarer Text unter Erhalt von HTTP-Links.
+- Auswertung der kumulierten Überschreitungszahlen aus `/api/exceeds/data`.
+- Vergleich mit den aktiven Definitionen und zulässigen Überschreitungszahlen aus `/api/exceeds`.
+- Separate Anzeige von Stationen und Messreihen mit Überschreitungen sowie bereits überschrittenen zulässigen Höchstzahlen.
+
+### Geändert
+
+- Dokumentation der LMNB-Übersicht und Haupt-README um Meldungen und Kurzzeit-Ziel- und Grenzwerte erweitert.
+
 ## [1.3] - 2026-07-22
 
 ### Geändert

@@ -11,7 +11,7 @@ Die Library setzt **Symcon ab Version 8.1** voraus, verwendet durchgehend `IPSMo
 | [LMNB Api](LMNB%20Api) | Zentraler REST-Zugriff auf die Berliner Luftdaten-API und einheitliche Fehlerbehandlung. |
 | [LMNB Konfigurator](LMNB%20Konfigurator) | Zeigt verfügbare Messstationen an und legt Stationsinstanzen an. |
 | [LMNB Station](LMNB%20Station) | Ruft ausgewählte Messkomponenten einer Station ab und stellt sie als Statusvariablen bereit. |
-| [LMNB Übersicht](LMNB%20Uebersicht) | Fasst den aktuellen Berliner Luftqualitätsindex aller verfügbaren Stationen zusammen. |
+| [LMNB Übersicht](LMNB%20Uebersicht) | Fasst den Berliner Luftqualitätsindex, veröffentlichte Meldungen und Überschreitungszahlen zusammen. |
 
 ## Architektur und Datenfluss
 
@@ -67,7 +67,7 @@ Unterstützt werden abhängig von der Station unter anderem:
 - Benzol und Toluol
 - elementarer Kohlenstoff
 
-Die Übersicht wertet die aktuelle Antwort des Endpunkts `/lqis/data` aus und zeigt den höchsten Berliner LQI, die betroffenen Stationen, bestimmende Komponenten und die Verteilung der Stationen auf die LQI-Stufen an.
+Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröffentlichte Meldungen sowie die kumulierten Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte des laufenden Kalenderjahres.
 
 ## Technische Grundsätze
 

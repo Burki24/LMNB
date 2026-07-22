@@ -148,9 +148,20 @@ class LMNBUebersicht extends IPSModuleStrict
         try {
             $stationData = $this->requestApi('GetStations');
             $lqiData = $this->requestApi('GetLQIData');
+            $alertData = $this->requestApi('GetAlerts');
+            $exceedanceDefinitionData = $this->requestApi('GetExceeds');
+            $exceedanceData = $this->requestApi('GetExceedsData');
 
             $stationMap = $this->buildStationMap($stationData);
-            $summary = $this->buildOverviewSummary($lqiData, $stationMap);
+            $summary = array_merge(
+                $this->buildOverviewSummary($lqiData, $stationMap),
+                $this->buildAlertSummary($alertData),
+                $this->buildExceedanceSummary(
+                    $exceedanceData,
+                    $this->buildExceedanceDefinitionMap($exceedanceDefinitionData),
+                    $stationMap
+                )
+            );
 
             $this->SendDebug(
                 'LQISummary',
@@ -160,6 +171,18 @@ class LMNBUebersicht extends IPSModuleStrict
                     $summary['evaluatedStations'],
                     $summary['indeterminateStations'],
                     $summary['airQualityIndex']
+                ),
+                0
+            );
+
+            $this->SendDebug(
+                'NoticeAndExceedanceSummary',
+                sprintf(
+                    '%d notices, %d stations with exceedances, %d exceedance series, %d permitted counts exceeded',
+                    $summary['alertCount'],
+                    $summary['exceedanceStations'],
+                    $summary['exceedanceSeries'],
+                    $summary['exceededAllowedCounts']
                 ),
                 0
             );
@@ -281,6 +304,102 @@ class LMNBUebersicht extends IPSModuleStrict
         if ($created) {
             $this->SetValue('LastSuccessfulUpdate', 0);
         }
+
+        $created = $this->MaintainVariable(
+            'AlertCount',
+            $this->Translate('Published notices'),
+            VARIABLETYPE_INTEGER,
+            $this->countPresentation('notices'),
+            210,
+            true
+        );
+        if ($created) {
+            $this->SetValue('AlertCount', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'AlertDetails',
+            $this->Translate('Notice details'),
+            VARIABLETYPE_STRING,
+            $this->textPresentation(true),
+            220,
+            true
+        );
+        if ($created) {
+            $this->SetValue('AlertDetails', '');
+        }
+
+        $created = $this->MaintainVariable(
+            'ExceedanceStations',
+            $this->Translate('Stations with recorded exceedances'),
+            VARIABLETYPE_INTEGER,
+            $this->countPresentation(),
+            230,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ExceedanceStations', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'ExceedanceSeries',
+            $this->Translate('Series with recorded exceedances'),
+            VARIABLETYPE_INTEGER,
+            $this->countPresentation('series'),
+            240,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ExceedanceSeries', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'ExceededAllowedCounts',
+            $this->Translate('Permitted exceedance counts exceeded'),
+            VARIABLETYPE_INTEGER,
+            $this->countPresentation('series'),
+            250,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ExceededAllowedCounts', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'ExceedanceDetails',
+            $this->Translate('Exceedance details'),
+            VARIABLETYPE_STRING,
+            $this->textPresentation(true),
+            260,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ExceedanceDetails', '');
+        }
+
+        $created = $this->MaintainVariable(
+            'ExceededAllowedCountDetails',
+            $this->Translate('Exceeded-count details'),
+            VARIABLETYPE_STRING,
+            $this->textPresentation(true),
+            270,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ExceededAllowedCountDetails', '');
+        }
+
+        $created = $this->MaintainVariable(
+            'ExceedanceDataTime',
+            $this->Translate('Exceedance data time'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            280,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ExceedanceDataTime', 0);
+        }
     }
 
     /**
@@ -335,12 +454,12 @@ class LMNBUebersicht extends IPSModuleStrict
     /**
      * @return array<string, mixed>
      */
-    private function countPresentation(): array
+    private function countPresentation(string $suffix = 'stations'): array
     {
         return [
             'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
             'MIN'          => 0,
-            'SUFFIX'       => ' ' . $this->Translate('stations')
+            'SUFFIX'       => ' ' . $this->Translate($suffix)
         ];
     }
 
@@ -375,6 +494,14 @@ class LMNBUebersicht extends IPSModuleStrict
         }
 
         $this->SetValue('LastSuccessfulUpdate', time());
+        $this->SetValue('AlertCount', $summary['alertCount']);
+        $this->SetValue('AlertDetails', $summary['alertDetails']);
+        $this->SetValue('ExceedanceStations', $summary['exceedanceStations']);
+        $this->SetValue('ExceedanceSeries', $summary['exceedanceSeries']);
+        $this->SetValue('ExceededAllowedCounts', $summary['exceededAllowedCounts']);
+        $this->SetValue('ExceedanceDetails', $summary['exceedanceDetails']);
+        $this->SetValue('ExceededAllowedCountDetails', $summary['exceededAllowedCountDetails']);
+        $this->SetValue('ExceedanceDataTime', $summary['exceedanceDataTime']);
     }
 
     /**
@@ -559,6 +686,286 @@ class LMNBUebersicht extends IPSModuleStrict
             'indeterminateStations' => $indeterminateStations,
             'classCounts'           => $classCounts
         ];
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $alertData
+     *
+     * @return array{alertCount: int, alertDetails: string}
+     */
+    private function buildAlertSummary(array $alertData): array
+    {
+        $alerts = $this->normalizeSimpleRows($alertData, ['alerts', 'data', 'items', 'results']);
+        $details = [];
+
+        foreach ($alerts as $alert) {
+            $level = $this->normalizeKey($this->stringValue($alert['level'] ?? null));
+            $levelCaption = match ($level) {
+                'info', 'information' => $this->Translate('Information'),
+                'warning', 'warn'     => $this->Translate('Warning'),
+                'error', 'danger'     => $this->Translate('Error'),
+                default              => $this->Translate('Notice')
+            };
+
+            $title = $this->htmlToPlainText($this->stringValue($alert['title'] ?? null));
+            $summary = $this->htmlToPlainText($this->stringValue($alert['summary'] ?? null));
+            $body = $this->htmlToPlainText($this->stringValue($alert['body'] ?? null));
+
+            if ($title === '' && $summary === '' && $body === '') {
+                continue;
+            }
+
+            $lines = [];
+            $lines[] = $title !== ''
+                ? sprintf('[%s] %s', $levelCaption, $title)
+                : sprintf('[%s]', $levelCaption);
+
+            if ($summary !== '' && $summary !== $title) {
+                $lines[] = $summary;
+            }
+
+            if ($body !== '' && $body !== $summary && $body !== $title) {
+                $lines[] = $body;
+            }
+
+            $details[] = implode(PHP_EOL, $lines);
+        }
+
+        return [
+            'alertCount'   => count($details),
+            'alertDetails' => $details !== []
+                ? implode(PHP_EOL . PHP_EOL, $details)
+                : $this->Translate('No current notices.')
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $definitionData
+     *
+     * @return array<string, array{code: string, core: string, name: string, maxCount: int|null}>
+     */
+    private function buildExceedanceDefinitionMap(array $definitionData): array
+    {
+        $definitions = [];
+
+        foreach ($this->normalizeSimpleRows($definitionData, ['exceeds', 'data', 'items', 'results']) as $row) {
+            if (!$this->booleanValue($row['active'] ?? true)) {
+                continue;
+            }
+
+            $code = $this->normalizeKey($this->stringValue($row['code'] ?? $row['component'] ?? null));
+            if ($code === '') {
+                continue;
+            }
+
+            $definitions[$code] = [
+                'code'     => $this->stringValue($row['component'] ?? $row['code'] ?? null),
+                'core'     => $this->stringValue($row['core'] ?? null),
+                'name'     => $this->stringValue($row['name'] ?? null),
+                'maxCount' => $this->nonNegativeInteger($row['maxCount'] ?? null)
+            ];
+        }
+
+        return $definitions;
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>>                      $exceedanceData
+     * @param array<string, array{code: string, core: string, name: string, maxCount: int|null}> $definitions
+     * @param array<string, string>                                                $stationMap
+     *
+     * @return array{
+     *     exceedanceStations: int,
+     *     exceedanceSeries: int,
+     *     exceededAllowedCounts: int,
+     *     exceedanceDetails: string,
+     *     exceededAllowedCountDetails: string,
+     *     exceedanceDataTime: int
+     * }
+     */
+    private function buildExceedanceSummary(array $exceedanceData, array $definitions, array $stationMap): array
+    {
+        $stationCodes = [];
+        $details = [];
+        $exceededDetails = [];
+        $exceedanceDataTime = 0;
+
+        foreach ($this->normalizeRows($exceedanceData) as $row) {
+            $stationCode = $this->extractStationCode($row);
+            $componentCode = $this->stringValue($row['component'] ?? $row['code'] ?? null);
+            $normalizedComponentCode = $this->normalizeKey($componentCode);
+            $count = $this->nonNegativeInteger($row['value'] ?? null);
+
+            if ($stationCode === '' || $normalizedComponentCode === '' || $count === null) {
+                continue;
+            }
+
+            $exceedanceDataTime = max($exceedanceDataTime, $this->extractTimestamp($row));
+
+            if ($count === 0) {
+                continue;
+            }
+
+            $canonicalStationCode = $this->canonicalStationCode($stationCode);
+            $stationCodes[$canonicalStationCode] = true;
+
+            $definition = $definitions[$normalizedComponentCode] ?? [
+                'code'     => $componentCode,
+                'core'     => $this->stringValue($row['core'] ?? null),
+                'name'     => '',
+                'maxCount' => null
+            ];
+
+            $stationCaption = $stationMap[$canonicalStationCode]
+                ?? $this->stationLabel($canonicalStationCode, '');
+            $componentCaption = $this->exceedanceComponentCaption($row, $definition);
+            $definitionName = trim($definition['name']);
+            $subject = $definitionName !== ''
+                ? sprintf('%s, %s', $componentCaption, $definitionName)
+                : $componentCaption;
+
+            $maxCount = $definition['maxCount'];
+            $countText = $maxCount === null
+                ? sprintf($this->Translate('%d recorded exceedances'), $count)
+                : sprintf($this->Translate('%d of %d permitted exceedances'), $count, $maxCount);
+
+            $detail = sprintf('%s – %s: %s', $stationCaption, $subject, $countText);
+            $details[] = $detail;
+
+            if ($maxCount !== null && $count > $maxCount) {
+                $exceededDetails[] = $detail;
+            }
+        }
+
+        natcasesort($details);
+        natcasesort($exceededDetails);
+
+        return [
+            'exceedanceStations'          => count($stationCodes),
+            'exceedanceSeries'            => count($details),
+            'exceededAllowedCounts'       => count($exceededDetails),
+            'exceedanceDetails'           => $details !== []
+                ? implode(PHP_EOL, array_values($details))
+                : $this->Translate('No recorded exceedances in the current year.'),
+            'exceededAllowedCountDetails' => $exceededDetails !== []
+                ? implode(PHP_EOL, array_values($exceededDetails))
+                : $this->Translate('No permitted exceedance count has been exceeded.'),
+            'exceedanceDataTime'           => $exceedanceDataTime
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array{code: string, core: string, name: string, maxCount: int|null} $definition
+     */
+    private function exceedanceComponentCaption(array $row, array $definition): string
+    {
+        $coreCode = $this->normalizeComponentCode(
+            $this->stringValue($row['core'] ?? $definition['core'] ?? null)
+        );
+        $coreCaption = $coreCode !== ''
+            ? (self::COMPONENT_CAPTIONS[$coreCode] ?? strtoupper($coreCode))
+            : strtoupper($this->stringValue($definition['core'] ?? $definition['code'] ?? null, '?'));
+
+        $period = $this->normalizeKey($this->stringValue($row['period'] ?? null));
+        $periodCaption = match ($period) {
+            '1h'  => $this->Translate('1 hour'),
+            '8h', '8hg' => $this->Translate('8 hours, rolling'),
+            '24h' => $this->Translate('24 hours'),
+            default => ''
+        };
+
+        return $periodCaption === ''
+            ? $coreCaption
+            : sprintf('%s (%s)', $coreCaption, $periodCaption);
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $data
+     * @param list<string>                                    $containerKeys
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeSimpleRows(array $data, array $containerKeys): array
+    {
+        if (array_is_list($data)) {
+            return array_values(array_filter($data, static fn (mixed $row): bool => is_array($row)));
+        }
+
+        foreach ($containerKeys as $containerKey) {
+            $container = $data[$containerKey] ?? null;
+            if (is_array($container)) {
+                return $this->normalizeSimpleRows($container, $containerKeys);
+            }
+        }
+
+        return $data !== [] ? [$data] : [];
+    }
+
+    private function htmlToPlainText(string $html): string
+    {
+        if ($html === '') {
+            return '';
+        }
+
+        $text = preg_replace_callback(
+            '~<a\b[^>]*\bhref\s*=\s*(["\'])(.*?)\1[^>]*>(.*?)</a>~isu',
+            static function (array $matches): string {
+                $caption = trim(strip_tags($matches[3]));
+                $url = trim($matches[2]);
+
+                if ($caption === '' || preg_match('~^https?://~i', $url) !== 1) {
+                    return $caption;
+                }
+
+                return sprintf('%s (%s)', $caption, $url);
+            },
+            $html
+        ) ?? $html;
+
+        $text = preg_replace('~<(?:br\s*/?|/p|/div|/li|li\b[^>]*)>~iu', PHP_EOL, $text) ?? $text;
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+        $text = preg_replace('/[ \t]+/u', ' ', $text) ?? $text;
+        $text = preg_replace('/ *\n */u', "\n", $text) ?? $text;
+        $text = preg_replace('/\n{3,}/u', "\n\n", $text) ?? $text;
+
+        return trim($text);
+    }
+
+    private function nonNegativeInteger(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value >= 0 ? $value : null;
+        }
+
+        if (is_float($value) && floor($value) === $value) {
+            $integer = (int) $value;
+            return $integer >= 0 ? $integer : null;
+        }
+
+        if (is_string($value) && preg_match('/^\d+$/', trim($value)) === 1) {
+            return (int) trim($value);
+        }
+
+        return null;
+    }
+
+    private function booleanValue(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return $value !== 0;
+        }
+
+        if (is_string($value)) {
+            return in_array(strtolower(trim($value)), ['1', 'true', 'yes', 'on'], true);
+        }
+
+        return false;
     }
 
     /**

@@ -1,6 +1,6 @@
 # LMNB Übersicht
 
-Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex aller von der API gelieferten Messstationen zusammen.
+Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlichte Meldungen sowie die Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte zusammen.
 
 ## Funktionsumfang
 
@@ -10,6 +10,9 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex aller von der AP
 - Anzeige des gemeinsamen Messzeitpunkts
 - Anzahl ausgewerteter und nicht abschließend bewertbarer Stationen
 - Verteilung der Stationen auf die LQI-Stufen 1 bis 6
+- Übernahme der aktuell veröffentlichten Meldungen aus der API
+- Auswertung der kumulierten Überschreitungszahlen des laufenden Kalenderjahres
+- Vergleich der Überschreitungszahlen mit der jeweils zulässigen Anzahl
 - Zyklische und manuelle Aktualisierung
 - Automatische Reaktion auf Verbinden und Trennen des API-Splitters
 - Farbige native Symcon-Darstellung des LQI
@@ -31,12 +34,36 @@ Beim Anlegen einer neuen Instanz wird die Verbindung zum API-Splitter nach Absch
 
 Die Übersicht lädt:
 
-- die Stationsmetadaten über `GetStations`
-- die aktuellen LQI-Daten über `GetLQIData`
+- Stationsmetadaten über `GetStations`
+- aktuelle LQI-Daten über `GetLQIData`
+- veröffentlichte Meldungen über `GetAlerts`
+- Definitionen der Kurzzeit-Ziel- und Grenzwerte über `GetExceeds`
+- aktuelle Überschreitungszahlen über `GetExceedsData`
+
+### Luftqualitätsindex
 
 Die Antwort von `/lqis/data` enthält pro Station ein verschachteltes Array mit dem Gesamt-LQI und den Einzelbewertungen der Komponenten. Das Modul übernimmt den expliziten Gesamtwert `component = lqi`. Ein `null`-Wert gilt als nicht bestimmbar.
 
 Die bestimmenden Komponenten sind diejenigen Einzelkomponenten, deren `grade` dem höchsten Gesamt-LQI der jeweiligen Spitzenstation entspricht.
+
+### Meldungen
+
+Die API kann Informations-, Warn- oder Fehlermeldungen mit Titel, Kurztext und HTML-Inhalt liefern. Das Modul wandelt den Inhalt in lesbaren Text um und erhält vorhandene HTTP-Links in Klammern.
+
+Eine leere Meldungsliste ist ein gültiger Zustand und wird als **Keine aktuellen Meldungen** dargestellt.
+
+### Kurzzeit-Ziel- und Grenzwerte
+
+`/exceeds/data` liefert pro Station und Messreihe die Anzahl der im laufenden Kalenderjahr erfassten Überschreitungen. Das Modul vergleicht diese Anzahl mit `maxCount` aus `/exceeds`.
+
+Dabei werden getrennt ausgewiesen:
+
+- Stationen mit mindestens einer erfassten Überschreitung
+- Stations-/Messreihen-Kombinationen mit mindestens einer Überschreitung
+- Kombinationen, bei denen die zulässige Überschreitungszahl bereits überschritten wurde
+- Detailzeilen im Format `Station – Komponente, Definition: aktuell von zulässig`
+
+Ein Messwert `null` bedeutet, dass für diese Stations-/Messreihen-Kombination kein auswertbarer Wert vorliegt. Ein Wert `0` ist gültig, wird aber nicht als erfasste Überschreitung gezählt.
 
 ## LQI-Stufen
 
@@ -61,7 +88,15 @@ Die bestimmenden Komponenten sind diejenigen Einzelkomponenten, deren `grade` de
 | `EvaluatedStations` | Integer | Anzahl der Stationen mit gültigem LQI |
 | `IndeterminateStations` | Integer | Anzahl nicht abschließend bewertbarer Stationen |
 | `StationsLQI1` bis `StationsLQI6` | Integer | Anzahl der Stationen je LQI-Stufe |
-| `LastSuccessfulUpdate` | Integer | Zeitpunkt des letzten erfolgreichen Abrufs |
+| `LastSuccessfulUpdate` | Integer | Zeitpunkt des letzten erfolgreichen Gesamtabrufs |
+| `AlertCount` | Integer | Anzahl aktuell veröffentlichter Meldungen |
+| `AlertDetails` | String | Aufbereitete Meldungstexte |
+| `ExceedanceStations` | Integer | Anzahl Stationen mit mindestens einer erfassten Überschreitung |
+| `ExceedanceSeries` | Integer | Anzahl Stations-/Messreihen-Kombinationen mit Überschreitungen |
+| `ExceededAllowedCounts` | Integer | Anzahl Kombinationen oberhalb der zulässigen Überschreitungszahl |
+| `ExceedanceDetails` | String | Alle Kombinationen mit mindestens einer Überschreitung |
+| `ExceededAllowedCountDetails` | String | Kombinationen oberhalb der zulässigen Überschreitungszahl |
+| `ExceedanceDataTime` | Integer | Zeitstempel des jüngsten Überschreitungsdatensatzes |
 
 ## Statuscodes
 
@@ -80,4 +115,4 @@ bool LMNBU_UpdateOverview(int $InstanzID);
 string LMNBU_UpdateOverviewMessage(int $InstanzID);
 ```
 
-`LMNBU_UpdateOverview()` aktualisiert die Übersicht sofort. `LMNBU_UpdateOverviewMessage()` führt dieselbe Aktualisierung aus und gibt eine lokalisierte Ergebnismeldung für das Konfigurationsformular zurück.
+`LMNBU_UpdateOverview()` aktualisiert alle Bereiche der Übersicht sofort. `LMNBU_UpdateOverviewMessage()` führt dieselbe Aktualisierung aus und gibt eine lokalisierte Ergebnismeldung für das Konfigurationsformular zurück.

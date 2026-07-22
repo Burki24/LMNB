@@ -28,7 +28,30 @@
             "Sufficient": "Ausreichend",
             "Poor": "Mangelhaft",
             "Very poor": "Ungenügend",
-            "Not specified by API": "Von der API nicht ausgewiesen"
+            "Not specified by API": "Von der API nicht ausgewiesen",
+            "Notices are published by the monitoring network. Exceedance data contain cumulative counts for the current calendar year and are compared with the permitted count supplied by the API.": "Meldungen werden vom Luftgütemessnetz veröffentlicht. Die Überschreitungsdaten enthalten kumulierte Werte für das laufende Kalenderjahr und werden mit der von der API angegebenen zulässigen Anzahl verglichen.",
+            "Published notices": "Veröffentlichte Meldungen",
+            "Notice details": "Meldungsdetails",
+            "Stations with recorded exceedances": "Stationen mit erfassten Überschreitungen",
+            "Series with recorded exceedances": "Messreihen mit erfassten Überschreitungen",
+            "Permitted exceedance counts exceeded": "Überschrittene zulässige Überschreitungszahlen",
+            "Exceedance details": "Details zu Überschreitungen",
+            "Exceeded-count details": "Details zu überschrittenen Höchstzahlen",
+            "Exceedance data time": "Stand der Überschreitungsdaten",
+            "notices": "Meldungen",
+            "series": "Messreihen",
+            "Information": "Information",
+            "Warning": "Warnung",
+            "Error": "Fehler",
+            "Notice": "Meldung",
+            "No current notices.": "Keine aktuellen Meldungen.",
+            "%d recorded exceedances": "%d erfasste Überschreitungen",
+            "%d of %d permitted exceedances": "%d von %d zulässigen Überschreitungen",
+            "No recorded exceedances in the current year.": "Im laufenden Jahr wurden keine Überschreitungen erfasst.",
+            "No permitted exceedance count has been exceeded.": "Keine zulässige Überschreitungszahl wurde überschritten.",
+            "1 hour": "1 Stunde",
+            "8 hours, rolling": "8 Stunden, gleitend",
+            "24 hours": "24 Stunden"
         }
     }
 }
