@@ -14,6 +14,10 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 - Responsive Schaltflächenleiste mit Auswahlfeld für schmale Darstellungen und sichtbarem Ladezustand.
 - Die zuletzt in der Kachel gewählte Zeitspanne wird instanzbezogen gespeichert und auch vom Verlaufstimer weiterverwendet.
 
+### Behoben
+
+- Die interaktive Stationskachel reserviert oberhalb ihres Inhalts den Bereich der nativen Symcon-Kachelüberschrift. Eigene Überschrift und Zeitraumwahl werden dadurch nicht mehr von der Symcon-Titelleiste überdeckt und bleiben bedienbar.
+
 ### Geändert
 
 - `HistoryPreset` bleibt der konfigurierte Standardzeitraum; Änderungen daran setzen die Laufzeitauswahl der Kachel gezielt auf den neuen Standard zurück.
