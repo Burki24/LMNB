@@ -10,7 +10,7 @@ Die Library setzt **Symcon ab Version 8.1** voraus, verwendet durchgehend `IPSMo
 |---|---|
 | [LMNB Api](LMNB%20Api) | Zentraler REST-Zugriff auf die Berliner Luftdaten-API und einheitliche Fehlerbehandlung. |
 | [LMNB Konfigurator](LMNB%20Konfigurator) | Zeigt verfügbare Messstationen an und legt Stationsinstanzen an. |
-| [LMNB Station](LMNB%20Station) | Ruft ausgewählte Messkomponenten einer Station ab und stellt sie als Statusvariablen bereit. |
+| [LMNB Station](LMNB%20Station) | Stellt aktuelle Messwerte und optionale historische Messwertverläufe einer Station bereit. |
 | [LMNB Übersicht](LMNB%20Uebersicht) | Fasst den Berliner Luftqualitätsindex, veröffentlichte Meldungen und Überschreitungszahlen zusammen. |
 
 ## Architektur und Datenfluss
@@ -56,7 +56,7 @@ Neu verbundene Kindmodule erkennen den API-Splitter automatisch. Beim Trennen wi
 
 ## Messwerte und Aktualisierung
 
-Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden.
+Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden. Optional erzeugt es responsive historische Verlaufsdiagramme für Stunden-, Tages-, Monats- oder Jahreswerte. Jede Messkomponente wird wegen möglicher unterschiedlicher Einheiten in einer eigenen Grafik dargestellt.
 
 Unterstützt werden abhängig von der Station unter anderem:
 

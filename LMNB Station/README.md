@@ -11,6 +11,8 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 - Übernahme des jeweils jüngsten gültigen Stundenwerts
 - Konfigurierbares Aktualisierungsintervall
 - Manueller Messwertabruf
+- Optionale historische Messwertverläufe als responsive HTML-Grafiken
+- Stunden-, Tages-, Monats- und Jahresverläufe mit eigener Komponentenauswahl
 - Abgewählte Messwertvariablen bleiben erhalten und werden nicht mehr aktualisiert
 - Einzelnes Löschen erhaltener Variablen nach ausdrücklicher Bestätigung
 - Zwischenspeicherung von Stations- und Komponentenmetadaten
@@ -30,6 +32,10 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 | `StationCode` | API-Code der Messstation | leer |
 | `UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den Timer | `15` |
 | `Components` | Gespeicherte Auswahl der anzulegenden und zu aktualisierenden Messkomponenten | alle verfügbaren Komponenten |
+| `HistoryEnabled` | Aktiviert die historischen Messwertverläufe | `false` |
+| `HistoryPreset` | Zeitraum und Aggregation des Verlaufs | letzte 7 Tage / Stundenwerte |
+| `HistoryUpdateInterval` | Aktualisierungsintervall des Verlaufs in Minuten; `0` deaktiviert den Verlaufstimer | `60` |
+| `HistoryComponents` | Gespeicherte Komponentenauswahl für die Verlaufsdarstellung | Auswahl der aktuellen Messwerte |
 
 Das dynamische Formular zeigt die Stationsinformationen und die an der Station verfügbaren öffentlichen Stundenwerte. Technische interne Komponenten werden ausgefiltert. Wird eine Komponente abgewählt, bleibt ihre bereits vorhandene Variable erhalten und wird nicht mehr aktualisiert.
 
@@ -61,8 +67,25 @@ Einheit, Wertebereich und Nachkommastellen werden bevorzugt aus den Komponentenm
 | `LastMeasurement` | Zeitstempel des jüngsten übernommenen Messwerts |
 | `LastSuccessfulUpdate` | Zeitpunkt des letzten erfolgreichen API-Abrufs |
 | `Measurement_*` | Ausgewählte Messkomponenten, beispielsweise `Measurement_PM10` oder `Measurement_NO2` |
+| `HistoryHtml` | Responsive HTML-Darstellung der historischen Messwertverläufe |
+| `HistoryLastUpdate` | Zeitpunkt der letzten erfolgreichen Verlaufsaktualisierung |
 
 Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `Measurement_*`-Variablen werden nicht automatisch gelöscht.
+
+## Historische Messwertverläufe
+
+Der Verlauf ist optional und standardmäßig deaktiviert. Nach der Aktivierung erzeugt die Station eine Webinhalt-Variable mit einer separaten, responsiven Grafik je ausgewählter Messkomponente. Dadurch werden unterschiedliche Einheiten nicht auf einer gemeinsamen Achse vermischt.
+
+Verfügbare Voreinstellungen:
+
+- letzte 24 Stunden als Stundenwerte
+- letzte 7 Tage als Stundenwerte
+- letzte 31 Tage als Tageswerte
+- aktueller Monat als Tageswerte
+- Monatswerte seit Aufzeichnungsbeginn
+- Jahreswerte seit Aufzeichnungsbeginn
+
+Jede Grafik zeigt den aktuellen, minimalen, mittleren und maximalen Wert sowie den ausgewerteten Zeitraum. Der Hintergrund ist transparent; Farben und Kontraste passen sich automatisch an helle und dunkle Visualisierungen an. Zur Begrenzung der HTML-Größe wird die dargestellte Kurve bei sehr langen Zeitreihen gleichmäßig auf höchstens 180 Punkte reduziert. Die Kennzahlen werden weiterhin aus allen gültigen API-Werten berechnet.
 
 ## Erhaltene Variablen
 
@@ -91,7 +114,8 @@ Ein manueller Abruf ist im Konfigurationsformular über **Messwerte jetzt aktual
 
 ```php
 bool LMNBST_UpdateValues(int $InstanzID);
+bool LMNBST_UpdateHistory(int $InstanzID);
 string LMNBST_DeleteMeasurementVariable(int $InstanzID, string $Core);
 ```
 
-`LMNBST_UpdateValues()` aktualisiert die ausgewählten Messwerte sofort. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.
+`LMNBST_UpdateValues()` aktualisiert die ausgewählten aktuellen Messwerte sofort. `LMNBST_UpdateHistory()` lädt den konfigurierten historischen Verlauf neu. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.

@@ -4,6 +4,18 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
+## [1.10] - 2026-07-22
+
+### Hinzugefügt
+
+- Optionale historische Messwertverläufe in der LMNB-Station.
+- Responsive Webinhalt-Darstellung mit separater Grafik je Messkomponente.
+- Voreinstellungen für 24 Stunden, 7 Tage, 31 Tage, den aktuellen Monat sowie Monats- und Jahreswerte seit Aufzeichnungsbeginn.
+- Eigene Komponentenauswahl und separates Aktualisierungsintervall für historische Werte.
+- Kennzahlen für aktuellen, minimalen, mittleren und maximalen Wert sowie den ausgewerteten Zeitraum.
+- Transparenter Hintergrund und automatische Anpassung an helle und dunkle Visualisierungen.
+- Historische Verläufe können auch für inaktive Stationen abgerufen werden, sofern die API Daten bereitstellt.
+
 ## [1.9] - 2026-07-22
 
 ### Geändert

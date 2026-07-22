@@ -8,8 +8,49 @@ class LMNBStation extends IPSModuleStrict
     private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
 
     private const TIMER_UPDATE = 'Update';
+    private const TIMER_HISTORY = 'History';
     private const TIMER_PARENT_CONNECTION = 'ParentConnection';
     private const PARENT_CONNECTION_DELAY_MS = 500;
+    private const HISTORY_MAX_POINTS = 180;
+
+    /**
+     * Supported history presets. Each preset maps to parameters understood by
+     * /api/stations/{code}/data.
+     *
+     * @var array<string, array{period: string, timespan: string, caption: string}>
+     */
+    private const HISTORY_PRESETS = [
+        'lastday' => [
+            'period'   => '1h',
+            'timespan' => 'lastday',
+            'caption'  => 'Last 24 hours'
+        ],
+        'lastweek' => [
+            'period'   => '1h',
+            'timespan' => 'lastweek',
+            'caption'  => 'Last 7 days'
+        ],
+        'lastmonth' => [
+            'period'   => '24h',
+            'timespan' => 'lastmonth',
+            'caption'  => 'Last 31 days'
+        ],
+        'currentmonth' => [
+            'period'   => '24h',
+            'timespan' => 'currentmonth',
+            'caption'  => 'Current month'
+        ],
+        'allmonths' => [
+            'period'   => '1m',
+            'timespan' => 'all',
+            'caption'  => 'Monthly values since recording began'
+        ],
+        'allyears' => [
+            'period'   => '1y',
+            'timespan' => 'all',
+            'caption'  => 'Annual values since recording began'
+        ]
+    ];
 
     private const STATUS_INVALID_CONFIGURATION = 200;
     private const STATUS_PARENT_MISSING = 201;
@@ -135,6 +176,10 @@ class LMNBStation extends IPSModuleStrict
         $this->RegisterPropertyString('StationCode', '');
         $this->RegisterPropertyInteger('UpdateInterval', 15);
         $this->RegisterPropertyString('Components', '[]');
+        $this->RegisterPropertyBoolean('HistoryEnabled', false);
+        $this->RegisterPropertyString('HistoryPreset', 'lastweek');
+        $this->RegisterPropertyInteger('HistoryUpdateInterval', 60);
+        $this->RegisterPropertyString('HistoryComponents', '[]');
 
         $this->RegisterAttributeString('StationMetadata', '{}');
         $this->RegisterAttributeString('ComponentMetadata', '[]');
@@ -143,6 +188,12 @@ class LMNBStation extends IPSModuleStrict
             self::TIMER_UPDATE,
             0,
             'LMNBST_UpdateValues($_IPS["TARGET"]);'
+        );
+
+        $this->RegisterTimer(
+            self::TIMER_HISTORY,
+            0,
+            'LMNBST_UpdateHistory($_IPS["TARGET"]);'
         );
 
         $this->RegisterTimer(
@@ -175,6 +226,7 @@ class LMNBStation extends IPSModuleStrict
             case FM_DISCONNECT:
                 $this->SendDebug(__FUNCTION__, 'LMNB API parent disconnected.', 0);
                 $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+                $this->SetTimerInterval(self::TIMER_HISTORY, 0);
                 $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
                 $this->SetStatus(self::STATUS_PARENT_MISSING);
                 break;
@@ -189,6 +241,7 @@ class LMNBStation extends IPSModuleStrict
         $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
 
         $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+        $this->SetTimerInterval(self::TIMER_HISTORY, 0);
         $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
 
         $stationCode = trim($this->ReadPropertyString('StationCode'));
@@ -224,12 +277,18 @@ class LMNBStation extends IPSModuleStrict
         }
 
         $this->applyStationContext($station, $componentDefinitions);
+        $this->maintainHistoryVariables();
+        $this->setHistoryTimer();
 
         $stationActive = ($station['active'] ?? false) === true;
         $this->setStationActive($stationActive);
 
         if (!$stationActive) {
             $this->SetStatus(IS_INACTIVE);
+
+            if ($apiAvailable && $this->ReadPropertyBoolean('HistoryEnabled') && IPS_GetKernelRunlevel() === KR_READY) {
+                $this->UpdateHistory();
+            }
             return;
         }
 
@@ -244,6 +303,10 @@ class LMNBStation extends IPSModuleStrict
 
         if (IPS_GetKernelRunlevel() === KR_READY) {
             $this->UpdateValues();
+
+            if ($this->ReadPropertyBoolean('HistoryEnabled')) {
+                $this->UpdateHistory();
+            }
         }
     }
 
@@ -294,7 +357,9 @@ class LMNBStation extends IPSModuleStrict
 
         $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
         $componentRows = $this->buildComponentRows($availableComponents);
+        $historyComponentRows = $this->buildHistoryComponentRows($availableComponents);
         $retainedVariableRows = $this->buildRetainedVariableRows($availableComponents);
+        $historyEnabled = $this->ReadPropertyBoolean('HistoryEnabled');
 
         try {
             $this->setElementProperties(
@@ -333,11 +398,55 @@ class LMNBStation extends IPSModuleStrict
                 ]
             );
 
+            $this->setElementProperties(
+                $form,
+                'HistoryPreset',
+                [
+                    'enabled' => $historyEnabled
+                ]
+            );
+
+            $this->setElementProperties(
+                $form,
+                'HistoryUpdateInterval',
+                [
+                    'enabled' => $historyEnabled
+                ]
+            );
+
+            $this->setElementProperties(
+                $form,
+                'NoHistoryComponents',
+                [
+                    'visible' => $historyComponentRows === []
+                ]
+            );
+
+            $this->setElementProperties(
+                $form,
+                'HistoryComponents',
+                [
+                    'visible'  => $historyComponentRows !== [],
+                    'enabled'  => $historyEnabled,
+                    'rowCount' => min(12, max(4, count($historyComponentRows))),
+                    'values'   => $historyComponentRows
+                ]
+            );
+
             $this->setActionProperties(
                 $form,
                 'UpdateValues',
                 [
                     'onClick' => 'echo LMNBST_UpdateValues($id) ? "' . addslashes($this->Translate('Values updated successfully.')) . '" : "' . addslashes($this->Translate('The values could not be updated. Please check the module status and debug output.')) . '";'
+                ]
+            );
+
+            $this->setActionProperties(
+                $form,
+                'UpdateHistory',
+                [
+                    'visible' => $historyEnabled,
+                    'onClick' => 'echo LMNBST_UpdateHistory($id) ? "' . addslashes($this->Translate('Historical values updated successfully.')) . '" : "' . addslashes($this->Translate('The historical values could not be updated. Please check the module status and debug output.')) . '";'
                 ]
             );
 
@@ -640,6 +749,85 @@ class LMNBStation extends IPSModuleStrict
         return true;
     }
 
+    public function UpdateHistory(): bool
+    {
+        if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
+            return false;
+        }
+
+        $stationCode = trim($this->ReadPropertyString('StationCode'));
+        if (!$this->isValidCode($stationCode)) {
+            $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
+            return false;
+        }
+
+        if (!$this->hasParent()) {
+            $this->SetStatus(self::STATUS_PARENT_MISSING);
+            return false;
+        }
+
+        $station = $this->readCachedStation();
+        $componentDefinitions = $this->readCachedComponentDefinitions();
+
+        if ($station === []) {
+            try {
+                [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode);
+                $this->applyStationContext($station, $componentDefinitions);
+            } catch (Throwable $exception) {
+                $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
+                $this->SetStatus($this->statusForException($exception));
+                return false;
+            }
+        }
+
+        $this->maintainHistoryVariables();
+        if (!$this->variableExists('HistoryHtml')) {
+            return false;
+        }
+
+        $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
+        $historyComponents = $this->resolveHistoryComponents($availableComponents);
+        $preset = $this->historyPreset();
+
+        try {
+            $data = $this->requestApi(
+                'GetStationData',
+                $stationCode,
+                [
+                    'period'   => $preset['period'],
+                    'timespan' => $preset['timespan']
+                ]
+            );
+
+            $rows = $this->normalizeHistoryRows($data);
+            $series = $this->buildHistorySeries($rows, $historyComponents, $preset['period']);
+            $html = $this->buildHistoryHtml($station, $historyComponents, $series, $preset);
+
+            $this->SetValue('HistoryHtml', $html);
+            $this->SetValue('HistoryLastUpdate', time());
+
+            $stationActive = ($station['active'] ?? false) === true;
+            $this->SetStatus($stationActive ? IS_ACTIVE : IS_INACTIVE);
+
+            $this->SendDebug(
+                __FUNCTION__,
+                sprintf(
+                    '%d API rows, %d selected components, preset %s',
+                    count($rows),
+                    count($historyComponents),
+                    $this->ReadPropertyString('HistoryPreset')
+                ),
+                0
+            );
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->SetStatus($this->statusForException($exception));
+            return false;
+        }
+    }
+
     /**
      * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>}
      */
@@ -940,6 +1128,95 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
+     * @param array<string, array<string, mixed>> $availableComponents
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function resolveHistoryComponents(array $availableComponents): array
+    {
+        $configuration = trim($this->ReadPropertyString('HistoryComponents'));
+        if ($configuration === '' || $configuration === '[]') {
+            return $this->resolveSelectedComponents($availableComponents);
+        }
+
+        try {
+            $rows = json_decode($configuration, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            $this->SendDebug(__FUNCTION__, 'Invalid history component configuration: ' . $exception->getMessage(), 0);
+            return $this->resolveSelectedComponents($availableComponents);
+        }
+
+        if (!is_array($rows) || !array_is_list($rows)) {
+            return $this->resolveSelectedComponents($availableComponents);
+        }
+
+        $selected = [];
+
+        foreach ($rows as $row) {
+            if (!is_array($row) || ($row['show'] ?? false) !== true) {
+                continue;
+            }
+
+            $core = $row['core'] ?? null;
+            if (!is_string($core) || !isset($availableComponents[$core])) {
+                continue;
+            }
+
+            $selected[$core] = $availableComponents[$core];
+        }
+
+        return $selected;
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $availableComponents
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function buildHistoryComponentRows(array $availableComponents): array
+    {
+        $configuration = trim($this->ReadPropertyString('HistoryComponents'));
+        $useDefaults = $configuration === '' || $configuration === '[]';
+        $selected = [];
+
+        if ($useDefaults) {
+            $selected = array_fill_keys(array_keys($this->resolveSelectedComponents($availableComponents)), true);
+        } else {
+            try {
+                $rows = json_decode($configuration, true, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException) {
+                $rows = [];
+            }
+
+            if (is_array($rows) && array_is_list($rows)) {
+                foreach ($rows as $row) {
+                    if (!is_array($row) || ($row['show'] ?? false) !== true) {
+                        continue;
+                    }
+
+                    $core = $row['core'] ?? null;
+                    if (is_string($core) && $this->isValidCode($core)) {
+                        $selected[$core] = true;
+                    }
+                }
+            }
+        }
+
+        $result = [];
+
+        foreach ($availableComponents as $core => $definition) {
+            $result[] = [
+                'show' => isset($selected[$core]),
+                'name' => $this->Translate($this->stringValue($definition['caption'] ?? null, strtoupper($core))),
+                'core' => $core,
+                'unit' => $this->stringValue($definition['unit'] ?? null)
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
      * @param array<string, array<string, mixed>> $selectedComponents
      */
     private function maintainVariables(array $selectedComponents): void
@@ -1006,6 +1283,55 @@ class LMNBStation extends IPSModuleStrict
 
             $position += 10;
         }
+    }
+
+    private function maintainHistoryVariables(): void
+    {
+        $maintain = $this->ReadPropertyBoolean('HistoryEnabled')
+            || $this->variableExists('HistoryHtml')
+            || $this->variableExists('HistoryLastUpdate');
+
+        if (!$maintain) {
+            return;
+        }
+
+        $created = $this->MaintainVariable(
+            'HistoryHtml',
+            $this->Translate('Historical measurement trends'),
+            VARIABLETYPE_STRING,
+            $this->webContentPresentation(),
+            500,
+            true
+        );
+
+        if ($created) {
+            $this->SetValue('HistoryHtml', $this->buildHistoryEmptyHtml($this->Translate('Historical data has not been loaded yet.')));
+        }
+
+        $created = $this->MaintainVariable(
+            'HistoryLastUpdate',
+            $this->Translate('Last history update'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            510,
+            true
+        );
+
+        if ($created) {
+            $this->SetValue('HistoryLastUpdate', 0);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function webContentPresentation(): array
+    {
+        return [
+            'PRESENTATION' => VARIABLE_PRESENTATION_WEB_CONTENT,
+            'HTML_TYPE'    => 0,
+            'PADDING'      => true
+        ];
     }
 
     /**
@@ -1275,6 +1601,17 @@ class LMNBStation extends IPSModuleStrict
         $this->SetTimerInterval(self::TIMER_UPDATE, $intervalMinutes * 60_000);
     }
 
+    private function setHistoryTimer(): void
+    {
+        if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
+            $this->SetTimerInterval(self::TIMER_HISTORY, 0);
+            return;
+        }
+
+        $intervalMinutes = max(0, min(10080, $this->ReadPropertyInteger('HistoryUpdateInterval')));
+        $this->SetTimerInterval(self::TIMER_HISTORY, $intervalMinutes * 60_000);
+    }
+
     private function hasParent(): bool
     {
         $parentID = $this->getParentID();
@@ -1327,6 +1664,370 @@ class LMNBStation extends IPSModuleStrict
         } catch (Exception) {
             return $value;
         }
+    }
+
+    /**
+     * @return array{period: string, timespan: string, caption: string}
+     */
+    private function historyPreset(): array
+    {
+        $preset = $this->ReadPropertyString('HistoryPreset');
+
+        return self::HISTORY_PRESETS[$preset] ?? self::HISTORY_PRESETS['lastweek'];
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $data
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeHistoryRows(array $data): array
+    {
+        $rows = [];
+        $this->collectHistoryRows($data, $rows);
+
+        return $rows;
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $value
+     * @param list<array<string, mixed>>                      $rows
+     */
+    private function collectHistoryRows(array $value, array &$rows): void
+    {
+        if (!array_is_list($value)) {
+            if (isset($value['datetime'], $value['core'], $value['period'])) {
+                $rows[] = $value;
+                return;
+            }
+
+            foreach (['data', 'items', 'results'] as $key) {
+                if (isset($value[$key]) && is_array($value[$key])) {
+                    $this->collectHistoryRows($value[$key], $rows);
+                }
+            }
+            return;
+        }
+
+        foreach ($value as $entry) {
+            if (is_array($entry)) {
+                $this->collectHistoryRows($entry, $rows);
+            }
+        }
+    }
+
+    /**
+     * @param list<array<string, mixed>>                  $rows
+     * @param array<string, array<string, mixed>>         $components
+     *
+     * @return array<string, list<array{timestamp: int, value: float}>>
+     */
+    private function buildHistorySeries(array $rows, array $components, string $period): array
+    {
+        $series = [];
+
+        foreach ($components as $core => $_definition) {
+            $series[$core] = [];
+        }
+
+        /** @var array<string, array<int, float>> $valuesByCore */
+        $valuesByCore = [];
+
+        foreach ($rows as $row) {
+            $core = $row['core'] ?? null;
+            if (!is_string($core) || !isset($components[$core]) || ($row['period'] ?? null) !== $period) {
+                continue;
+            }
+
+            $value = $row['value'] ?? null;
+            $dateTime = $row['datetime'] ?? null;
+
+            if ((!is_int($value) && !is_float($value)) || !is_string($dateTime) || $dateTime === '') {
+                continue;
+            }
+
+            try {
+                $timestamp = (new DateTimeImmutable($dateTime))->getTimestamp();
+            } catch (Exception) {
+                continue;
+            }
+
+            $valuesByCore[$core][$timestamp] = (float) $value;
+        }
+
+        foreach ($series as $core => $_values) {
+            $values = $valuesByCore[$core] ?? [];
+            ksort($values, SORT_NUMERIC);
+
+            foreach ($values as $timestamp => $value) {
+                $series[$core][] = [
+                    'timestamp' => (int) $timestamp,
+                    'value'     => $value
+                ];
+            }
+        }
+
+        return $series;
+    }
+
+    /**
+     * @param array<string, mixed>                         $station
+     * @param array<string, array<string, mixed>>          $components
+     * @param array<string, list<array{timestamp: int, value: float}>> $series
+     * @param array{period: string, timespan: string, caption: string} $preset
+     */
+    private function buildHistoryHtml(array $station, array $components, array $series, array $preset): string
+    {
+        $stationName = $this->stringValue($station['name'] ?? null, $this->ReadPropertyString('StationCode'));
+        $cards = [];
+
+        foreach ($components as $core => $definition) {
+            $points = $series[$core] ?? [];
+            $cards[] = $this->buildHistoryCard($core, $definition, $points, $preset['period']);
+        }
+
+        if ($cards === []) {
+            $cards[] = '<article class="lmnb-history-card lmnb-history-empty"><strong>'
+                . $this->escapeHtml($this->Translate('No measuring components have been selected for the history.'))
+                . '</strong></article>';
+        }
+
+        return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<style>' . $this->historyCss() . '</style></head><body>'
+            . '<main class="lmnb-history">'
+            . '<header class="lmnb-history-header"><div><h1>'
+            . $this->escapeHtml($this->Translate('Historical measurement trends'))
+            . '</h1><p>' . $this->escapeHtml($stationName) . '</p></div><div class="lmnb-history-period">'
+            . $this->escapeHtml($this->Translate($preset['caption']))
+            . '<small>' . $this->escapeHtml($this->Translate($this->historyPeriodCaption($preset['period']))) . '</small></div></header>'
+            . '<section class="lmnb-history-grid">' . implode('', $cards) . '</section>'
+            . '</main></body></html>';
+    }
+
+    /**
+     * @param array<string, mixed>                    $definition
+     * @param list<array{timestamp: int, value: float}> $points
+     */
+    private function buildHistoryCard(string $core, array $definition, array $points, string $period): string
+    {
+        $caption = $this->Translate($this->stringValue($definition['caption'] ?? null, strtoupper($core)));
+        $unit = $this->stringValue($definition['unit'] ?? null);
+        $digits = max(0, min(6, $this->integerValue($definition['decimalPoints'] ?? null, 2)));
+
+        if ($points === []) {
+            return '<article class="lmnb-history-card lmnb-history-empty"><div class="lmnb-history-card-head"><h2>'
+                . $this->escapeHtml($caption) . '</h2><span>' . $this->escapeHtml($unit) . '</span></div><p>'
+                . $this->escapeHtml($this->Translate('No historical values are available for this component and period.'))
+                . '</p></article>';
+        }
+
+        $values = array_column($points, 'value');
+        $minimum = min($values);
+        $maximum = max($values);
+        $average = array_sum($values) / count($values);
+        $latest = $points[array_key_last($points)]['value'];
+        $firstTimestamp = $points[0]['timestamp'];
+        $lastTimestamp = $points[array_key_last($points)]['timestamp'];
+
+        return '<article class="lmnb-history-card"><div class="lmnb-history-card-head"><div><h2>'
+            . $this->escapeHtml($caption) . '</h2><p>'
+            . $this->escapeHtml($this->formatHistoryRange($firstTimestamp, $lastTimestamp, $period))
+            . '</p></div><span>' . $this->escapeHtml($unit) . '</span></div>'
+            . '<div class="lmnb-history-stats">'
+            . $this->historyStat($this->Translate('Latest'), $latest, $digits, $unit)
+            . $this->historyStat($this->Translate('Minimum'), $minimum, $digits, $unit)
+            . $this->historyStat($this->Translate('Average'), $average, $digits, $unit)
+            . $this->historyStat($this->Translate('Maximum'), $maximum, $digits, $unit)
+            . '</div>'
+            . $this->buildHistorySvg($points, $digits, $period, $unit, $caption)
+            . '<footer>' . sprintf(
+                $this->escapeHtml($this->Translate('%d valid measuring points')),
+                count($points)
+            ) . '</footer></article>';
+    }
+
+    private function historyStat(string $caption, float $value, int $digits, string $unit): string
+    {
+        return '<div><span>' . $this->escapeHtml($caption) . '</span><strong>'
+            . $this->escapeHtml($this->formatHistoryNumber($value, $digits))
+            . ($unit !== '' ? '<small> ' . $this->escapeHtml($unit) . '</small>' : '')
+            . '</strong></div>';
+    }
+
+    /**
+     * @param list<array{timestamp: int, value: float}> $allPoints
+     */
+    private function buildHistorySvg(array $allPoints, int $digits, string $period, string $unit, string $caption): string
+    {
+        $points = $this->sampleHistoryPoints($allPoints, self::HISTORY_MAX_POINTS);
+        $values = array_column($points, 'value');
+        $minimum = min($values);
+        $maximum = max($values);
+
+        if (abs($maximum - $minimum) < 0.000001) {
+            $padding = max(1.0, abs($maximum) * 0.1);
+            $minimum -= $padding;
+            $maximum += $padding;
+        } else {
+            $padding = ($maximum - $minimum) * 0.08;
+            $minimum -= $padding;
+            $maximum += $padding;
+        }
+
+        $width = 800.0;
+        $height = 260.0;
+        $left = 66.0;
+        $right = 18.0;
+        $top = 18.0;
+        $bottom = 42.0;
+        $plotWidth = $width - $left - $right;
+        $plotHeight = $height - $top - $bottom;
+        $count = count($points);
+        $range = $maximum - $minimum;
+
+        $coordinates = [];
+        foreach ($points as $index => $point) {
+            $x = $left + ($count > 1 ? ($index / ($count - 1)) * $plotWidth : $plotWidth / 2);
+            $y = $top + (($maximum - $point['value']) / $range) * $plotHeight;
+            $coordinates[] = sprintf('%.2f,%.2f', $x, $y);
+        }
+
+        $grid = [];
+        for ($index = 0; $index <= 4; $index++) {
+            $fraction = $index / 4;
+            $y = $top + $fraction * $plotHeight;
+            $value = $maximum - $fraction * $range;
+            $grid[] = sprintf(
+                '<line class="grid" x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f"/><text class="axis y" x="%.2f" y="%.2f">%s</text>',
+                $left,
+                $y,
+                $width - $right,
+                $y,
+                $left - 8,
+                $y + 4,
+                $this->escapeHtml($this->formatHistoryNumber($value, $digits))
+            );
+        }
+
+        $xLabels = [];
+        $tickCount = min(5, $count);
+        $used = [];
+        for ($index = 0; $index < $tickCount; $index++) {
+            $pointIndex = $tickCount === 1 ? 0 : (int) round($index * ($count - 1) / ($tickCount - 1));
+            if (isset($used[$pointIndex])) {
+                continue;
+            }
+            $used[$pointIndex] = true;
+            $x = $left + ($count > 1 ? ($pointIndex / ($count - 1)) * $plotWidth : $plotWidth / 2);
+            $xLabels[] = sprintf(
+                '<text class="axis x" x="%.2f" y="%.2f">%s</text>',
+                $x,
+                $height - 12,
+                $this->escapeHtml($this->formatHistoryTimestamp($points[$pointIndex]['timestamp'], $period))
+            );
+        }
+
+        $aria = sprintf(
+            '%s, %s, %d %s',
+            $caption,
+            $unit,
+            count($allPoints),
+            $this->Translate('valid measuring points')
+        );
+
+        return '<div class="lmnb-history-chart"><svg viewBox="0 0 800 260" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'
+            . $this->escapeHtml($aria) . '">'
+            . implode('', $grid)
+            . '<polyline class="series" points="' . implode(' ', $coordinates) . '"/>'
+            . implode('', $xLabels)
+            . '</svg></div>';
+    }
+
+    /**
+     * @param list<array{timestamp: int, value: float}> $points
+     *
+     * @return list<array{timestamp: int, value: float}>
+     */
+    private function sampleHistoryPoints(array $points, int $maximum): array
+    {
+        $count = count($points);
+        if ($count <= $maximum || $maximum < 2) {
+            return $points;
+        }
+
+        $sampled = [];
+        $used = [];
+
+        for ($index = 0; $index < $maximum; $index++) {
+            $sourceIndex = (int) round($index * ($count - 1) / ($maximum - 1));
+            if (isset($used[$sourceIndex])) {
+                continue;
+            }
+            $used[$sourceIndex] = true;
+            $sampled[] = $points[$sourceIndex];
+        }
+
+        return $sampled;
+    }
+
+    private function buildHistoryEmptyHtml(string $message): string
+    {
+        return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<style>' . $this->historyCss() . '</style></head><body><main class="lmnb-history"><article class="lmnb-history-card lmnb-history-empty"><strong>'
+            . $this->escapeHtml($message) . '</strong></article></main></body></html>';
+    }
+
+    private function historyCss(): string
+    {
+        return <<<'CSS'
+:root{color-scheme:light dark;--text:#18212b;--muted:#5f6b78;--border:rgba(24,33,43,.16);--surface:rgba(255,255,255,.62);--accent:#1976d2;--grid:rgba(24,33,43,.12)}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}.lmnb-history{padding:12px}.lmnb-history-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 14px}.lmnb-history-header h1{font-size:clamp(1.1rem,2.2vw,1.55rem);line-height:1.2;margin:0}.lmnb-history-header p,.lmnb-history-card-head p{margin:.3rem 0 0;color:var(--muted)}.lmnb-history-period{text-align:right;font-weight:700}.lmnb-history-period small{display:block;color:var(--muted);font-weight:500;margin-top:.25rem}.lmnb-history-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}.lmnb-history-card{min-width:0;border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--surface);box-shadow:0 5px 18px rgba(0,0,0,.05)}.lmnb-history-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.lmnb-history-card-head h2{font-size:1rem;margin:0}.lmnb-history-card-head>span{color:var(--muted);white-space:nowrap}.lmnb-history-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.lmnb-history-stats div{padding:7px 8px;border-radius:9px;background:color-mix(in srgb,var(--surface) 70%,var(--border))}.lmnb-history-stats span{display:block;color:var(--muted);font-size:.73rem}.lmnb-history-stats strong{display:block;margin-top:2px;font-size:.94rem}.lmnb-history-stats small{font-weight:500;color:var(--muted)}.lmnb-history-chart{width:100%;overflow:hidden}.lmnb-history-chart svg{display:block;width:100%;height:auto;min-height:180px}.grid{stroke:var(--grid);stroke-width:1}.axis{fill:var(--muted);font-size:11px}.axis.y{text-anchor:end}.axis.x{text-anchor:middle}.series{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.lmnb-history-card footer{color:var(--muted);font-size:.76rem;margin-top:4px}.lmnb-history-empty{display:grid;place-items:center;min-height:120px;text-align:center;color:var(--muted)}
+@media(max-width:560px){.lmnb-history{padding:8px}.lmnb-history-header{display:block}.lmnb-history-period{text-align:left;margin-top:8px}.lmnb-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lmnb-history-card{padding:11px}.lmnb-history-chart svg{min-height:150px}}
+@media(prefers-color-scheme:dark){:root{--text:#edf2f7;--muted:#aeb9c5;--border:rgba(237,242,247,.17);--surface:rgba(20,27,35,.56);--accent:#74b9ff;--grid:rgba(237,242,247,.13)}.lmnb-history-card{box-shadow:0 5px 18px rgba(0,0,0,.18)}}
+CSS;
+    }
+
+    private function historyPeriodCaption(string $period): string
+    {
+        return match ($period) {
+            '1h'  => 'Hourly values',
+            '24h' => 'Daily values',
+            '1m'  => 'Monthly values',
+            '1y'  => 'Annual values',
+            default => $period
+        };
+    }
+
+    private function formatHistoryRange(int $start, int $end, string $period): string
+    {
+        return $this->formatHistoryTimestamp($start, $period) . ' – ' . $this->formatHistoryTimestamp($end, $period);
+    }
+
+    private function formatHistoryTimestamp(int $timestamp, string $period): string
+    {
+        return match ($period) {
+            '1h'  => date('d.m. H:i', $timestamp),
+            '24h' => date('d.m.Y', $timestamp),
+            '1m'  => date('m/Y', $timestamp),
+            '1y'  => date('Y', $timestamp),
+            default => date('d.m.Y H:i', $timestamp)
+        };
+    }
+
+    private function formatHistoryNumber(float $value, int $digits): string
+    {
+        $formatted = number_format($value, $digits, '.', '');
+
+        if ($digits > 0) {
+            $formatted = rtrim(rtrim($formatted, '0'), '.');
+        }
+
+        return $formatted;
+    }
+
+    private function escapeHtml(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     private function statusForException(Throwable $exception): int
