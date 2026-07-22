@@ -22,6 +22,7 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 - Zyklische und manuelle Aktualisierung
 - Automatische Reaktion auf Verbinden und Trennen des API-Splitters
 - Farbige native Symcon-Darstellung des LQI
+- Konfigurierbare LQI- und Überschreitungswarnungen mit Push-Benachrichtigung, Erinnerungen und Entwarnung
 
 ## Voraussetzungen
 
@@ -35,6 +36,18 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 | `UpdateInterval` | Aktualisierungsintervall in Minuten; `0` deaktiviert den Timer | `15` |
 | `ComparePM10`, `ComparePM2`, `CompareNO2`, `CompareO3` | Aufnahme der vier standardmäßig aktivierten Schadstoffe in den berlinweiten Vergleich | `true` |
 | `CompareCO`, `CompareNO`, `CompareNOX`, `CompareSO2`, `CompareCHB`, `CompareCHT`, `CompareEBC` | Weitere optional auswählbare Schadstoffe | `false` |
+| `WarningsEnabled` | Aktiviert LQI- und Überschreitungswarnungen | `false` |
+| `WarningVisualizationID` | Kachelvisualisierung für Push-Benachrichtigungen | `0` |
+| `WarningTargetID` | Optionales Sprungziel beim Antippen einer Benachrichtigung | `0` |
+| `WarnOnLQI`, `LQIWarningThreshold` | LQI-Warnung und auslösende Stufe von 1 bis 6 | `true`, `4` |
+| `LQIOnlyOnDeterioration` | Meldet innerhalb des Warnbereichs nur weitere Verschlechterungen | `true` |
+| `WarnOnExceedanceApproach` | Aktiviert die Annäherungswarnung für Jahreskontingente | `true` |
+| `ExceedanceWarningPercent` | Prozentuale Ausschöpfung, ab der gewarnt wird; `0` deaktiviert das Kriterium | `80` |
+| `ExceedanceWarningRemainingCount` | Verbleibende zulässige Fälle, ab denen gewarnt wird; `0` deaktiviert das Kriterium | `3` |
+| `WarnOnExceedanceLimitReached` | Warnt bei vollständiger Ausschöpfung | `true` |
+| `WarnOnExceedanceLimitExceeded` | Warnt bei Überschreitung der zulässigen Jahresanzahl | `true` |
+| `NotifyAllClear` | Sendet eine Entwarnung, wenn keine Warnung mehr aktiv ist | `true` |
+| `WarningReminderInterval` | Wiederholungsintervall in Minuten; `0` deaktiviert Erinnerungen | `0` |
 
 Beim Anlegen einer neuen Instanz wird die Verbindung zum API-Splitter nach Abschluss des Verbindungsassistenten automatisch erkannt und die erste Aktualisierung ausgelöst.
 
@@ -113,6 +126,21 @@ Die responsive Webinhalt-Ansicht trennt die vom Stations- und Vergleichsmodul un
 
 Fehlen einzelne Metadaten in der API, bleibt die Komponente sichtbar und der fehlende Wert wird entsprechend gekennzeichnet. Dadurch ist der Katalog auch gegenüber neuen oder bislang unbekannten Komponenten robust.
 
+## LQI- und Überschreitungswarnungen
+
+Die Übersicht bewertet Warnungen ausschließlich nach einem erfolgreichen Gesamtabruf. Vorübergehende Kommunikationsfehler löschen dadurch keine bestehenden Warnzustände.
+
+Die LQI-Warnung wird aktiv, sobald der höchste Berliner LQI die konfigurierte Stufe erreicht. Beim ersten Erreichen und bei einer weiteren Verschlechterung wird einmalig benachrichtigt. Ist `LQIOnlyOnDeterioration` deaktiviert, werden auch Verbesserungen innerhalb des weiterhin aktiven Warnbereichs gemeldet. Unterhalb der Warnstufe wird der Zustand aufgehoben.
+
+Für jede Stations-/Messreihen-Kombination mit einer von der API gelieferten zulässigen Jahresanzahl wird der aktuelle Ausschöpfungsgrad berechnet. Die Annäherungswarnung greift, sobald mindestens eines der beiden konfigurierten Kriterien erfüllt ist:
+
+- prozentuale Ausschöpfung des Jahreskontingents
+- verbleibende Zahl zulässiger Überschreitungen
+
+Vollständige Ausschöpfung und tatsächliche Überschreitung bilden jeweils höhere Warnstufen. Beim Wechsel in eine höhere Stufe wird erneut benachrichtigt. Unveränderte Zustände werden nur wiederholt, wenn ein Erinnerungsintervall größer als `0` eingestellt ist.
+
+Auch ohne ausgewählte Kachelvisualisierung werden Warnungen in den Statusvariablen und im Symcon-Log dokumentiert.
+
 ## LQI-Stufen
 
 | Wert | Bewertung |
@@ -151,6 +179,10 @@ Fehlen einzelne Metadaten in der API, bleibt die Komponente sichtbar und der feh
 | `PollutantComparisonDataTime` | Integer | Jüngster Zeitstempel der verwendeten Vergleichsdaten |
 | `ComponentCatalogHtml` | String | Responsiver Komponenten- und Schadstoffkatalog |
 | `ComponentCatalogDataTime` | Integer | Zeitpunkt der letzten erfolgreichen Katalogaufbereitung |
+| `WarningActive` | Boolean | Mindestens eine LQI- oder Überschreitungswarnung ist aktiv |
+| `ActiveWarningCount` | Integer | Anzahl aktiver Warnzustände |
+| `WarningDetails` | String | Details aller aktiven Warnzustände |
+| `LastWarning` | Integer | Zeitpunkt der letzten versendeten Warn- oder Erinnerungsmeldung |
 
 ## Statuscodes
 
@@ -167,6 +199,9 @@ Fehlen einzelne Metadaten in der API, bleibt die Komponente sichtbar und der feh
 ```php
 bool LMNBU_UpdateOverview(int $InstanzID);
 string LMNBU_UpdateOverviewMessage(int $InstanzID);
+string LMNBU_SendTestWarning(int $InstanzID);
 ```
 
 `LMNBU_UpdateOverview()` aktualisiert alle Bereiche der Übersicht sofort. `LMNBU_UpdateOverviewMessage()` führt dieselbe Aktualisierung aus und gibt eine lokalisierte Ergebnismeldung für das Konfigurationsformular zurück.
+
+`LMNBU_SendTestWarning()` prüft die ausgewählte Kachelvisualisierung und sendet eine Testbenachrichtigung.

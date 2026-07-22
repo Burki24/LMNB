@@ -89,11 +89,35 @@ class LMNBUebersicht extends IPSModuleStrict
         6 => 0x8B1A1A
     ];
 
+    private const WARNING_KEY_LQI = 'lqi:berlin';
+    private const WARNING_TITLE_MAX_LENGTH = 32;
+    private const WARNING_TEXT_MAX_LENGTH = 256;
+
+    private const EXCEEDANCE_SEVERITY_APPROACHING = 1;
+    private const EXCEEDANCE_SEVERITY_REACHED = 2;
+    private const EXCEEDANCE_SEVERITY_EXCEEDED = 3;
+
     public function Create(): void
     {
         parent::Create();
 
         $this->RegisterPropertyInteger('UpdateInterval', 15);
+        $this->RegisterPropertyBoolean('WarningsEnabled', false);
+        $this->RegisterPropertyInteger('WarningVisualizationID', 0);
+        $this->RegisterPropertyInteger('WarningTargetID', 0);
+        $this->RegisterPropertyBoolean('WarnOnLQI', true);
+        $this->RegisterPropertyInteger('LQIWarningThreshold', 4);
+        $this->RegisterPropertyBoolean('LQIOnlyOnDeterioration', true);
+        $this->RegisterPropertyBoolean('WarnOnExceedanceApproach', true);
+        $this->RegisterPropertyInteger('ExceedanceWarningPercent', 80);
+        $this->RegisterPropertyInteger('ExceedanceWarningRemainingCount', 3);
+        $this->RegisterPropertyBoolean('WarnOnExceedanceLimitReached', true);
+        $this->RegisterPropertyBoolean('WarnOnExceedanceLimitExceeded', true);
+        $this->RegisterPropertyBoolean('NotifyAllClear', true);
+        $this->RegisterPropertyInteger('WarningReminderInterval', 0);
+
+        $this->RegisterAttributeString('WarningStates', '{}');
+        $this->RegisterAttributeInteger('LastWarningNotification', 0);
 
         foreach (self::COMPARISON_COMPONENTS as $definition) {
             $this->RegisterPropertyBoolean($definition['property'], $definition['default']);
@@ -166,6 +190,10 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->SetSummary('Berlin');
         $this->maintainVariables();
 
+        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
+            $this->clearWarningState();
+        }
+
         if (!$this->hasParent()) {
             $this->SetStatus(self::STATUS_PARENT_MISSING);
             $this->scheduleParentConnectionCheck();
@@ -180,6 +208,28 @@ class LMNBUebersicht extends IPSModuleStrict
         return $this->UpdateOverview()
             ? $this->Translate('Overview updated successfully.')
             : $this->Translate('The overview could not be updated. Please check the module status and debug output.');
+    }
+
+    public function SendTestWarning(): string
+    {
+        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
+            return $this->Translate('Overview warnings are disabled.');
+        }
+
+        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
+        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
+            return $this->Translate('No valid tile visualization has been selected.');
+        }
+
+        $sent = $this->postWarningNotification(
+            $this->Translate('LMNB test'),
+            $this->Translate('Test notification for the Berlin air-quality overview.'),
+            false
+        );
+
+        return $sent
+            ? $this->Translate('The test notification was sent successfully.')
+            : $this->Translate('The test notification could not be sent. Please check the selected visualization and debug output.');
     }
 
     public function UpdateOverview(): bool
@@ -263,6 +313,7 @@ class LMNBUebersicht extends IPSModuleStrict
             }
 
             $this->writeSummaryValues($summary);
+            $this->evaluateWarnings($summary, true);
             $this->SetStatus(IS_ACTIVE);
 
             return true;
@@ -545,6 +596,54 @@ class LMNBUebersicht extends IPSModuleStrict
         if ($created) {
             $this->SetValue('ComponentCatalogDataTime', 0);
         }
+
+        $created = $this->MaintainVariable(
+            'WarningActive',
+            $this->Translate('Warning active'),
+            VARIABLETYPE_BOOLEAN,
+            $this->booleanPresentation($this->Translate('Yes'), $this->Translate('No')),
+            330,
+            true
+        );
+        if ($created) {
+            $this->SetValue('WarningActive', false);
+        }
+
+        $created = $this->MaintainVariable(
+            'ActiveWarningCount',
+            $this->Translate('Active warnings'),
+            VARIABLETYPE_INTEGER,
+            $this->countPresentation('warnings'),
+            340,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ActiveWarningCount', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'WarningDetails',
+            $this->Translate('Warning details'),
+            VARIABLETYPE_STRING,
+            $this->textPresentation(true),
+            350,
+            true
+        );
+        if ($created) {
+            $this->SetValue('WarningDetails', '');
+        }
+
+        $created = $this->MaintainVariable(
+            'LastWarning',
+            $this->Translate('Last warning'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            360,
+            true
+        );
+        if ($created) {
+            $this->SetValue('LastWarning', max(0, $this->ReadAttributeInteger('LastWarningNotification')));
+        }
     }
 
     /**
@@ -588,6 +687,26 @@ class LMNBUebersicht extends IPSModuleStrict
     /**
      * @return array<string, mixed>
      */
+    private function booleanPresentation(string $trueCaption, string $falseCaption): array
+    {
+        return [
+            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'OPTIONS'      => $this->encodeJson(
+                [
+                    [
+                        'Value'   => false,
+                        'Caption' => $falseCaption
+                    ],
+                    [
+                        'Value'   => true,
+                        'Caption' => $trueCaption
+                    ]
+                ],
+                '[]'
+            )
+        ];
+    }
+
     private function textPresentation(bool $multiline): array
     {
         return [
@@ -1019,7 +1138,8 @@ class LMNBUebersicht extends IPSModuleStrict
      *     exceedanceDetails: string,
      *     exceededAllowedCountDetails: string,
      *     exceedanceHtml: string,
-     *     exceedanceDataTime: int
+     *     exceedanceDataTime: int,
+     *     exceedanceWarningRecords: list<array<string, mixed>>
      * }
      */
     private function buildExceedanceSummary(array $exceedanceData, array $definitions, array $stationMap): array
@@ -1110,6 +1230,7 @@ class LMNBUebersicht extends IPSModuleStrict
 
             $records[] = [
                 'station'          => $stationCaption,
+                'stationCode'      => $canonicalStationCode,
                 'componentCode'    => $normalizedComponentCode,
                 'pollutant'        => $pollutantCaption,
                 'definitionName'   => $definitionName,
@@ -1161,7 +1282,8 @@ class LMNBUebersicht extends IPSModuleStrict
                 count($details),
                 count($exceededDetails)
             ),
-            'exceedanceDataTime'          => $exceedanceDataTime
+            'exceedanceDataTime'          => $exceedanceDataTime,
+            'exceedanceWarningRecords'    => $records
         ];
     }
 
@@ -3841,6 +3963,453 @@ HTML;
     private function stringValue(mixed $value, string $default = ''): string
     {
         return is_string($value) ? trim($value) : $default;
+    }
+
+    private function variableExists(string $ident): bool
+    {
+        return @IPS_GetObjectIDByIdent($ident, $this->InstanceID) !== false;
+    }
+
+    /**
+     * @param array<string, mixed> $summary
+     */
+    private function evaluateWarnings(array $summary, bool $sendNotifications): void
+    {
+        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
+            $this->clearWarningState();
+            return;
+        }
+
+        $previousStates = $this->readWarningStates();
+        $currentStates = $this->buildCurrentWarningStates($summary);
+        $now = time();
+        $activated = [];
+        $changed = [];
+        $reminders = [];
+        $resolved = [];
+        $reminderInterval = max(0, min(10080, $this->ReadPropertyInteger('WarningReminderInterval')));
+
+        foreach ($currentStates as $key => &$state) {
+            $previousState = $previousStates[$key] ?? null;
+            $notifiedAt = is_array($previousState) && is_int($previousState['notifiedAt'] ?? null)
+                ? max(0, $previousState['notifiedAt'])
+                : 0;
+            $state['notifiedAt'] = $notifiedAt;
+
+            if (!is_array($previousState) || $notifiedAt <= 0) {
+                $activated[$key] = $state;
+                continue;
+            }
+
+            if ($this->warningStateChanged($previousState, $state)) {
+                $changed[$key] = $state;
+                continue;
+            }
+
+            if ($reminderInterval > 0 && ($now - $notifiedAt) >= ($reminderInterval * 60)) {
+                $reminders[$key] = $state;
+            }
+        }
+        unset($state);
+
+        foreach ($previousStates as $key => $state) {
+            if (!isset($currentStates[$key]) && is_array($state) && (int) ($state['notifiedAt'] ?? 0) > 0) {
+                $resolved[$key] = $state;
+            }
+        }
+
+        $newOrChanged = array_merge($activated, $changed);
+        if ($sendNotifications && $newOrChanged !== []) {
+            $this->sendWarningStateNotification($newOrChanged, false, false);
+            foreach (array_keys($newOrChanged) as $key) {
+                $currentStates[$key]['notifiedAt'] = $now;
+            }
+            $this->setLastWarning($now);
+        }
+
+        if ($sendNotifications && $reminders !== []) {
+            $this->sendWarningStateNotification($reminders, false, true);
+            foreach (array_keys($reminders) as $key) {
+                $currentStates[$key]['notifiedAt'] = $now;
+            }
+            $this->setLastWarning($now);
+        }
+
+        if (
+            $sendNotifications
+            && $this->ReadPropertyBoolean('NotifyAllClear')
+            && $previousStates !== []
+            && $currentStates === []
+            && $resolved !== []
+        ) {
+            $this->sendWarningStateNotification($resolved, true, false);
+        }
+
+        $this->WriteAttributeString('WarningStates', $this->encodeJson($currentStates, '{}'));
+        $this->setWarningValues($currentStates);
+    }
+
+    /**
+     * @param array<string, mixed> $summary
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function buildCurrentWarningStates(array $summary): array
+    {
+        $states = [];
+
+        if ($this->ReadPropertyBoolean('WarnOnLQI')) {
+            $threshold = max(1, min(6, $this->ReadPropertyInteger('LQIWarningThreshold')));
+            $currentLqi = is_int($summary['airQualityIndex'] ?? null)
+                ? max(0, min(6, $summary['airQualityIndex']))
+                : 0;
+
+            if ($currentLqi >= $threshold) {
+                $caption = $this->Translate(self::LQI_CAPTIONS[$currentLqi] ?? 'Not determinable');
+                $stations = $this->stringList($summary['worstStations'] ?? null);
+                $components = $this->stringList($summary['determiningComponents'] ?? null);
+                $detail = sprintf(
+                    $this->Translate('Berlin LQI %d – %s.'),
+                    $currentLqi,
+                    $caption
+                );
+
+                if ($stations !== []) {
+                    $detail .= ' ' . sprintf(
+                        $this->Translate('Highest at: %s.'),
+                        implode(', ', $stations)
+                    );
+                }
+                if ($components !== []) {
+                    $detail .= ' ' . sprintf(
+                        $this->Translate('Determining: %s.'),
+                        implode(', ', $components)
+                    );
+                }
+
+                $states[self::WARNING_KEY_LQI] = [
+                    'detail'     => $detail,
+                    'notifiedAt' => 0,
+                    'type'       => 'lqi',
+                    'severity'   => $currentLqi
+                ];
+            }
+        }
+
+        $records = $summary['exceedanceWarningRecords'] ?? [];
+        if (!is_array($records)) {
+            return $states;
+        }
+
+        $warnApproach = $this->ReadPropertyBoolean('WarnOnExceedanceApproach');
+        $warnReached = $this->ReadPropertyBoolean('WarnOnExceedanceLimitReached');
+        $warnExceeded = $this->ReadPropertyBoolean('WarnOnExceedanceLimitExceeded');
+        $percentThreshold = max(0, min(100, $this->ReadPropertyInteger('ExceedanceWarningPercent')));
+        $remainingThreshold = max(0, min(1000, $this->ReadPropertyInteger('ExceedanceWarningRemainingCount')));
+
+        foreach ($records as $record) {
+            if (!is_array($record)) {
+                continue;
+            }
+
+            $count = $record['count'] ?? null;
+            $maxCount = $record['maxCount'] ?? null;
+            if (!is_int($count) || !is_int($maxCount) || $maxCount < 0 || $count < 0) {
+                continue;
+            }
+
+            $remaining = $maxCount - $count;
+            $percentage = $maxCount > 0
+                ? (int) floor(($count / $maxCount) * 100)
+                : ($count > 0 ? 100 : 0);
+            $approaching = $warnApproach && (
+                ($percentThreshold > 0 && $percentage >= $percentThreshold)
+                || ($remainingThreshold > 0 && $remaining <= $remainingThreshold)
+            );
+
+            $severity = 0;
+            if ($count > $maxCount && $warnExceeded) {
+                $severity = self::EXCEEDANCE_SEVERITY_EXCEEDED;
+            } elseif ($count >= $maxCount && $warnReached) {
+                $severity = self::EXCEEDANCE_SEVERITY_REACHED;
+            } elseif ($approaching) {
+                $severity = self::EXCEEDANCE_SEVERITY_APPROACHING;
+            }
+
+            if ($severity === 0) {
+                continue;
+            }
+
+            $station = $this->stringValue($record['station'] ?? null, $this->Translate('Unknown station'));
+            $stationCode = $this->canonicalStationCode($this->stringValue($record['stationCode'] ?? null));
+            $componentCode = $this->normalizeKey($this->stringValue($record['componentCode'] ?? null));
+            $pollutant = $this->stringValue($record['pollutant'] ?? null, strtoupper($componentCode));
+            $period = $this->normalizeKey($this->stringValue($record['period'] ?? null));
+            $definitionName = $this->stringValue($record['definitionName'] ?? null);
+            $subject = trim(implode(', ', array_values(array_filter([
+                $pollutant,
+                $this->stringValue($record['periodCaption'] ?? null),
+                $definitionName
+            ], static fn (string $value): bool => $value !== ''))));
+            $unit = $this->exceedanceUnitLabel($maxCount, $period);
+
+            $detail = match ($severity) {
+                self::EXCEEDANCE_SEVERITY_EXCEEDED => sprintf(
+                    $this->Translate('%s at %s: permitted annual count exceeded (%d of %d %s).'),
+                    $subject,
+                    $station,
+                    $count,
+                    $maxCount,
+                    $unit
+                ),
+                self::EXCEEDANCE_SEVERITY_REACHED => sprintf(
+                    $this->Translate('%s at %s: permitted annual count reached (%d of %d %s).'),
+                    $subject,
+                    $station,
+                    $count,
+                    $maxCount,
+                    $unit
+                ),
+                default => sprintf(
+                    $this->Translate('%s at %s: %d of %d permitted %s (%d%%, %d remaining).'),
+                    $subject,
+                    $station,
+                    $count,
+                    $maxCount,
+                    $unit,
+                    $percentage,
+                    max(0, $remaining)
+                )
+            };
+
+            $keyParts = array_filter([$stationCode, $componentCode, $period], static fn (string $value): bool => $value !== '');
+            $key = 'exceedance:' . ($keyParts !== [] ? implode(':', $keyParts) : sha1($station . '|' . $subject));
+            $states[$key] = [
+                'detail'     => $detail,
+                'notifiedAt' => 0,
+                'type'       => 'exceedance',
+                'severity'   => $severity,
+                'count'      => $count,
+                'maxCount'   => $maxCount
+            ];
+        }
+
+        return $states;
+    }
+
+    /**
+     * @param array<string, mixed> $previousState
+     * @param array<string, mixed> $currentState
+     */
+    private function warningStateChanged(array $previousState, array $currentState): bool
+    {
+        $previousType = $this->stringValue($previousState['type'] ?? null);
+        $currentType = $this->stringValue($currentState['type'] ?? null);
+        if ($previousType !== $currentType) {
+            return true;
+        }
+
+        $previousSeverity = is_int($previousState['severity'] ?? null) ? $previousState['severity'] : 0;
+        $currentSeverity = is_int($currentState['severity'] ?? null) ? $currentState['severity'] : 0;
+        if ($previousSeverity === $currentSeverity) {
+            return false;
+        }
+
+        if ($currentType === 'lqi') {
+            return $currentSeverity > $previousSeverity
+                || !$this->ReadPropertyBoolean('LQIOnlyOnDeterioration');
+        }
+
+        if ($currentType === 'exceedance') {
+            return $currentSeverity > $previousSeverity;
+        }
+
+        return true;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function readWarningStates(): array
+    {
+        $json = $this->ReadAttributeString('WarningStates');
+        if ($json === '' || $json === '{}') {
+            return [];
+        }
+
+        try {
+            $states = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return [];
+        }
+
+        return is_array($states) && !array_is_list($states) ? $states : [];
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $states
+     */
+    private function setWarningValues(array $states): void
+    {
+        $details = [];
+        foreach ($states as $state) {
+            if (!is_array($state)) {
+                continue;
+            }
+
+            $detail = $this->stringValue($state['detail'] ?? null);
+            if ($detail !== '') {
+                $details[] = $detail;
+            }
+        }
+
+        natcasesort($details);
+        $details = array_values(array_unique($details));
+
+        if ($this->variableExists('WarningActive')) {
+            $this->SetValue('WarningActive', $states !== []);
+        }
+        if ($this->variableExists('ActiveWarningCount')) {
+            $this->SetValue('ActiveWarningCount', count($states));
+        }
+        if ($this->variableExists('WarningDetails')) {
+            $this->SetValue('WarningDetails', implode(PHP_EOL, $details));
+        }
+    }
+
+    private function clearWarningState(): void
+    {
+        $this->WriteAttributeString('WarningStates', '{}');
+        $this->setWarningValues([]);
+    }
+
+    private function setLastWarning(int $timestamp): void
+    {
+        $this->WriteAttributeInteger('LastWarningNotification', $timestamp);
+        if ($this->variableExists('LastWarning')) {
+            $this->SetValue('LastWarning', $timestamp);
+        }
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $states
+     */
+    private function sendWarningStateNotification(array $states, bool $recovery, bool $reminder): void
+    {
+        $details = [];
+        foreach ($states as $state) {
+            if (!is_array($state)) {
+                continue;
+            }
+
+            $detail = $this->stringValue($state['detail'] ?? null);
+            if ($detail !== '') {
+                $details[] = $detail;
+            }
+        }
+
+        if ($recovery) {
+            $title = $this->Translate('LMNB all clear');
+            $text = $this->Translate('All warnings for the Berlin air-quality overview have been cleared.');
+            $this->LogMessage($title . ': ' . $text, KL_NOTIFY);
+            $this->postWarningNotification($title, $text, true);
+            return;
+        }
+
+        $title = $reminder
+            ? $this->Translate('LMNB warning persists')
+            : $this->Translate('LMNB Berlin warning');
+        $text = $details !== []
+            ? implode(' | ', $details)
+            : $this->Translate('A warning is active for the Berlin air-quality overview.');
+
+        $this->LogMessage($title . ': ' . $text, KL_WARNING);
+        $this->postWarningNotification($title, $text, false);
+    }
+
+    private function postWarningNotification(string $title, string $text, bool $recovery): bool
+    {
+        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
+        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
+            $this->SendDebug(__FUNCTION__, 'No valid tile visualization selected; notification was only written to the log.', 0);
+            return false;
+        }
+
+        $targetID = $this->ReadPropertyInteger('WarningTargetID');
+        if ($targetID > 0 && !IPS_ObjectExists($targetID)) {
+            $targetID = 0;
+        }
+
+        $title = $this->truncateNotificationText($title, self::WARNING_TITLE_MAX_LENGTH);
+        $text = $this->truncateNotificationText($text, self::WARNING_TEXT_MAX_LENGTH);
+
+        try {
+            $result = VISU_PostNotification(
+                $visualizationID,
+                $title,
+                $text,
+                $recovery ? 'Info' : 'Warning',
+                $targetID
+            );
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            return false;
+        }
+
+        return $result !== false;
+    }
+
+    private function truncateNotificationText(string $value, int $maximumLength): string
+    {
+        if ($maximumLength < 1) {
+            return '';
+        }
+
+        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+            if (mb_strlen($value, 'UTF-8') <= $maximumLength) {
+                return $value;
+            }
+
+            $truncated = mb_substr($value, 0, max(1, $maximumLength - 1), 'UTF-8');
+            return rtrim($truncated) . '…';
+        }
+
+        $characters = [];
+        preg_match_all('/./us', $value, $matches);
+        if (isset($matches[0]) && is_array($matches[0])) {
+            $characters = $matches[0];
+        }
+
+        if ($characters === []) {
+            return strlen($value) <= $maximumLength
+                ? $value
+                : rtrim(substr($value, 0, max(1, $maximumLength - 1))) . '…';
+        }
+
+        if (count($characters) <= $maximumLength) {
+            return $value;
+        }
+
+        return rtrim(implode('', array_slice($characters, 0, max(1, $maximumLength - 1)))) . '…';
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function stringList(mixed $value): array
+    {
+        if (!is_array($value)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($value as $entry) {
+            if (is_string($entry) && trim($entry) !== '') {
+                $result[] = trim($entry);
+            }
+        }
+
+        return array_values(array_unique($result));
     }
 
     private function scheduleParentConnectionCheck(): void

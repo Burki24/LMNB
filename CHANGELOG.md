@@ -5,6 +5,25 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.18] - 2026-07-22
+
+### Hinzugefügt
+
+- Konfigurierbare LQI- und Überschreitungswarnungen in der LMNB-Übersicht.
+- LQI-Warnstufe von 1 bis 6 mit optionaler Benachrichtigung ausschließlich bei Verschlechterungen innerhalb des Warnbereichs.
+- Annäherungswarnung für zulässige jährliche Überschreitungszahlen anhand eines prozentualen Ausschöpfungsgrades und/oder einer verbleibenden Restanzahl.
+- Getrennte Warnstufen für vollständig ausgeschöpfte und bereits überschrittene Jahreskontingente.
+- Zustandsorientierte Push-Benachrichtigungen über eine auswählbare Kachelvisualisierung mit optionalem Sprungziel, Erinnerungsintervall und Entwarnung.
+- Neue Statusvariablen `WarningActive`, `ActiveWarningCount`, `WarningDetails` und `LastWarning` in der LMNB-Übersicht.
+- Testfunktion für die Benachrichtigungskonfiguration der Übersicht.
+
+### Geändert
+
+- Eine LQI-Meldung wird beim erstmaligen Erreichen der Warnstufe sowie bei einer weiteren Verschlechterung ausgelöst. Verbesserungen innerhalb des Warnbereichs können optional ebenfalls gemeldet werden.
+- Überschreitungswarnungen werden erst bei Aktivierung oder beim Wechsel in eine höhere Stufe erneut gesendet; unveränderte Zustände erzeugen nur bei konfiguriertem Erinnerungsintervall weitere Meldungen.
+- Warnungszustände werden nur nach einem erfolgreichen Gesamtabruf neu bewertet, damit vorübergehende API-Fehler keine falsche Entwarnung auslösen.
+
+
 ## [1.17] - 2026-07-22
 
 ### Hinzugefügt
