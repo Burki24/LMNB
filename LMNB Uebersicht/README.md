@@ -11,7 +11,9 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 - Anzahl ausgewerteter und nicht abschließend bewertbarer Stationen
 - Verteilung der Stationen auf die LQI-Stufen 1 bis 6
 - Übernahme der aktuell veröffentlichten Meldungen aus der API
+- Responsive HTML-Übersicht der Meldungen mit transparentem Hintergrund und automatischer Hell-/Dunkel-Anpassung
 - Auswertung der kumulierten Überschreitungszahlen des laufenden Kalenderjahres
+- Responsive HTML-Übersicht der Überschreitungszahlen mit Kennzahlen, Statuskarten und Fortschrittsanzeige
 - Vergleich der Überschreitungszahlen mit der jeweils zulässigen Anzahl
 - Zyklische und manuelle Aktualisierung
 - Automatische Reaktion auf Verbinden und Trennen des API-Splitters
@@ -52,6 +54,8 @@ Die API kann Informations-, Warn- oder Fehlermeldungen mit Titel, Kurztext und H
 
 Eine leere Meldungsliste ist ein gültiger Zustand und wird als **Keine aktuellen Meldungen** dargestellt.
 
+Zusätzlich erzeugt das Modul eine Webinhalt-Variable mit einer responsiven Kartenansicht. Der Hintergrund bleibt transparent; Farben und Kontraste passen sich über CSS automatisch an helle und dunkle Visualisierungen an.
+
 ### Kurzzeit-Ziel- und Grenzwerte
 
 `/exceeds/data` liefert pro Station und Messreihe die Anzahl der im laufenden Kalenderjahr erfassten Überschreitungen. Das Modul vergleicht diese Anzahl mit `maxCount` aus `/exceeds`.
@@ -64,6 +68,8 @@ Dabei werden getrennt ausgewiesen:
 - Detailzeilen im Format `Station – Komponente, Definition: aktuell von zulässig`
 
 Ein Messwert `null` bedeutet, dass für diese Stations-/Messreihen-Kombination kein auswertbarer Wert vorliegt. Ein Wert `0` ist gültig, wird aber nicht als erfasste Überschreitung gezählt.
+
+Die zusätzliche Webinhalt-Variable stellt die Jahreswerte als responsive Karten dar. Sie zeigt die Anzahl betroffener Stationen und Messreihen, bereits überschrittene zulässige Höchstzahlen sowie den Fortschritt je Messreihe. Der Hintergrund ist transparent und die Darstellung reagiert auf Hell- und Dunkelmodus.
 
 ## LQI-Stufen
 
@@ -91,11 +97,13 @@ Ein Messwert `null` bedeutet, dass für diese Stations-/Messreihen-Kombination k
 | `LastSuccessfulUpdate` | Integer | Zeitpunkt des letzten erfolgreichen Gesamtabrufs |
 | `AlertCount` | Integer | Anzahl aktuell veröffentlichter Meldungen |
 | `AlertDetails` | String | Aufbereitete Meldungstexte |
+| `AlertHtml` | String | Responsive HTML-Übersicht der Meldungen mit Webinhalt-Darstellung |
 | `ExceedanceStations` | Integer | Anzahl Stationen mit mindestens einer erfassten Überschreitung |
 | `ExceedanceSeries` | Integer | Anzahl Stations-/Messreihen-Kombinationen mit Überschreitungen |
 | `ExceededAllowedCounts` | Integer | Anzahl Kombinationen oberhalb der zulässigen Überschreitungszahl |
 | `ExceedanceDetails` | String | Alle Kombinationen mit mindestens einer Überschreitung |
 | `ExceededAllowedCountDetails` | String | Kombinationen oberhalb der zulässigen Überschreitungszahl |
+| `ExceedanceHtml` | String | Responsive HTML-Übersicht der Überschreitungszahlen mit Webinhalt-Darstellung |
 | `ExceedanceDataTime` | Integer | Zeitstempel des jüngsten Überschreitungsdatensatzes |
 
 ## Statuscodes

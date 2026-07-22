@@ -19,6 +19,10 @@
         {
             "type": "Label",
             "caption": "Notices are published by the monitoring network. Exceedance data contain cumulative counts for the current calendar year and are compared with the permitted count supplied by the API."
+        },
+        {
+            "type": "Label",
+            "caption": "The notice and exceedance summaries are also provided as responsive Web Content variables with a transparent background."
         }
     ],
     "actions": [

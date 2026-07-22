@@ -330,6 +330,18 @@ class LMNBUebersicht extends IPSModuleStrict
         }
 
         $created = $this->MaintainVariable(
+            'AlertHtml',
+            $this->Translate('Notice overview'),
+            VARIABLETYPE_STRING,
+            $this->webContentPresentation(),
+            225,
+            true
+        );
+        if ($created) {
+            $this->SetValue('AlertHtml', $this->buildAlertHtml([]));
+        }
+
+        $created = $this->MaintainVariable(
             'ExceedanceStations',
             $this->Translate('Stations with recorded exceedances'),
             VARIABLETYPE_INTEGER,
@@ -387,6 +399,18 @@ class LMNBUebersicht extends IPSModuleStrict
         );
         if ($created) {
             $this->SetValue('ExceededAllowedCountDetails', '');
+        }
+
+        $created = $this->MaintainVariable(
+            'ExceedanceHtml',
+            $this->Translate('Exceedance overview'),
+            VARIABLETYPE_STRING,
+            $this->webContentPresentation(),
+            275,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ExceedanceHtml', $this->buildExceedanceHtml([], 0, 0, 0));
         }
 
         $created = $this->MaintainVariable(
@@ -454,6 +478,18 @@ class LMNBUebersicht extends IPSModuleStrict
     /**
      * @return array<string, mixed>
      */
+    private function webContentPresentation(): array
+    {
+        return [
+            'PRESENTATION' => VARIABLE_PRESENTATION_WEB_CONTENT,
+            'HTML_TYPE'    => 0,
+            'PADDING'      => true
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     private function countPresentation(string $suffix = 'stations'): array
     {
         return [
@@ -496,11 +532,13 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->SetValue('LastSuccessfulUpdate', time());
         $this->SetValue('AlertCount', $summary['alertCount']);
         $this->SetValue('AlertDetails', $summary['alertDetails']);
+        $this->SetValue('AlertHtml', $summary['alertHtml']);
         $this->SetValue('ExceedanceStations', $summary['exceedanceStations']);
         $this->SetValue('ExceedanceSeries', $summary['exceedanceSeries']);
         $this->SetValue('ExceededAllowedCounts', $summary['exceededAllowedCounts']);
         $this->SetValue('ExceedanceDetails', $summary['exceedanceDetails']);
         $this->SetValue('ExceededAllowedCountDetails', $summary['exceededAllowedCountDetails']);
+        $this->SetValue('ExceedanceHtml', $summary['exceedanceHtml']);
         $this->SetValue('ExceedanceDataTime', $summary['exceedanceDataTime']);
     }
 
@@ -691,12 +729,13 @@ class LMNBUebersicht extends IPSModuleStrict
     /**
      * @param array<string, mixed>|list<array<string, mixed>> $alertData
      *
-     * @return array{alertCount: int, alertDetails: string}
+     * @return array{alertCount: int, alertDetails: string, alertHtml: string}
      */
     private function buildAlertSummary(array $alertData): array
     {
         $alerts = $this->normalizeSimpleRows($alertData, ['alerts', 'data', 'items', 'results']);
         $details = [];
+        $htmlAlerts = [];
 
         foreach ($alerts as $alert) {
             $level = $this->normalizeKey($this->stringValue($alert['level'] ?? null));
@@ -729,13 +768,21 @@ class LMNBUebersicht extends IPSModuleStrict
             }
 
             $details[] = implode(PHP_EOL, $lines);
+            $htmlAlerts[] = [
+                'level'        => $level,
+                'levelCaption' => $levelCaption,
+                'title'        => $title,
+                'summary'      => $summary,
+                'body'         => $body
+            ];
         }
 
         return [
             'alertCount'   => count($details),
             'alertDetails' => $details !== []
                 ? implode(PHP_EOL . PHP_EOL, $details)
-                : $this->Translate('No current notices.')
+                : $this->Translate('No current notices.'),
+            'alertHtml'    => $this->buildAlertHtml($htmlAlerts)
         ];
     }
 
@@ -780,6 +827,7 @@ class LMNBUebersicht extends IPSModuleStrict
      *     exceededAllowedCounts: int,
      *     exceedanceDetails: string,
      *     exceededAllowedCountDetails: string,
+     *     exceedanceHtml: string,
      *     exceedanceDataTime: int
      * }
      */
@@ -788,6 +836,7 @@ class LMNBUebersicht extends IPSModuleStrict
         $stationCodes = [];
         $details = [];
         $exceededDetails = [];
+        $records = [];
         $exceedanceDataTime = 0;
 
         foreach ($this->normalizeRows($exceedanceData) as $row) {
@@ -832,13 +881,38 @@ class LMNBUebersicht extends IPSModuleStrict
             $detail = sprintf('%s – %s: %s', $stationCaption, $subject, $countText);
             $details[] = $detail;
 
-            if ($maxCount !== null && $count > $maxCount) {
+            $exceeded = $maxCount !== null && $count > $maxCount;
+            if ($exceeded) {
                 $exceededDetails[] = $detail;
             }
+
+            $records[] = [
+                'station'  => $stationCaption,
+                'subject'  => $subject,
+                'count'    => $count,
+                'maxCount' => $maxCount,
+                'exceeded' => $exceeded
+            ];
         }
 
         natcasesort($details);
         natcasesort($exceededDetails);
+        usort(
+            $records,
+            static function (array $left, array $right): int {
+                $statusOrder = ((int) $right['exceeded']) <=> ((int) $left['exceeded']);
+                if ($statusOrder !== 0) {
+                    return $statusOrder;
+                }
+
+                $stationOrder = strnatcasecmp((string) $left['station'], (string) $right['station']);
+                if ($stationOrder !== 0) {
+                    return $stationOrder;
+                }
+
+                return strnatcasecmp((string) $left['subject'], (string) $right['subject']);
+            }
+        );
 
         return [
             'exceedanceStations'          => count($stationCodes),
@@ -850,6 +924,12 @@ class LMNBUebersicht extends IPSModuleStrict
             'exceededAllowedCountDetails' => $exceededDetails !== []
                 ? implode(PHP_EOL, array_values($exceededDetails))
                 : $this->Translate('No permitted exceedance count has been exceeded.'),
+            'exceedanceHtml'               => $this->buildExceedanceHtml(
+                $records,
+                count($stationCodes),
+                count($details),
+                count($exceededDetails)
+            ),
             'exceedanceDataTime'           => $exceedanceDataTime
         ];
     }
@@ -878,6 +958,494 @@ class LMNBUebersicht extends IPSModuleStrict
         return $periodCaption === ''
             ? $coreCaption
             : sprintf('%s (%s)', $coreCaption, $periodCaption);
+    }
+
+    /**
+     * @param list<array{level: string, levelCaption: string, title: string, summary: string, body: string}> $alerts
+     */
+    private function buildAlertHtml(array $alerts): string
+    {
+        $count = count($alerts);
+        $content = '';
+
+        if ($alerts === []) {
+            $content = sprintf(
+                '<div class="lmnb-empty"><div class="lmnb-empty-icon">✓</div><div><strong>%s</strong><p>%s</p></div></div>',
+                $this->escapeHtml($this->Translate('No current notices.')),
+                $this->escapeHtml($this->Translate('The monitoring network has not published any current notice.'))
+            );
+        } else {
+            $cards = [];
+
+            foreach ($alerts as $alert) {
+                $level = match ($alert['level']) {
+                    'info', 'information' => 'info',
+                    'warning', 'warn'     => 'warning',
+                    'error', 'danger'     => 'error',
+                    default              => 'notice'
+                };
+                $icon = match ($level) {
+                    'info'    => 'ℹ',
+                    'warning' => '⚠',
+                    'error'   => '⛔',
+                    default   => '●'
+                };
+
+                $title = $alert['title'] !== ''
+                    ? $this->escapeHtml($alert['title'])
+                    : $this->escapeHtml($alert['levelCaption']);
+                $summary = $alert['summary'] !== '' && $alert['summary'] !== $alert['title']
+                    ? sprintf('<p class="lmnb-lead">%s</p>', $this->formatHtmlText($alert['summary']))
+                    : '';
+                $body = $alert['body'] !== ''
+                    && $alert['body'] !== $alert['summary']
+                    && $alert['body'] !== $alert['title']
+                    ? sprintf('<div class="lmnb-copy">%s</div>', $this->formatHtmlText($alert['body']))
+                    : '';
+
+                $cards[] = sprintf(
+                    '<article class="lmnb-card lmnb-alert lmnb-%s">'
+                    . '<div class="lmnb-alert-icon" aria-hidden="true">%s</div>'
+                    . '<div class="lmnb-alert-content">'
+                    . '<div class="lmnb-card-top"><span class="lmnb-badge">%s</span></div>'
+                    . '<h3>%s</h3>%s%s'
+                    . '</div></article>',
+                    $level,
+                    $icon,
+                    $this->escapeHtml($alert['levelCaption']),
+                    $title,
+                    $summary,
+                    $body
+                );
+            }
+
+            $content = '<div class="lmnb-stack">' . implode('', $cards) . '</div>';
+        }
+
+        return $this->webContentStyles()
+            . '<section class="lmnb-web" aria-label="'
+            . $this->escapeHtml($this->Translate('Notice overview'))
+            . '">'
+            . '<header class="lmnb-header">'
+            . '<div><div class="lmnb-eyebrow">'
+            . $this->escapeHtml($this->Translate('Berlin air quality monitoring network'))
+            . '</div><h2>'
+            . $this->escapeHtml($this->Translate('Current notices'))
+            . '</h2></div>'
+            . '<div class="lmnb-counter"><strong>'
+            . $count
+            . '</strong><span>'
+            . $this->escapeHtml($count === 1 ? $this->Translate('notice') : $this->Translate('notices'))
+            . '</span></div>'
+            . '</header>'
+            . $content
+            . '</section>';
+    }
+
+    /**
+     * @param list<array{station: string, subject: string, count: int, maxCount: int|null, exceeded: bool}> $records
+     */
+    private function buildExceedanceHtml(
+        array $records,
+        int $stationCount,
+        int $seriesCount,
+        int $exceededCount
+    ): string {
+        $metrics = sprintf(
+            '<div class="lmnb-metrics">'
+            . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
+            . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
+            . '<div class="lmnb-metric %s"><strong>%d</strong><span>%s</span></div>'
+            . '</div>',
+            $stationCount,
+            $this->escapeHtml($this->Translate('stations')),
+            $seriesCount,
+            $this->escapeHtml($this->Translate('series')),
+            $exceededCount > 0 ? 'lmnb-metric-danger' : '',
+            $exceededCount,
+            $this->escapeHtml($this->Translate('above permitted count'))
+        );
+
+        if ($records === []) {
+            $content = sprintf(
+                '<div class="lmnb-empty"><div class="lmnb-empty-icon">✓</div><div><strong>%s</strong><p>%s</p></div></div>',
+                $this->escapeHtml($this->Translate('No recorded exceedances in the current year.')),
+                $this->escapeHtml($this->Translate('All available cumulative counts are currently zero.'))
+            );
+        } else {
+            $cards = [];
+
+            foreach ($records as $record) {
+                $maxCount = $record['maxCount'];
+                $exceeded = $record['exceeded'];
+
+                if ($maxCount === null) {
+                    $statusClass = 'lmnb-neutral';
+                    $statusText = $this->Translate('No permitted maximum supplied');
+                    $countText = sprintf(
+                        '<strong>%d</strong><span>%s</span>',
+                        $record['count'],
+                        $this->escapeHtml($this->Translate('recorded'))
+                    );
+                    $progress = '';
+                } else {
+                    $statusClass = $exceeded ? 'lmnb-danger' : 'lmnb-ok';
+                    $statusText = $exceeded
+                        ? $this->Translate('Permitted count exceeded')
+                        : $this->Translate('Within permitted count');
+                    $countText = sprintf(
+                        '<strong>%d</strong><span>/ %d</span>',
+                        $record['count'],
+                        $maxCount
+                    );
+                    $progressValue = $maxCount === 0
+                        ? 100
+                        : min(100, (int) round(($record['count'] / $maxCount) * 100));
+                    $progress = sprintf(
+                        '<div class="lmnb-progress" role="progressbar" aria-valuemin="0" aria-valuemax="%d" aria-valuenow="%d">'
+                        . '<span style="width:%d%%"></span></div>',
+                        max(0, $maxCount),
+                        $record['count'],
+                        $progressValue
+                    );
+                }
+
+                $cards[] = sprintf(
+                    '<article class="lmnb-card lmnb-exceed %s">'
+                    . '<div class="lmnb-card-top"><span class="lmnb-status">%s</span>'
+                    . '<div class="lmnb-count">%s</div></div>'
+                    . '<h3>%s</h3><p class="lmnb-lead">%s</p>%s'
+                    . '</article>',
+                    $statusClass,
+                    $this->escapeHtml($statusText),
+                    $countText,
+                    $this->escapeHtml($record['station']),
+                    $this->escapeHtml($record['subject']),
+                    $progress
+                );
+            }
+
+            $content = '<div class="lmnb-grid">' . implode('', $cards) . '</div>';
+        }
+
+        return $this->webContentStyles()
+            . '<section class="lmnb-web" aria-label="'
+            . $this->escapeHtml($this->Translate('Exceedance overview'))
+            . '">'
+            . '<header class="lmnb-header">'
+            . '<div><div class="lmnb-eyebrow">'
+            . $this->escapeHtml(sprintf($this->Translate('Calendar year %d'), (int) date('Y')))
+            . '</div><h2>'
+            . $this->escapeHtml($this->Translate('Exceedance counts'))
+            . '</h2></div>'
+            . '</header>'
+            . $metrics
+            . $content
+            . '</section>';
+    }
+
+    private function webContentStyles(): string
+    {
+        return <<<'HTML'
+<style>
+:root { color-scheme: light dark; }
+html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent !important;
+}
+* { box-sizing: border-box; }
+.lmnb-web {
+    --lmnb-info: #2563eb;
+    --lmnb-warning: #d97706;
+    --lmnb-danger: #dc2626;
+    --lmnb-ok: #16803c;
+    --lmnb-neutral: #64748b;
+    color: inherit;
+    background: transparent;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    padding: clamp(10px, 2vw, 18px);
+}
+.lmnb-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+.lmnb-eyebrow {
+    margin-bottom: 2px;
+    color: color-mix(in srgb, currentColor 60%, transparent);
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.lmnb-web h2,
+.lmnb-web h3,
+.lmnb-web p { margin-top: 0; }
+.lmnb-web h2 {
+    margin-bottom: 0;
+    font-size: clamp(1.22rem, 3vw, 1.65rem);
+    line-height: 1.2;
+}
+.lmnb-web h3 {
+    margin-bottom: 5px;
+    font-size: 1rem;
+    line-height: 1.3;
+}
+.lmnb-counter {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 7px 11px;
+    border: 1px solid rgba(127, 127, 127, .22);
+    border-color: color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: 999px;
+    background: rgba(127, 127, 127, .07);
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    white-space: nowrap;
+}
+.lmnb-counter strong { font-size: 1.15rem; }
+.lmnb-counter span {
+    color: color-mix(in srgb, currentColor 65%, transparent);
+    font-size: .78rem;
+}
+.lmnb-stack { display: grid; gap: 12px; }
+.lmnb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
+}
+.lmnb-card,
+.lmnb-empty,
+.lmnb-metric {
+    border: 1px solid rgba(127, 127, 127, .2);
+    border-color: color-mix(in srgb, currentColor 16%, transparent);
+    background: rgba(127, 127, 127, .055);
+    background: color-mix(in srgb, currentColor 5%, transparent);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .05);
+}
+.lmnb-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 14px;
+    padding: 15px;
+}
+.lmnb-card::before {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--lmnb-neutral);
+    content: "";
+}
+.lmnb-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+.lmnb-badge,
+.lmnb-status {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lmnb-neutral) 14%, transparent);
+    color: var(--lmnb-neutral);
+    font-size: .72rem;
+    font-weight: 750;
+    letter-spacing: .025em;
+}
+.lmnb-alert {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+}
+.lmnb-alert-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--lmnb-neutral) 13%, transparent);
+    color: var(--lmnb-neutral);
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+.lmnb-alert-content { min-width: 0; }
+.lmnb-alert.lmnb-info::before { background: var(--lmnb-info); }
+.lmnb-alert.lmnb-info .lmnb-alert-icon,
+.lmnb-alert.lmnb-info .lmnb-badge {
+    background: color-mix(in srgb, var(--lmnb-info) 14%, transparent);
+    color: var(--lmnb-info);
+}
+.lmnb-alert.lmnb-warning::before { background: var(--lmnb-warning); }
+.lmnb-alert.lmnb-warning .lmnb-alert-icon,
+.lmnb-alert.lmnb-warning .lmnb-badge {
+    background: color-mix(in srgb, var(--lmnb-warning) 14%, transparent);
+    color: var(--lmnb-warning);
+}
+.lmnb-alert.lmnb-error::before { background: var(--lmnb-danger); }
+.lmnb-alert.lmnb-error .lmnb-alert-icon,
+.lmnb-alert.lmnb-error .lmnb-badge {
+    background: color-mix(in srgb, var(--lmnb-danger) 14%, transparent);
+    color: var(--lmnb-danger);
+}
+.lmnb-lead {
+    margin-bottom: 7px;
+    color: color-mix(in srgb, currentColor 76%, transparent);
+}
+.lmnb-copy {
+    color: color-mix(in srgb, currentColor 68%, transparent);
+    overflow-wrap: anywhere;
+}
+.lmnb-copy a {
+    color: var(--lmnb-info);
+    text-decoration: none;
+}
+.lmnb-copy a:hover { text-decoration: underline; }
+.lmnb-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.lmnb-metric {
+    min-width: 0;
+    border-radius: 12px;
+    padding: 11px 12px;
+}
+.lmnb-metric strong {
+    display: block;
+    font-size: 1.35rem;
+    line-height: 1.1;
+}
+.lmnb-metric span {
+    display: block;
+    margin-top: 3px;
+    color: color-mix(in srgb, currentColor 62%, transparent);
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+}
+.lmnb-metric-danger {
+    border-color: color-mix(in srgb, var(--lmnb-danger) 35%, transparent);
+    background: color-mix(in srgb, var(--lmnb-danger) 8%, transparent);
+}
+.lmnb-exceed.lmnb-danger::before { background: var(--lmnb-danger); }
+.lmnb-exceed.lmnb-ok::before { background: var(--lmnb-ok); }
+.lmnb-exceed.lmnb-neutral::before { background: var(--lmnb-neutral); }
+.lmnb-danger .lmnb-status {
+    background: color-mix(in srgb, var(--lmnb-danger) 14%, transparent);
+    color: var(--lmnb-danger);
+}
+.lmnb-ok .lmnb-status {
+    background: color-mix(in srgb, var(--lmnb-ok) 14%, transparent);
+    color: var(--lmnb-ok);
+}
+.lmnb-count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+}
+.lmnb-count strong { font-size: 1.25rem; }
+.lmnb-count span {
+    color: color-mix(in srgb, currentColor 58%, transparent);
+    font-size: .78rem;
+}
+.lmnb-progress {
+    height: 7px;
+    margin-top: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(127, 127, 127, .16);
+    background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.lmnb-progress span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--lmnb-ok);
+}
+.lmnb-danger .lmnb-progress span { background: var(--lmnb-danger); }
+.lmnb-empty {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 14px;
+    padding: 17px;
+}
+.lmnb-empty-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--lmnb-ok) 14%, transparent);
+    color: var(--lmnb-ok);
+    font-size: 1.1rem;
+    font-weight: 800;
+}
+.lmnb-empty p {
+    margin: 3px 0 0;
+    color: color-mix(in srgb, currentColor 62%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+    .lmnb-web {
+        --lmnb-info: #6ea8ff;
+        --lmnb-warning: #fbbf5a;
+        --lmnb-danger: #ff7474;
+        --lmnb-ok: #58d381;
+        --lmnb-neutral: #a8b3c4;
+    }
+    .lmnb-card,
+    .lmnb-empty,
+    .lmnb-metric {
+        box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+    }
+}
+@media (max-width: 520px) {
+    .lmnb-header { align-items: stretch; flex-direction: column; }
+    .lmnb-counter { align-self: flex-start; }
+    .lmnb-metrics { grid-template-columns: 1fr; }
+    .lmnb-alert { grid-template-columns: 1fr; }
+    .lmnb-alert-icon { width: 31px; height: 31px; }
+}
+</style>
+HTML;
+    }
+
+    private function formatHtmlText(string $text): string
+    {
+        $escaped = $this->escapeHtml($text);
+        $linked = preg_replace_callback(
+            '~https?://[^\s<]+~iu',
+            static function (array $matches): string {
+                $url = rtrim($matches[0], '.,;:!?)');
+                $suffix = substr($matches[0], strlen($url));
+
+                return sprintf(
+                    '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>%s',
+                    $url,
+                    $url,
+                    $suffix
+                );
+            },
+            $escaped
+        ) ?? $escaped;
+
+        return nl2br($linked, false);
+    }
+
+    private function escapeHtml(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
     }
 
     /**

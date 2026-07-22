@@ -51,7 +51,22 @@
             "No permitted exceedance count has been exceeded.": "Keine zulässige Überschreitungszahl wurde überschritten.",
             "1 hour": "1 Stunde",
             "8 hours, rolling": "8 Stunden, gleitend",
-            "24 hours": "24 Stunden"
+            "24 hours": "24 Stunden",
+            "Notice overview": "Meldungsübersicht",
+            "Exceedance overview": "Überschreitungsübersicht",
+            "Berlin air quality monitoring network": "Berliner Luftgütemessnetz",
+            "Current notices": "Aktuelle Meldungen",
+            "notice": "Meldung",
+            "The monitoring network has not published any current notice.": "Das Luftgütemessnetz hat aktuell keine Meldung veröffentlicht.",
+            "above permitted count": "über zulässiger Anzahl",
+            "No permitted maximum supplied": "Keine zulässige Höchstzahl angegeben",
+            "recorded": "erfasst",
+            "Permitted count exceeded": "Zulässige Anzahl überschritten",
+            "Within permitted count": "Innerhalb der zulässigen Anzahl",
+            "Calendar year %d": "Kalenderjahr %d",
+            "Exceedance counts": "Überschreitungszahlen",
+            "All available cumulative counts are currently zero.": "Alle verfügbaren kumulierten Werte liegen aktuell bei null.",
+            "The notice and exceedance summaries are also provided as responsive Web Content variables with a transparent background.": "Die Zusammenfassungen der Meldungen und Überschreitungszahlen werden zusätzlich als responsive Webinhalt-Variablen mit transparentem Hintergrund bereitgestellt."
         }
     }
 }
