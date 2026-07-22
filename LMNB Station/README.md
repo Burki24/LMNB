@@ -1,44 +1,89 @@
 # LMNB Station
 
-Das Stationsmodul bildet eine Messstation des Berliner Luftgütemessnetzes ab und ruft deren aktuelle Stundenwerte über die verbundene Instanz `LMNB Api` ab.
+Das Stationsmodul bildet eine einzelne Messstation des Berliner Luftgütemessnetzes ab und ruft deren aktuelle Stundenwerte über die verbundene Instanz **LMNB Api** ab.
 
-## Konfiguration
+Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 
-Eigenschaft | Beschreibung
---- | ---
-`StationCode` | API-Code der Station, beispielsweise `mc124`
-`UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den automatischen Abruf
-`Components` | Auswahl der verfügbaren Stundenwerte; bei einer neuen Instanz werden zunächst alle unterstützten Komponenten ausgewählt
+## Funktionsumfang
 
-Die Instanz wird normalerweise über den `LMNB Konfigurator` angelegt. Das dynamische Konfigurationsformular zeigt die Stationsinformationen sowie alle an der Station aktiven, öffentlich nutzbaren Stundenwerte. Beim Verbinden oder Trennen des API-Splitters wird der Modulstatus automatisch aktualisiert.
-
-## Statusvariablen
-
-Variable | Beschreibung
---- | ---
-`StationActive` | Aktivstatus der Messstation
-`LastMeasurement` | Zeitstempel des jüngsten übernommenen Messwerts
-`LastSuccessfulUpdate` | Zeitpunkt des letzten erfolgreichen API-Abrufs
-`Measurement_*` | Ausgewählte Messkomponenten, beispielsweise PM10, PM2,5, NO₂ oder Ozon
-
-Alle Variablen verwenden die neuen Symcon-Darstellungen. Klassische Variablenprofile werden nicht angelegt.
-
-## Aktualisierung
-
-Die API liefert Stundenwerte. Das Standardintervall beträgt 15 Minuten. Pro ausgewählter Kernkomponente wird der jüngste gültige Stundenwert aus dem Zeitraum der letzten 24 Stunden übernommen. Ein manueller Abruf ist im Konfigurationsformular über **Messwerte jetzt aktualisieren** möglich.
+- Laden der Stationsmetadaten und verfügbaren Messkomponenten
+- Auswahl der anzulegenden Messwertvariablen
+- Übernahme des jeweils jüngsten gültigen Stundenwerts
+- Konfigurierbares Aktualisierungsintervall
+- Manueller Messwertabruf
+- Entfernen nicht mehr ausgewählter Messwertvariablen
+- Zwischenspeicherung von Stations- und Komponentenmetadaten
+- Automatische Reaktion auf Verbinden und Trennen des API-Splitters
+- Native Symcon-Darstellungen ohne klassische Variablenprofile
 
 ## Voraussetzungen
 
 - Symcon ab Version 8.1
-- verbundene Instanz `LMNB Api`
+- Verbundene Instanz **LMNB Api**
+- Gültiger Stationscode, beispielsweise `mc010` oder `mc124`
+
+## Konfiguration
+
+| Eigenschaft | Beschreibung | Standard |
+|---|---|---|
+| `StationCode` | API-Code der Messstation | leer |
+| `UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den Timer | `15` |
+| `Components` | Gespeicherte Auswahl der anzulegenden Messkomponenten | alle verfügbaren Komponenten |
+
+Das dynamische Formular zeigt die Stationsinformationen und die an der Station verfügbaren öffentlichen Stundenwerte. Technische interne Komponenten werden ausgefiltert.
+
+## Unterstützte Messkomponenten
+
+Abhängig von der jeweiligen Station können unter anderem folgende Werte angelegt werden:
+
+| Code | Messgröße | Typische Einheit |
+|---|---|---|
+| `pm10` | Feinstaub PM10 | µg/m³ |
+| `pm2` | Feinstaub PM2,5 | µg/m³ |
+| `no2` | Stickstoffdioxid | µg/m³ |
+| `no` | Stickstoffmonoxid | µg/m³ |
+| `nox` | Stickoxide | µg/m³ |
+| `o3` | Ozon | µg/m³ |
+| `co` | Kohlenmonoxid | mg/m³ |
+| `so2` | Schwefeldioxid | µg/m³ |
+| `chb` | Benzol | µg/m³ |
+| `cht` | Toluol | µg/m³ |
+| `ebc` | Elementarer Kohlenstoff | µg/m³ |
+
+Einheit, Wertebereich und Nachkommastellen werden bevorzugt aus den Komponentenmetadaten der API übernommen.
+
+## Statusvariablen
+
+| Ident | Beschreibung |
+|---|---|
+| `StationActive` | Aktivstatus der Messstation |
+| `LastMeasurement` | Zeitstempel des jüngsten übernommenen Messwerts |
+| `LastSuccessfulUpdate` | Zeitpunkt des letzten erfolgreichen API-Abrufs |
+| `Measurement_*` | Ausgewählte Messkomponenten, beispielsweise `Measurement_PM10` oder `Measurement_NO2` |
+
+Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `Measurement_*`-Variablen werden entfernt.
+
+## Aktualisierung
+
+Die API liefert Stundenwerte. Das Modul sucht je ausgewählter Kernkomponente den jüngsten gültigen Datensatz mit `period = 1h`. Das Standardintervall beträgt 15 Minuten.
+
+Ein manueller Abruf ist im Konfigurationsformular über **Messwerte jetzt aktualisieren** oder per PHP möglich.
 
 ## Statuscodes
 
-Code | Bedeutung
---- | ---
-102 | Instanz aktiv
-104 | Messstation ist inaktiv
-200 | Stationscode fehlt oder ist ungültig
-201 | LMNB-API-Splitter ist nicht verbunden
-202 | API-Kommunikationsfehler
-203 | Ungültige API-Antwort
+| Code | Bedeutung |
+|---|---|
+| `102` | Instanz aktiv |
+| `104` | Messstation ist inaktiv |
+| `200` | Stationscode fehlt oder ist ungültig |
+| `201` | LMNB-API-Splitter ist nicht verbunden |
+| `202` | API-Kommunikationsfehler |
+| `203` | Ungültige API-Antwort |
+
+## Öffentliche Funktion
+
+```php
+bool LMNBST_UpdateValues(int $InstanzID);
+```
+
+Aktualisiert die Messwerte sofort und liefert bei Erfolg `true` zurück.

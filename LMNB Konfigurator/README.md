@@ -1,40 +1,61 @@
 # LMNB Konfigurator
 
-Der Konfigurator lädt die öffentlich verfügbaren Messstationen des Berliner Luftgütemessnetzes über die verbundene `LMNB Api`-Instanz und legt daraus `LMNB Station`-Instanzen an.
+Der Konfigurator lädt die öffentlich verfügbaren Messstationen des Berliner Luftgütemessnetzes über die verbundene Instanz **LMNB Api** und legt daraus **LMNB Station**-Instanzen an.
 
 ## Funktionsumfang
 
 - Abruf der Stationsliste über den API-Splitter
 - Anzeige von Stationscode, Name, Typ, Status, EU-Code, Adresse, aktiven Komponenten und Messbeginn
-- Standardmäßig nur aktive Messstationen; historische Stationen können optional eingeblendet werden
+- Standardmäßig Anzeige nur aktiver Messstationen
+- Optionales Einblenden inaktiver und historischer Stationen
 - Bereits angelegte inaktive Stationsinstanzen bleiben sichtbar
-- Erkennung bereits angelegter Stationsinstanzen am gleichen API-Splitter
-- Anlegen und Löschen von `LMNB Station`-Instanzen
-- Übergabe des API-Stationscodes, beispielsweise `mc124`, an die neue Stationsinstanz
+- Erkennung bereits vorhandener Stationsinstanzen am gleichen API-Splitter
+- Anlegen und Löschen von Stationsinstanzen
+- Automatische Übergabe des API-Stationscodes an die neue Instanz
+- Automatische Reaktion auf Verbinden und Trennen des API-Splitters
 
 ## Voraussetzungen
 
 - Symcon ab Version 8.1
-- verbundene Instanz `LMNB Api`
+- Verbundene Instanz **LMNB Api**
 
 ## Einrichtung
 
-1. Eine Instanz `LMNB Konfigurator` anlegen.
-2. Den kompatiblen Parent `LMNB Api` auswählen beziehungsweise automatisch anlegen lassen.
+1. Eine Instanz **LMNB Konfigurator** anlegen.
+2. Im Verbindungsassistenten **LMNB Api** erstellen oder auswählen.
 3. Optional **Inaktive/historische Stationen anzeigen** aktivieren.
 4. In der Stationsliste die gewünschten Messstationen auswählen und anlegen.
 
-Die Stationsliste wird beim Öffnen der Konfiguration neu von der Berliner Luftdaten-API geladen. Bereits angelegte Stationen bleiben auch sichtbar, wenn sie inzwischen inaktiv sind.
+Die Stationsliste wird beim Öffnen des Formulars neu geladen. Bereits angelegte Stationen werden über Stationscode und verbundenen API-Splitter erkannt.
+
+## Konfiguration
+
+| Eigenschaft | Beschreibung | Standard |
+|---|---|---|
+| `ShowInactiveStations` | Zeigt zusätzlich inaktive und historische Messstationen an | `false` |
+
+## Spalten der Stationsliste
+
+| Spalte | Inhalt |
+|---|---|
+| Station | API-Stationscode, beispielsweise `mc124` |
+| Name | Bezeichnung der Messstation |
+| Typ | Hintergrund, Stadtrand oder Verkehr |
+| Status | Aktiv oder inaktiv |
+| EU-Code | Europäischer Stationscode |
+| Adresse | Standort der Messstation |
+| Komponenten | Anzahl aktuell aktiver Messkomponenten |
+| Messbeginn | Beginn der Messreihe |
 
 ## Statuscodes
 
-Code | Bedeutung
---- | ---
-102 | Instanz aktiv
-200 | Kommunikation mit der API fehlgeschlagen
-201 | Antwort des API-Splitters ist ungültig
-202 | LMNB-API-Splitter ist nicht verbunden
+| Code | Bedeutung |
+|---|---|
+| `102` | Instanz aktiv |
+| `200` | Kommunikation mit der API fehlgeschlagen |
+| `201` | Antwort des API-Splitters ist ungültig |
+| `202` | LMNB-API-Splitter ist nicht verbunden |
 
-## Statusvariablen und Darstellungen
+## Statusvariablen
 
 Der Konfigurator legt keine Statusvariablen an.

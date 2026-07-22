@@ -2,88 +2,56 @@
 
 Zentrale REST-Schnittstelle zwischen den untergeordneten LMNB-Modulen und der öffentlichen API des Berliner Luftgütemessnetzes.
 
-### Inhaltsverzeichnis
-
-1. [Funktionsumfang](#1-funktionsumfang)
-2. [Voraussetzungen](#2-voraussetzungen)
-3. [Software-Installation](#3-software-installation)
-4. [Einrichten der Instanz](#4-einrichten-der-instanz)
-5. [Datenfluss](#5-datenfluss)
-6. [PHP-Befehlsreferenz](#6-php-befehlsreferenz)
-
-### 1. Funktionsumfang
+## Funktionsumfang
 
 - Zentraler HTTPS-Zugriff auf `https://luftdaten.berlin.de/api`
 - Synchrone Verarbeitung der Anfragen von Konfigurator, Station und Übersicht
-- Prüfung der Befehle, Codes und Abfrageparameter
-- Auswertung von HTTP- und JSON-Fehlern
-- Einheitliches JSON-Antwortformat für alle Kindmodule
-- Verbindungstest über das Konfigurationsformular
+- Aufbau und Prüfung der API-Endpunkte und Query-Parameter
+- Behandlung von cURL-, HTTP- und JSON-Fehlern
+- Einheitliches Antwortformat für alle Kindmodule
+- Konfigurierbares Timeout
+- Manueller API-Verbindungstest
 
-Unterstützte API-Befehle:
-
-Befehl | API-Endpunkt | Code erforderlich
------- | ------------ | -----------------
-`GetAlerts` | `/alerts` | Nein
-`GetComponents` | `/components` | Nein
-`GetComponentData` | `/components/{code}/data` | Ja
-`GetCores` | `/cores` | Nein
-`GetCore` | `/cores/{code}` | Ja
-`GetCoreData` | `/cores/{code}/data` | Ja
-`GetExceeds` | `/exceeds` | Nein
-`GetExceedsData` | `/exceeds/data` | Nein
-`GetLQI` | `/lqi` | Nein
-`GetLQIData` | `/lqis/data` | Nein
-`GetStations` | `/stations` | Nein
-`GetStation` | `/stations/{code}` | Ja
-`GetStationData` | `/stations/{code}/data` | Ja
-
-### 2. Voraussetzungen
+## Voraussetzungen
 
 - Symcon ab Version 8.1
 - Internetzugriff auf `luftdaten.berlin.de`
 
-### 3. Software-Installation
+## Konfiguration
 
-Die Library kann über die Modulverwaltung mit folgender URL eingebunden werden:
+| Eigenschaft | Beschreibung | Standard |
+|---|---|---|
+| `Timeout` | Maximale Dauer einer API-Anfrage in Sekunden | `15` |
 
-```text
-https://github.com/Burki24/IPS_LMNB
-```
+Über **API-Verbindung testen** wird `/stations` abgerufen. Die Rückmeldung enthält bei Erfolg die Anzahl der geladenen Stationen.
 
-Für die Entwicklung wird der Branch `dev` verwendet.
+## Unterstützte Befehle
 
-### 4. Einrichten der Instanz
+| Befehl | API-Endpunkt | Code erforderlich |
+|---|---|---|
+| `GetAlerts` | `/alerts` | Nein |
+| `GetComponents` | `/components` | Nein |
+| `GetComponentData` | `/components/{code}/data` | Ja |
+| `GetCores` | `/cores` | Nein |
+| `GetCore` | `/cores/{code}` | Ja |
+| `GetCoreData` | `/cores/{code}/data` | Ja |
+| `GetExceeds` | `/exceeds` | Nein |
+| `GetExceedsData` | `/exceeds/data` | Nein |
+| `GetLQI` | `/lqi` | Nein |
+| `GetLQIData` | `/lqis/data` | Nein |
+| `GetStations` | `/stations` | Nein |
+| `GetStation` | `/stations/{code}` | Ja |
+| `GetStationData` | `/stations/{code}/data` | Ja |
 
-Die Instanz `LMNB Api` wird als übergeordnete Instanz der LMNB-Kindmodule verwendet.
+## Datenfluss
 
-Eigenschaft | Beschreibung | Standard
------------ | ------------ | --------
-Timeout | Maximale Dauer einer API-Anfrage | 15 Sekunden
-
-Über **API-Verbindung testen** wird der Endpunkt `/stations` abgerufen und die Anzahl der empfangenen Stationen ausgegeben.
-
-### 5. Datenfluss
-
-Ein Kindmodul sendet eine synchrone Anfrage mit der DataID:
+Anfragen der Kindmodule verwenden:
 
 ```text
 {A3E591AB-BA98-EC5E-5698-65B05B4787C0}
 ```
 
-Beispiel für die Stationsliste:
-
-```php
-$request = [
-    'DataID'    => '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}',
-    'Command'   => 'GetStations',
-    'Parameters'=> []
-];
-
-$response = $this->SendDataToParent(json_encode($request, JSON_THROW_ON_ERROR));
-```
-
-Beispiel für Messdaten einer Station:
+Beispiel:
 
 ```php
 $request = [
@@ -94,6 +62,10 @@ $request = [
         'period' => '1h'
     ]
 ];
+
+$response = $this->SendDataToParent(
+    json_encode($request, JSON_THROW_ON_ERROR)
+);
 ```
 
 Erfolgreiche Antwort:
@@ -119,10 +91,17 @@ Fehlerantwort:
 }
 ```
 
-### 6. PHP-Befehlsreferenz
+## Statuscodes
+
+| Code | Bedeutung |
+|---|---|
+| `102` | Instanz aktiv |
+| `200` | API-Kommunikationsfehler |
+
+## Öffentliche Funktion
 
 ```php
 string LMNBSP_TestConnection(int $InstanzID);
 ```
 
-Prüft die Erreichbarkeit der API und gibt das Ergebnis als Text zurück.
+Prüft die Erreichbarkeit der API und gibt eine lokalisierte Ergebnismeldung zurück.
