@@ -1,20 +1,16 @@
 {
-    "id":  "{EBBF7B1F-2E14-D2C8-05A9-B0F4328799EF}",
-    "name":  "LMNB Station",
-    "type":  3,
-    "vendor":  "SenMVKU Berlin",
-    "aliases":  [
-
-                ],
-    "parentRequirements":  [
-                               "{A3E591AB-BA98-EC5E-5698-65B05B4787C0}"
-                           ],
-    "childRequirements":  [
-
-                          ],
-    "implemented":  [
-                        "{691BD341-39A4-B11C-58E9-F8CE2FE0FA58}"
-                    ],
-    "prefix":  "LMNBST",
-    "url":  ""
+    "id": "{EBBF7B1F-2E14-D2C8-05A9-B0F4328799EF}",
+    "name": "LMNB Station",
+    "type": 3,
+    "vendor": "SenMVKU Berlin",
+    "aliases": [],
+    "parentRequirements": [
+        "{A3E591AB-BA98-EC5E-5698-65B05B4787C0}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{691BD341-39A4-B11C-58E9-F8CE2FE0FA58}"
+    ],
+    "prefix": "LMNBST",
+    "url": ""
 }

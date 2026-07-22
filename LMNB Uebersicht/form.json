@@ -21,7 +21,7 @@
         {
             "type": "Button",
             "caption": "Update overview now",
-            "onClick": "echo LMNBU_UpdateOverview($id) ? \"Overview updated successfully.\" : \"The overview could not be updated. Please check the module status and debug output.\";"
+            "onClick": "echo LMNBU_UpdateOverviewMessage($id);"
         }
     ],
     "status": [

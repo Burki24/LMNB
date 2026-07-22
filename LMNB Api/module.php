@@ -110,14 +110,17 @@ class LMNBApi extends IPSModuleStrict
 
         if ($response['Success'] !== true) {
             return sprintf(
-                'Die Luftdaten-API ist nicht erreichbar: %s',
-                (string) ($response['Error'] ?? 'Unbekannter Fehler')
+                $this->Translate('The air data API is not reachable: %s'),
+                (string) ($response['Error'] ?? $this->Translate('Unknown error'))
             );
         }
 
         $stationCount = is_array($response['Data']) ? count($response['Data']) : 0;
 
-        return sprintf('Die Luftdaten-API ist erreichbar. Geladene Stationen: %d', $stationCount);
+        return sprintf(
+            $this->Translate('The air data API is reachable. Loaded stations: %d'),
+            $stationCount
+        );
     }
 
     private function resolveEndpoint(string $command, mixed $code): string

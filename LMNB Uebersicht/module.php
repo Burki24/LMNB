@@ -131,6 +131,13 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->initializeParentConnection();
     }
 
+    public function UpdateOverviewMessage(): string
+    {
+        return $this->UpdateOverview()
+            ? $this->Translate('Overview updated successfully.')
+            : $this->Translate('The overview could not be updated. Please check the module status and debug output.');
+    }
+
     public function UpdateOverview(): bool
     {
         if (!$this->hasParent()) {

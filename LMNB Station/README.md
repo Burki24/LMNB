@@ -10,7 +10,7 @@ Eigenschaft | Beschreibung
 `UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den automatischen Abruf
 `Components` | Auswahl der verfügbaren Stundenwerte; bei einer neuen Instanz werden zunächst alle unterstützten Komponenten ausgewählt
 
-Die Instanz wird normalerweise über den `LMNB Konfigurator` angelegt. Das dynamische Konfigurationsformular zeigt die Stationsinformationen sowie alle an der Station aktiven, öffentlich nutzbaren Stundenwerte.
+Die Instanz wird normalerweise über den `LMNB Konfigurator` angelegt. Das dynamische Konfigurationsformular zeigt die Stationsinformationen sowie alle an der Station aktiven, öffentlich nutzbaren Stundenwerte. Beim Verbinden oder Trennen des API-Splitters wird der Modulstatus automatisch aktualisiert.
 
 ## Statusvariablen
 

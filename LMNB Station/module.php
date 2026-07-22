@@ -8,6 +8,8 @@ class LMNBStation extends IPSModuleStrict
     private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
 
     private const TIMER_UPDATE = 'Update';
+    private const TIMER_PARENT_CONNECTION = 'ParentConnection';
+    private const PARENT_CONNECTION_DELAY_MS = 500;
 
     private const STATUS_INVALID_CONFIGURATION = 200;
     private const STATUS_PARENT_MISSING = 201;
@@ -142,6 +144,12 @@ class LMNBStation extends IPSModuleStrict
             0,
             'LMNBST_UpdateValues($_IPS["TARGET"]);'
         );
+
+        $this->RegisterTimer(
+            self::TIMER_PARENT_CONNECTION,
+            0,
+            'IPS_ApplyChanges($_IPS["TARGET"]);'
+        );
     }
 
     public function GetCompatibleParents(): string
@@ -156,11 +164,32 @@ class LMNBStation extends IPSModuleStrict
         return '';
     }
 
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
+    {
+        switch ($Message) {
+            case FM_CONNECT:
+                $this->SendDebug(__FUNCTION__, 'LMNB API parent connected.', 0);
+                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, self::PARENT_CONNECTION_DELAY_MS);
+                break;
+
+            case FM_DISCONNECT:
+                $this->SendDebug(__FUNCTION__, 'LMNB API parent disconnected.', 0);
+                $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+                $this->SetStatus(self::STATUS_PARENT_MISSING);
+                break;
+        }
+    }
+
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
+        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+
         $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+        $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
 
         $stationCode = trim($this->ReadPropertyString('StationCode'));
         if (!$this->isValidCode($stationCode)) {

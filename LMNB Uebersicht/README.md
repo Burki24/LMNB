@@ -31,7 +31,7 @@ Die Library über die Modulverwaltung installieren beziehungsweise aktualisieren
 
 ### 4. Einrichten der Instanz
 
-Unter **Instanz hinzufügen** das Modul **LMNB Übersicht** auswählen und mit einer vorhandenen Instanz **LMNB Api** verbinden.
+Unter **Instanz hinzufügen** das Modul **LMNB Übersicht** auswählen und mit einer vorhandenen Instanz **LMNB Api** verbinden. Die Übersicht erkennt das Verbinden und Trennen des API-Splitters automatisch.
 
 Name | Beschreibung
 --- | ---
@@ -56,6 +56,7 @@ Letzte erfolgreiche Aktualisierung | Integer | Zeitpunkt des letzten erfolgreich
 
 ```php
 bool LMNBU_UpdateOverview(int $InstanzID);
+string LMNBU_UpdateOverviewMessage(int $InstanzID);
 ```
 
-Aktualisiert die Übersicht sofort und liefert bei Erfolg `true` zurück.
+`LMNBU_UpdateOverview()` aktualisiert die Übersicht sofort und liefert bei Erfolg `true` zurück. `LMNBU_UpdateOverviewMessage()` führt dieselbe Aktualisierung aus und liefert eine lokalisierte Ergebnismeldung für das Konfigurationsformular.
