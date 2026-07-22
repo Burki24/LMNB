@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   update-library-metadata:
-    if: github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, 'CHORE: Update library metadata')
+    if: ${{ github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, 'CHORE: Update library metadata') }}
     runs-on: ubuntu-latest
 
     steps:
