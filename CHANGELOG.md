@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
+## [1.8] - 2026-07-22
+
+### Geändert
+
+- Stationskarten der Überschreitungsübersicht zeigen den vollständigen Stationsnamen aus der API, beispielsweise `085 Friedrichshagen`, statt nur der Stationsnummer.
+- Die Verarbeitung der Stationsmetadaten wurde von der allgemeinen Messdaten-Normalisierung getrennt, damit Listenfelder wie `lqis` nicht fälschlich als verschachtelte Datensätze behandelt werden.
+
 ## [1.7] - 2026-07-22
 
 ### Geändert

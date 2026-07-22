@@ -558,7 +558,7 @@ class LMNBUebersicht extends IPSModuleStrict
      */
     private function buildStationMap(array $stationData): array
     {
-        $rows = $this->normalizeRows($stationData);
+        $rows = $this->normalizeStationRows($stationData);
         $map = [];
 
         foreach ($rows as $row) {
@@ -573,6 +573,54 @@ class LMNBUebersicht extends IPSModuleStrict
         }
 
         return $map;
+    }
+
+    /**
+     * Station metadata must not be passed through normalizeRows(), because the
+     * station response itself contains list fields such as "lqis". Those lists
+     * are measurement capabilities, not nested station records.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeStationRows(array $stationData): array
+    {
+        if (array_is_list($stationData)) {
+            return array_values(
+                array_filter(
+                    $stationData,
+                    static fn (mixed $row): bool => is_array($row)
+                )
+            );
+        }
+
+        foreach (['stations', 'data', 'items', 'values', 'results'] as $containerKey) {
+            $container = $stationData[$containerKey] ?? null;
+            if (is_array($container)) {
+                $rows = $this->normalizeStationRows($container);
+                if ($rows !== []) {
+                    return $rows;
+                }
+            }
+        }
+
+        $rows = [];
+        foreach ($stationData as $key => $row) {
+            if (!is_array($row) || array_is_list($row)) {
+                continue;
+            }
+
+            if ($this->extractStationCode($row) === '' && is_string($key) && $this->isPossibleStationCode($key)) {
+                $row['code'] = $key;
+            }
+
+            if ($this->extractStationCode($row) !== '') {
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
     }
 
     /**
