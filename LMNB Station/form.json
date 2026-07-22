@@ -33,7 +33,7 @@
         },
         {
             "type": "Label",
-            "caption": "Select the hourly measuring components to be created as status variables."
+            "caption": "Select the hourly measuring components to be updated. New variables are created automatically. Deselected variables are retained."
         },
         {
             "type": "Label",
@@ -53,7 +53,7 @@
             "columns": [
                 {
                     "name": "create",
-                    "caption": "Create",
+                    "caption": "Update",
                     "width": "80px",
                     "edit": {
                         "type": "CheckBox"
@@ -85,6 +85,47 @@
             "name": "UpdateValues",
             "caption": "Update values now",
             "onClick": ""
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "RetainedVariablesPanel",
+            "caption": "Retained variables",
+            "visible": false,
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Deselected measurement variables are retained and no longer updated. Delete them only if you no longer need their values, settings or logging."
+                },
+                {
+                    "type": "List",
+                    "name": "RetainedVariables",
+                    "caption": "Retained measurement variables",
+                    "rowCount": 2,
+                    "add": false,
+                    "delete": false,
+                    "columns": [
+                        {
+                            "name": "name",
+                            "caption": "Variable",
+                            "width": "auto"
+                        },
+                        {
+                            "name": "core",
+                            "caption": "Code",
+                            "width": "90px"
+                        },
+                        {
+                            "name": "deleteVariable",
+                            "caption": "Delete",
+                            "width": "100px",
+                            "onClick": "echo LMNBST_DeleteMeasurementVariable($id, $RetainedVariables['core']);",
+                            "confirm": "Do you really want to delete this variable? User-defined settings, references and recorded values associated with the variable may be lost."
+                        }
+                    ],
+                    "values": []
+                }
+            ]
         }
     ],
     "status": [

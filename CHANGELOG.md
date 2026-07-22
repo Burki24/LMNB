@@ -4,6 +4,14 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
+## [1.3] - 2026-07-22
+
+### Geändert
+
+- Abgewählte Messwertvariablen der Stationsinstanz bleiben erhalten und werden nicht mehr aktualisiert.
+- Erhaltene Variablen können einzeln über eine bestätigungspflichtige Aktion gelöscht werden.
+- Beschriftungen und Dokumentation wurden an das selbstbestimmte Variablenmanagement angepasst.
+
 ## [1.2] - 2026-07-22
 
 ### Hinzugefügt

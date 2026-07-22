@@ -294,6 +294,7 @@ class LMNBStation extends IPSModuleStrict
 
         $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
         $componentRows = $this->buildComponentRows($availableComponents);
+        $retainedVariableRows = $this->buildRetainedVariableRows($availableComponents);
 
         try {
             $this->setElementProperties(
@@ -337,6 +338,23 @@ class LMNBStation extends IPSModuleStrict
                 'UpdateValues',
                 [
                     'onClick' => 'echo LMNBST_UpdateValues($id) ? "' . addslashes($this->Translate('Values updated successfully.')) . '" : "' . addslashes($this->Translate('The values could not be updated. Please check the module status and debug output.')) . '";'
+                ]
+            );
+
+            $this->setActionProperties(
+                $form,
+                'RetainedVariablesPanel',
+                [
+                    'visible' => $retainedVariableRows !== []
+                ]
+            );
+
+            $this->setActionElementProperties(
+                $form,
+                'RetainedVariables',
+                [
+                    'rowCount' => min(12, max(2, count($retainedVariableRows))),
+                    'values'   => $retainedVariableRows
                 ]
             );
         } catch (Throwable $exception) {
@@ -469,6 +487,62 @@ class LMNBStation extends IPSModuleStrict
         unset($action);
 
         throw new UnexpectedValueException(sprintf('The form action %s was not found in form.json.', $name));
+    }
+
+    /**
+     * @param array<string, mixed> $form
+     * @param array<string, mixed> $properties
+     */
+    private function setActionElementProperties(array &$form, string $name, array $properties): void
+    {
+        if (!isset($form['actions']) || !is_array($form['actions'])) {
+            throw new UnexpectedValueException('The configuration form does not contain a valid actions section.');
+        }
+
+        if ($this->updateElementProperties($form['actions'], $name, $properties)) {
+            return;
+        }
+
+        throw new UnexpectedValueException(sprintf('The form action element %s was not found in form.json.', $name));
+    }
+
+    public function DeleteMeasurementVariable(string $Core): string
+    {
+        $core = strtolower(trim($Core));
+        if (!$this->isValidCode($core)) {
+            return $this->Translate('Invalid measuring component.');
+        }
+
+        $availableComponents = $this->buildAvailableComponents(
+            $this->readCachedStation(),
+            $this->readCachedComponentDefinitions()
+        );
+        $selectedComponents = $this->resolveSelectedComponents($availableComponents);
+
+        if (isset($selectedComponents[$core])) {
+            return $this->Translate('The variable is selected and cannot be deleted.');
+        }
+
+        $ident = $this->measurementIdent($core);
+        if (!$this->variableExists($ident)) {
+            return $this->Translate('The variable does not exist.');
+        }
+
+        try {
+            $deleted = $this->UnregisterVariable($ident);
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+
+            return $this->Translate('The variable could not be deleted. Please check the debug output.');
+        }
+
+        if (!$deleted || $this->variableExists($ident)) {
+            return $this->Translate('The variable could not be deleted. Please check the debug output.');
+        }
+
+        $this->ReloadForm();
+
+        return $this->Translate('The variable was deleted successfully.');
     }
 
     public function UpdateValues(): bool
@@ -917,11 +991,9 @@ class LMNBStation extends IPSModuleStrict
         );
 
         $position = 100;
-        $retainedIdents = [];
 
         foreach ($selectedComponents as $core => $definition) {
             $ident = $this->measurementIdent($core);
-            $retainedIdents[$ident] = true;
 
             $this->MaintainVariable(
                 $ident,
@@ -934,8 +1006,6 @@ class LMNBStation extends IPSModuleStrict
 
             $position += 10;
         }
-
-        $this->removeObsoleteMeasurementVariables($retainedIdents);
     }
 
     /**
@@ -984,22 +1054,63 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, true> $retainedIdents
+     * @param array<string, array<string, mixed>> $availableComponents
+     *
+     * @return list<array<string, mixed>>
      */
-    private function removeObsoleteMeasurementVariables(array $retainedIdents): void
+    private function buildRetainedVariableRows(array $availableComponents): array
     {
+        $selectedComponents = $this->resolveSelectedComponents($availableComponents);
+        $rows = [];
+
+        foreach ($this->existingMeasurementVariables() as $core => $variable) {
+            if (isset($selectedComponents[$core])) {
+                continue;
+            }
+
+            $rows[] = [
+                'name'           => $variable['name'],
+                'core'           => $core,
+                'deleteVariable' => $this->Translate('Delete')
+            ];
+        }
+
+        usort(
+            $rows,
+            static fn (array $left, array $right): int => strcasecmp((string) $left['name'], (string) $right['name'])
+        );
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array{id: int, name: string}>
+     */
+    private function existingMeasurementVariables(): array
+    {
+        $variables = [];
+        $prefix = 'Measurement_';
+
         foreach (IPS_GetChildrenIDs($this->InstanceID) as $childID) {
             $object = IPS_GetObject($childID);
             $ident = $object['ObjectIdent'] ?? '';
 
-            if (!is_string($ident) || !str_starts_with($ident, 'Measurement_')) {
+            if (!is_string($ident) || !str_starts_with($ident, $prefix)) {
                 continue;
             }
 
-            if (!isset($retainedIdents[$ident])) {
-                $this->UnregisterVariable($ident);
+            $core = strtolower(substr($ident, strlen($prefix)));
+            if (!$this->isValidCode($core)) {
+                continue;
             }
+
+            $variables[$core] = [
+                'id'   => $childID,
+                'name' => IPS_GetName($childID)
+            ];
         }
+
+        return $variables;
     }
 
     /**

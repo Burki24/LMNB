@@ -7,11 +7,12 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 ## Funktionsumfang
 
 - Laden der Stationsmetadaten und verfügbaren Messkomponenten
-- Auswahl der anzulegenden Messwertvariablen
+- Auswahl der anzulegenden und zu aktualisierenden Messwertvariablen
 - Übernahme des jeweils jüngsten gültigen Stundenwerts
 - Konfigurierbares Aktualisierungsintervall
 - Manueller Messwertabruf
-- Entfernen nicht mehr ausgewählter Messwertvariablen
+- Abgewählte Messwertvariablen bleiben erhalten und werden nicht mehr aktualisiert
+- Einzelnes Löschen erhaltener Variablen nach ausdrücklicher Bestätigung
 - Zwischenspeicherung von Stations- und Komponentenmetadaten
 - Automatische Reaktion auf Verbinden und Trennen des API-Splitters
 - Native Symcon-Darstellungen ohne klassische Variablenprofile
@@ -28,9 +29,9 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 |---|---|---|
 | `StationCode` | API-Code der Messstation | leer |
 | `UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den Timer | `15` |
-| `Components` | Gespeicherte Auswahl der anzulegenden Messkomponenten | alle verfügbaren Komponenten |
+| `Components` | Gespeicherte Auswahl der anzulegenden und zu aktualisierenden Messkomponenten | alle verfügbaren Komponenten |
 
-Das dynamische Formular zeigt die Stationsinformationen und die an der Station verfügbaren öffentlichen Stundenwerte. Technische interne Komponenten werden ausgefiltert.
+Das dynamische Formular zeigt die Stationsinformationen und die an der Station verfügbaren öffentlichen Stundenwerte. Technische interne Komponenten werden ausgefiltert. Wird eine Komponente abgewählt, bleibt ihre bereits vorhandene Variable erhalten und wird nicht mehr aktualisiert.
 
 ## Unterstützte Messkomponenten
 
@@ -61,7 +62,13 @@ Einheit, Wertebereich und Nachkommastellen werden bevorzugt aus den Komponentenm
 | `LastSuccessfulUpdate` | Zeitpunkt des letzten erfolgreichen API-Abrufs |
 | `Measurement_*` | Ausgewählte Messkomponenten, beispielsweise `Measurement_PM10` oder `Measurement_NO2` |
 
-Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `Measurement_*`-Variablen werden entfernt.
+Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `Measurement_*`-Variablen werden nicht automatisch gelöscht.
+
+## Erhaltene Variablen
+
+Abgewählte Messwertvariablen bleiben im Objektbaum bestehen. Dadurch bleiben benutzerdefinierte Einstellungen, Referenzen und gegebenenfalls aufgezeichnete Werte erhalten.
+
+Im Aktionsbereich **Erhaltene Variablen** können diese Variablen einzeln gelöscht werden. Vor jeder Löschung zeigt Symcon eine Ja/Nein-Sicherheitsabfrage an. Ohne ausdrückliche Bestätigung findet keine Löschung statt.
 
 ## Aktualisierung
 
@@ -80,10 +87,11 @@ Ein manueller Abruf ist im Konfigurationsformular über **Messwerte jetzt aktual
 | `202` | API-Kommunikationsfehler |
 | `203` | Ungültige API-Antwort |
 
-## Öffentliche Funktion
+## Öffentliche Funktionen
 
 ```php
 bool LMNBST_UpdateValues(int $InstanzID);
+string LMNBST_DeleteMeasurementVariable(int $InstanzID, string $Core);
 ```
 
-Aktualisiert die Messwerte sofort und liefert bei Erfolg `true` zurück.
+`LMNBST_UpdateValues()` aktualisiert die ausgewählten Messwerte sofort. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.

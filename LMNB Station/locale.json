@@ -9,7 +9,6 @@
             "The station code is missing or invalid.": "Der Stationscode fehlt oder ist ungültig.",
             "No LMNB API splitter is connected. Please select or create an LMNB Api parent instance.": "Es ist kein LMNB-API-Splitter verbunden. Bitte wählen oder erstellen Sie eine übergeordnete Instanz „LMNB Api“.",
             "The station information could not be loaded: %s": "Die Stationsinformationen konnten nicht geladen werden: %s",
-            "Select the hourly measuring components to be created as status variables.": "Wählen Sie die stündlichen Messkomponenten aus, die als Statusvariablen angelegt werden sollen.",
             "No hourly measuring components are available for this station.": "Für diese Station sind keine stündlichen Messkomponenten verfügbar.",
             "Measuring components": "Messkomponenten",
             "Create": "Anlegen",
@@ -47,7 +46,20 @@
             "Sulphur dioxide (SO₂)": "Schwefeldioxid (SO₂)",
             "Benzene": "Benzol",
             "Toluene": "Toluol",
-            "Elemental carbon (EBC)": "Elementarer Kohlenstoff (EBC)"
+            "Elemental carbon (EBC)": "Elementarer Kohlenstoff (EBC)",
+            "Select the hourly measuring components to be updated. New variables are created automatically. Deselected variables are retained.": "Wählen Sie die stündlichen Messkomponenten aus, die aktualisiert werden sollen. Neue Variablen werden automatisch angelegt. Abgewählte Variablen bleiben erhalten.",
+            "Update": "Aktualisieren",
+            "Retained variables": "Erhaltene Variablen",
+            "Deselected measurement variables are retained and no longer updated. Delete them only if you no longer need their values, settings or logging.": "Abgewählte Messwertvariablen bleiben erhalten und werden nicht mehr aktualisiert. Löschen Sie diese nur, wenn Sie deren Werte, Einstellungen oder Aufzeichnung nicht mehr benötigen.",
+            "Retained measurement variables": "Erhaltene Messwertvariablen",
+            "Variable": "Variable",
+            "Delete": "Löschen",
+            "Do you really want to delete this variable? User-defined settings, references and recorded values associated with the variable may be lost.": "Möchten Sie diese Variable wirklich löschen? Benutzerdefinierte Einstellungen, Referenzen und aufgezeichnete Werte der Variable können dabei verloren gehen.",
+            "Invalid measuring component.": "Ungültige Messkomponente.",
+            "The variable is selected and cannot be deleted.": "Die Variable ist ausgewählt und kann nicht gelöscht werden.",
+            "The variable does not exist.": "Die Variable ist nicht vorhanden.",
+            "The variable could not be deleted. Please check the debug output.": "Die Variable konnte nicht gelöscht werden. Bitte prüfen Sie die Debug-Ausgabe.",
+            "The variable was deleted successfully.": "Die Variable wurde erfolgreich gelöscht."
         }
     }
 }
