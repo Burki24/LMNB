@@ -1,67 +1,107 @@
 # LMNB Api
-Beschreibung des Moduls.
 
-### Inhaltsverzeichnis
+Zentrale REST-Schnittstelle zwischen den untergeordneten LMNB-Modulen und der öffentlichen API des Berliner Luftgütemessnetzes.
 
-1. [Funktionsumfang](#1-funktionsumfang)
-2. [Voraussetzungen](#2-voraussetzungen)
-3. [Software-Installation](#3-software-installation)
-4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
-5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
-6. [WebFront](#6-webfront)
-7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
+## Funktionsumfang
 
-### 1. Funktionsumfang
+- Zentraler HTTPS-Zugriff auf `https://luftdaten.berlin.de/api`
+- Synchrone Verarbeitung der Anfragen von Konfigurator, Station und Übersicht
+- Aufbau und Prüfung der API-Endpunkte und Query-Parameter
+- Behandlung von cURL-, HTTP- und JSON-Fehlern
+- Einheitliches Antwortformat für alle Kindmodule
+- Konfigurierbares Timeout
+- Manueller API-Verbindungstest
 
-*
+## Voraussetzungen
 
-### 2. Voraussetzungen
+- Symcon ab Version 8.1
+- Internetzugriff auf `luftdaten.berlin.de`
 
-- Symcon ab Version 7.1
+## Konfiguration
 
-### 3. Software-Installation
+| Eigenschaft | Beschreibung | Standard |
+|---|---|---|
+| `Timeout` | Maximale Dauer einer API-Anfrage in Sekunden | `15` |
 
-* Über den Module Store das 'LMNB Api'-Modul installieren.
-* Alternativ über das Module Control folgende URL hinzufügen
+Über **API-Verbindung testen** wird `/stations` abgerufen. Die Rückmeldung enthält bei Erfolg die Anzahl der geladenen Stationen.
 
-### 4. Einrichten der Instanzen in Symcon
+## Unterstützte Befehle
 
- Unter 'Instanz hinzufügen' kann das 'LMNB Api'-Modul mithilfe des Schnellfilters gefunden werden.  
-	- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
+| Befehl | API-Endpunkt | Code erforderlich |
+|---|---|---|
+| `GetAlerts` | `/alerts` | Nein |
+| `GetComponents` | `/components` | Nein |
+| `GetComponentData` | `/components/{code}/data` | Ja |
+| `GetCores` | `/cores` | Nein |
+| `GetCore` | `/cores/{code}` | Ja |
+| `GetCoreData` | `/cores/{code}/data` | Ja |
+| `GetExceeds` | `/exceeds` | Nein |
+| `GetExceedsData` | `/exceeds/data` | Nein |
+| `GetLQI` | `/lqi` | Nein |
+| `GetLQIData` | `/lqis/data` | Nein |
+| `GetStations` | `/stations` | Nein |
+| `GetStation` | `/stations/{code}` | Ja |
+| `GetStationData` | `/stations/{code}/data` | Ja |
 
-__Konfigurationsseite__:
+## Datenfluss
 
-Name     | Beschreibung
--------- | ------------------
-         |
-         |
+Anfragen der Kindmodule verwenden:
 
-### 5. Statusvariablen und Profile
-
-Die Statusvariablen/Kategorien werden automatisch angelegt. Das Löschen einzelner kann zu Fehlfunktionen führen.
-
-#### Statusvariablen
-
-Name   | Typ     | Beschreibung
------- | ------- | ------------
-       |         |
-       |         |
-
-#### Profile
-
-Name   | Typ
------- | -------
-       |
-       |
-
-### 6. Visualisierung
-
-Die Funktionalität, die das Modul in der Visualisierung bietet.
-
-### 7. PHP-Befehlsreferenz
-
-`boolean LMNBSP_BeispielFunktion(integer $InstanzID);`
-Erklärung der Funktion.
+```text
+{A3E591AB-BA98-EC5E-5698-65B05B4787C0}
+```
 
 Beispiel:
-`LMNBSP_BeispielFunktion(12345);`
+
+```php
+$request = [
+    'DataID'     => '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}',
+    'Command'    => 'GetStationData',
+    'Code'       => 'mc124',
+    'Parameters' => [
+        'period' => '1h'
+    ]
+];
+
+$response = $this->SendDataToParent(
+    json_encode($request, JSON_THROW_ON_ERROR)
+);
+```
+
+Erfolgreiche Antwort:
+
+```json
+{
+    "Success": true,
+    "StatusCode": 200,
+    "Data": [],
+    "Command": "GetStations"
+}
+```
+
+Fehlerantwort:
+
+```json
+{
+    "Success": false,
+    "StatusCode": 0,
+    "ErrorCode": "INVALID_REQUEST",
+    "Error": "Fehlerbeschreibung",
+    "Data": null
+}
+```
+
+## Statuscodes
+
+| Code | Bedeutung |
+|---|---|
+| `102` | Instanz aktiv |
+| `200` | API-Kommunikationsfehler |
+
+## Öffentliche Funktion
+
+```php
+string LMNBSP_TestConnection(int $InstanzID);
+```
+
+Prüft die Erreichbarkeit der API und gibt eine lokalisierte Ergebnismeldung zurück.

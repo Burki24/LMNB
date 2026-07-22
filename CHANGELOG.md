@@ -1,0 +1,60 @@
+# Changelog
+
+Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden in dieser Datei dokumentiert.
+
+Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
+
+## [1.3] - 2026-07-22
+
+### Geändert
+
+- Abgewählte Messwertvariablen der Stationsinstanz bleiben erhalten und werden nicht mehr aktualisiert.
+- Erhaltene Variablen können einzeln über eine bestätigungspflichtige Aktion gelöscht werden.
+- Beschriftungen und Dokumentation wurden an das selbstbestimmte Variablenmanagement angepasst.
+
+## [1.2] - 2026-07-22
+
+### Hinzugefügt
+
+- Zentrales Changelog für die Library.
+- Vollständige Installations-, Architektur- und Nutzungshinweise in der Hauptdokumentation.
+- Einheitlich aufgebaute Dokumentationen für API-Splitter, Konfigurator, Station und Übersicht.
+- Dokumentation der automatischen Versions-, Build- und Datumsverwaltung durch GitHub Actions.
+
+### Geändert
+
+- Modulbeschreibungen, Statuscodes, öffentliche Funktionen und Statusvariablen wurden an den aktuellen Implementierungsstand angeglichen.
+- Entwicklungs- und Testablauf mit GitHub Desktop wurde dokumentiert.
+
+## [1.1] - 2026-07-22
+
+### Hinzugefügt
+
+- Automatische Aktualisierung von `version`, `build` und `date` in `library.json` bei Quell-Commits auf `dev`.
+- API-Splitter für die öffentliche Berliner Luftdaten-API.
+- Konfigurator zum Anzeigen und Anlegen von Messstationen.
+- Optionaler Filter für inaktive und historische Stationen.
+- Stationsmodul mit auswählbaren Messkomponenten und zyklischer Aktualisierung.
+- Berliner LQI-Übersicht mit höchstem Index, bestimmenden Komponenten und Verteilung der Stationen auf die LQI-Stufen.
+- Automatische Reaktion der Kindmodule auf das Verbinden und Trennen des API-Splitters.
+
+### Geändert
+
+- Sämtliche Module basieren auf `IPSModuleStrict` und setzen Symcon 8.1 voraus.
+- Statusvariablen verwenden ausschließlich native Symcon-Darstellungen; klassische Variablenprofile werden nicht angelegt.
+- Statische Konfigurationselemente wurden in die jeweiligen `form.json`-Dateien ausgelagert.
+- Datenfluss zwischen API-Splitter und Kindmodulen wurde vereinheitlicht und abgesichert.
+
+### Behoben
+
+- Kompatibilitätsprobleme beim nachträglichen Verbinden neuer Instanzen mit dem API-Splitter.
+- Verarbeitung der verschachtelten Antwortstruktur von `/lqis/data`.
+- Fehlerhafte Status-Icons und fehlende Datenflussdefinitionen.
+- Ungültige oder nicht verbundene Parent-Instanzen werden ohne PHP-Warnungen behandelt.
+
+## [1.0] - 2026-07-20
+
+### Hinzugefügt
+
+- Grundgerüst der Library mit den Modulen `LMNB Api`, `LMNB Konfigurator`, `LMNB Station` und `LMNB Uebersicht`.
+- Grundlegende Modul- und Library-Metadaten.

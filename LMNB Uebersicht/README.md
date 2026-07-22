@@ -1,67 +1,83 @@
-# LMNB Uebersicht
-Beschreibung des Moduls.
+# LMNB Übersicht
 
-### Inhaltsverzeichnis
+Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex aller von der API gelieferten Messstationen zusammen.
 
-1. [Funktionsumfang](#1-funktionsumfang)
-2. [Voraussetzungen](#2-voraussetzungen)
-3. [Software-Installation](#3-software-installation)
-4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
-5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
-6. [WebFront](#6-webfront)
-7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
+## Funktionsumfang
 
-### 1. Funktionsumfang
+- Ermittlung des höchsten aktuellen LQI im Berliner Messnetz
+- Anzeige aller Stationen mit dem höchsten Index
+- Ermittlung der bestimmenden Schadstoffkomponenten
+- Anzeige des gemeinsamen Messzeitpunkts
+- Anzahl ausgewerteter und nicht abschließend bewertbarer Stationen
+- Verteilung der Stationen auf die LQI-Stufen 1 bis 6
+- Zyklische und manuelle Aktualisierung
+- Automatische Reaktion auf Verbinden und Trennen des API-Splitters
+- Farbige native Symcon-Darstellung des LQI
 
-*
+## Voraussetzungen
 
-### 2. Voraussetzungen
+- Symcon ab Version 8.1
+- Verbundene Instanz **LMNB Api**
 
-- Symcon ab Version 7.1
+## Konfiguration
 
-### 3. Software-Installation
+| Eigenschaft | Beschreibung | Standard |
+|---|---|---|
+| `UpdateInterval` | Aktualisierungsintervall in Minuten; `0` deaktiviert den Timer | `15` |
 
-* Über den Module Store das 'LMNB Uebersicht'-Modul installieren.
-* Alternativ über das Module Control folgende URL hinzufügen
+Beim Anlegen einer neuen Instanz wird die Verbindung zum API-Splitter nach Abschluss des Verbindungsassistenten automatisch erkannt und die erste Aktualisierung ausgelöst.
 
-### 4. Einrichten der Instanzen in Symcon
+## Auswertung
 
- Unter 'Instanz hinzufügen' kann das 'LMNB Uebersicht'-Modul mithilfe des Schnellfilters gefunden werden.  
-	- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
+Die Übersicht lädt:
 
-__Konfigurationsseite__:
+- die Stationsmetadaten über `GetStations`
+- die aktuellen LQI-Daten über `GetLQIData`
 
-Name     | Beschreibung
--------- | ------------------
-         |
-         |
+Die Antwort von `/lqis/data` enthält pro Station ein verschachteltes Array mit dem Gesamt-LQI und den Einzelbewertungen der Komponenten. Das Modul übernimmt den expliziten Gesamtwert `component = lqi`. Ein `null`-Wert gilt als nicht bestimmbar.
 
-### 5. Statusvariablen und Profile
+Die bestimmenden Komponenten sind diejenigen Einzelkomponenten, deren `grade` dem höchsten Gesamt-LQI der jeweiligen Spitzenstation entspricht.
 
-Die Statusvariablen/Kategorien werden automatisch angelegt. Das Löschen einzelner kann zu Fehlfunktionen führen.
+## LQI-Stufen
 
-#### Statusvariablen
+| Wert | Bewertung |
+|---|---|
+| `0` | Nicht bestimmbar |
+| `1` | Sehr gut |
+| `2` | Gut |
+| `3` | Befriedigend |
+| `4` | Ausreichend |
+| `5` | Mangelhaft |
+| `6` | Ungenügend |
 
-Name   | Typ     | Beschreibung
------- | ------- | ------------
-       |         |
-       |         |
+## Statusvariablen
 
-#### Profile
+| Ident | Typ | Beschreibung |
+|---|---|---|
+| `AirQualityIndex` | Integer | Höchster aktueller Berliner LQI |
+| `WorstStations` | String | Stationen mit dem höchsten aktuellen Index |
+| `DeterminingComponents` | String | Bestimmende Schadstoffkomponenten |
+| `LastMeasurement` | Integer | Jüngster Zeitstempel der ausgewerteten LQI-Daten |
+| `EvaluatedStations` | Integer | Anzahl der Stationen mit gültigem LQI |
+| `IndeterminateStations` | Integer | Anzahl nicht abschließend bewertbarer Stationen |
+| `StationsLQI1` bis `StationsLQI6` | Integer | Anzahl der Stationen je LQI-Stufe |
+| `LastSuccessfulUpdate` | Integer | Zeitpunkt des letzten erfolgreichen Abrufs |
 
-Name   | Typ
------- | -------
-       |
-       |
+## Statuscodes
 
-### 6. Visualisierung
+| Code | Bedeutung |
+|---|---|
+| `102` | Instanz aktiv |
+| `200` | LMNB-API-Splitter ist nicht verbunden |
+| `201` | API-Kommunikationsfehler |
+| `202` | Ungültige API-Antwort |
+| `203` | Keine aktuellen LQI-Daten verfügbar |
 
-Die Funktionalität, die das Modul in der Visualisierung bietet.
+## Öffentliche Funktionen
 
-### 7. PHP-Befehlsreferenz
+```php
+bool LMNBU_UpdateOverview(int $InstanzID);
+string LMNBU_UpdateOverviewMessage(int $InstanzID);
+```
 
-`boolean LMNBU_BeispielFunktion(integer $InstanzID);`
-Erklärung der Funktion.
-
-Beispiel:
-`LMNBU_BeispielFunktion(12345);`
+`LMNBU_UpdateOverview()` aktualisiert die Übersicht sofort. `LMNBU_UpdateOverviewMessage()` führt dieselbe Aktualisierung aus und gibt eine lokalisierte Ergebnismeldung für das Konfigurationsformular zurück.

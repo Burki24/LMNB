@@ -1,5 +1,153 @@
 {
-    "elements": [],
-    "actions": [],
-    "status": []
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "This instance is normally created using the LMNB configurator."
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "StationCode",
+            "caption": "Station code"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "UpdateInterval",
+            "caption": "Update interval",
+            "suffix": " minutes",
+            "minimum": 0,
+            "maximum": 1440
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "StationInformation",
+            "caption": "Station information",
+            "expanded": true,
+            "visible": false,
+            "items": []
+        },
+        {
+            "type": "Label",
+            "name": "FormMessage",
+            "caption": "",
+            "visible": false
+        },
+        {
+            "type": "Label",
+            "caption": "Select the hourly measuring components to be updated. New variables are created automatically. Deselected variables are retained."
+        },
+        {
+            "type": "Label",
+            "name": "NoComponents",
+            "caption": "No hourly measuring components are available for this station.",
+            "visible": true
+        },
+        {
+            "type": "List",
+            "name": "Components",
+            "caption": "Measuring components",
+            "visible": false,
+            "add": false,
+            "delete": false,
+            "loadValuesFromConfiguration": false,
+            "rowCount": 4,
+            "columns": [
+                {
+                    "name": "create",
+                    "caption": "Update",
+                    "width": "80px",
+                    "edit": {
+                        "type": "CheckBox"
+                    }
+                },
+                {
+                    "name": "name",
+                    "caption": "Component",
+                    "width": "auto"
+                },
+                {
+                    "name": "core",
+                    "caption": "Code",
+                    "width": "90px",
+                    "save": true
+                },
+                {
+                    "name": "unit",
+                    "caption": "Unit",
+                    "width": "100px"
+                }
+            ],
+            "values": []
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "name": "UpdateValues",
+            "caption": "Update values now",
+            "onClick": ""
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "RetainedVariablesPanel",
+            "caption": "Retained variables",
+            "visible": false,
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Deselected measurement variables are retained and no longer updated. Delete them only if you no longer need their values, settings or logging."
+                },
+                {
+                    "type": "List",
+                    "name": "RetainedVariables",
+                    "caption": "Retained measurement variables",
+                    "rowCount": 2,
+                    "add": false,
+                    "delete": false,
+                    "columns": [
+                        {
+                            "name": "name",
+                            "caption": "Variable",
+                            "width": "auto"
+                        },
+                        {
+                            "name": "core",
+                            "caption": "Code",
+                            "width": "90px"
+                        },
+                        {
+                            "name": "deleteVariable",
+                            "caption": "Delete",
+                            "width": "100px",
+                            "onClick": "echo LMNBST_DeleteMeasurementVariable($id, $RetainedVariables['core']);",
+                            "confirm": "Do you really want to delete this variable? User-defined settings, references and recorded values associated with the variable may be lost."
+                        }
+                    ],
+                    "values": []
+                }
+            ]
+        }
+    ],
+    "status": [
+        {
+            "code": 200,
+            "icon": "error",
+            "caption": "Invalid station code"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "LMNB API splitter not connected"
+        },
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "API communication error"
+        },
+        {
+            "code": 203,
+            "icon": "error",
+            "caption": "Invalid API response"
+        }
+    ]
 }

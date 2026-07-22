@@ -1,8 +1,34 @@
 {
     "translations": {
         "de": {
-            "Translation 1": "Übersetzung 1",
-            "Translation 2": "Übersetzung 2"
+            "This instance summarizes the current Berlin air quality index across all available monitoring stations.": "Diese Instanz fasst den aktuellen Berliner Luftqualitätsindex aller verfügbaren Messstationen zusammen.",
+            "Update interval": "Aktualisierungsintervall",
+            "minutes": "Minuten",
+            "The Berlin air quality index is calculated hourly. A value of 0 means that no conclusive overall assessment is currently possible.": "Der Berliner Luftqualitätsindex wird stündlich berechnet. Der Wert 0 bedeutet, dass aktuell keine abschließende Gesamtbewertung möglich ist.",
+            "Update overview now": "Übersicht jetzt aktualisieren",
+            "Overview updated successfully.": "Die Übersicht wurde erfolgreich aktualisiert.",
+            "The overview could not be updated. Please check the module status and debug output.": "Die Übersicht konnte nicht aktualisiert werden. Bitte prüfen Sie den Modulstatus und die Debug-Ausgabe.",
+            "LMNB API splitter not connected": "LMNB-API-Splitter nicht verbunden",
+            "API communication error": "API-Kommunikationsfehler",
+            "Invalid API response": "Ungültige API-Antwort",
+            "No current air quality index data": "Keine aktuellen Luftqualitätsindex-Daten",
+            "Berlin air quality index": "Berliner Luftqualitätsindex",
+            "Station(s) with highest index": "Station(en) mit höchstem Index",
+            "Determining component(s)": "Bestimmende Komponente(n)",
+            "Measurement time": "Messzeitpunkt",
+            "Evaluated stations": "Ausgewertete Stationen",
+            "Stations not determinable": "Nicht abschließend bewertbare Stationen",
+            "Stations with LQI %d": "Stationen mit LQI %d",
+            "Last successful update": "Letzte erfolgreiche Aktualisierung",
+            "stations": "Stationen",
+            "Not determinable": "Nicht bestimmbar",
+            "Very good": "Sehr gut",
+            "Good": "Gut",
+            "Satisfactory": "Befriedigend",
+            "Sufficient": "Ausreichend",
+            "Poor": "Mangelhaft",
+            "Very poor": "Ungenügend",
+            "Not specified by API": "Von der API nicht ausgewiesen"
         }
     }
 }

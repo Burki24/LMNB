@@ -1,67 +1,97 @@
 # LMNB Station
-Beschreibung des Moduls.
 
-### Inhaltsverzeichnis
+Das Stationsmodul bildet eine einzelne Messstation des Berliner Luftgütemessnetzes ab und ruft deren aktuelle Stundenwerte über die verbundene Instanz **LMNB Api** ab.
 
-1. [Funktionsumfang](#1-funktionsumfang)
-2. [Voraussetzungen](#2-voraussetzungen)
-3. [Software-Installation](#3-software-installation)
-4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
-5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
-6. [WebFront](#6-webfront)
-7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
+Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 
-### 1. Funktionsumfang
+## Funktionsumfang
 
-*
+- Laden der Stationsmetadaten und verfügbaren Messkomponenten
+- Auswahl der anzulegenden und zu aktualisierenden Messwertvariablen
+- Übernahme des jeweils jüngsten gültigen Stundenwerts
+- Konfigurierbares Aktualisierungsintervall
+- Manueller Messwertabruf
+- Abgewählte Messwertvariablen bleiben erhalten und werden nicht mehr aktualisiert
+- Einzelnes Löschen erhaltener Variablen nach ausdrücklicher Bestätigung
+- Zwischenspeicherung von Stations- und Komponentenmetadaten
+- Automatische Reaktion auf Verbinden und Trennen des API-Splitters
+- Native Symcon-Darstellungen ohne klassische Variablenprofile
 
-### 2. Voraussetzungen
+## Voraussetzungen
 
-- Symcon ab Version 7.1
+- Symcon ab Version 8.1
+- Verbundene Instanz **LMNB Api**
+- Gültiger Stationscode, beispielsweise `mc010` oder `mc124`
 
-### 3. Software-Installation
+## Konfiguration
 
-* Über den Module Store das 'LMNB Station'-Modul installieren.
-* Alternativ über das Module Control folgende URL hinzufügen
+| Eigenschaft | Beschreibung | Standard |
+|---|---|---|
+| `StationCode` | API-Code der Messstation | leer |
+| `UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den Timer | `15` |
+| `Components` | Gespeicherte Auswahl der anzulegenden und zu aktualisierenden Messkomponenten | alle verfügbaren Komponenten |
 
-### 4. Einrichten der Instanzen in Symcon
+Das dynamische Formular zeigt die Stationsinformationen und die an der Station verfügbaren öffentlichen Stundenwerte. Technische interne Komponenten werden ausgefiltert. Wird eine Komponente abgewählt, bleibt ihre bereits vorhandene Variable erhalten und wird nicht mehr aktualisiert.
 
- Unter 'Instanz hinzufügen' kann das 'LMNB Station'-Modul mithilfe des Schnellfilters gefunden werden.  
-	- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
+## Unterstützte Messkomponenten
 
-__Konfigurationsseite__:
+Abhängig von der jeweiligen Station können unter anderem folgende Werte angelegt werden:
 
-Name     | Beschreibung
--------- | ------------------
-         |
-         |
+| Code | Messgröße | Typische Einheit |
+|---|---|---|
+| `pm10` | Feinstaub PM10 | µg/m³ |
+| `pm2` | Feinstaub PM2,5 | µg/m³ |
+| `no2` | Stickstoffdioxid | µg/m³ |
+| `no` | Stickstoffmonoxid | µg/m³ |
+| `nox` | Stickoxide | µg/m³ |
+| `o3` | Ozon | µg/m³ |
+| `co` | Kohlenmonoxid | mg/m³ |
+| `so2` | Schwefeldioxid | µg/m³ |
+| `chb` | Benzol | µg/m³ |
+| `cht` | Toluol | µg/m³ |
+| `ebc` | Elementarer Kohlenstoff | µg/m³ |
 
-### 5. Statusvariablen und Profile
+Einheit, Wertebereich und Nachkommastellen werden bevorzugt aus den Komponentenmetadaten der API übernommen.
 
-Die Statusvariablen/Kategorien werden automatisch angelegt. Das Löschen einzelner kann zu Fehlfunktionen führen.
+## Statusvariablen
 
-#### Statusvariablen
+| Ident | Beschreibung |
+|---|---|
+| `StationActive` | Aktivstatus der Messstation |
+| `LastMeasurement` | Zeitstempel des jüngsten übernommenen Messwerts |
+| `LastSuccessfulUpdate` | Zeitpunkt des letzten erfolgreichen API-Abrufs |
+| `Measurement_*` | Ausgewählte Messkomponenten, beispielsweise `Measurement_PM10` oder `Measurement_NO2` |
 
-Name   | Typ     | Beschreibung
------- | ------- | ------------
-       |         |
-       |         |
+Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `Measurement_*`-Variablen werden nicht automatisch gelöscht.
 
-#### Profile
+## Erhaltene Variablen
 
-Name   | Typ
------- | -------
-       |
-       |
+Abgewählte Messwertvariablen bleiben im Objektbaum bestehen. Dadurch bleiben benutzerdefinierte Einstellungen, Referenzen und gegebenenfalls aufgezeichnete Werte erhalten.
 
-### 6. Visualisierung
+Im Aktionsbereich **Erhaltene Variablen** können diese Variablen einzeln gelöscht werden. Vor jeder Löschung zeigt Symcon eine Ja/Nein-Sicherheitsabfrage an. Ohne ausdrückliche Bestätigung findet keine Löschung statt.
 
-Die Funktionalität, die das Modul in der Visualisierung bietet.
+## Aktualisierung
 
-### 7. PHP-Befehlsreferenz
+Die API liefert Stundenwerte. Das Modul sucht je ausgewählter Kernkomponente den jüngsten gültigen Datensatz mit `period = 1h`. Das Standardintervall beträgt 15 Minuten.
 
-`boolean LMNBST_BeispielFunktion(integer $InstanzID);`
-Erklärung der Funktion.
+Ein manueller Abruf ist im Konfigurationsformular über **Messwerte jetzt aktualisieren** oder per PHP möglich.
 
-Beispiel:
-`LMNBST_BeispielFunktion(12345);`
+## Statuscodes
+
+| Code | Bedeutung |
+|---|---|
+| `102` | Instanz aktiv |
+| `104` | Messstation ist inaktiv |
+| `200` | Stationscode fehlt oder ist ungültig |
+| `201` | LMNB-API-Splitter ist nicht verbunden |
+| `202` | API-Kommunikationsfehler |
+| `203` | Ungültige API-Antwort |
+
+## Öffentliche Funktionen
+
+```php
+bool LMNBST_UpdateValues(int $InstanzID);
+string LMNBST_DeleteMeasurementVariable(int $InstanzID, string $Core);
+```
+
+`LMNBST_UpdateValues()` aktualisiert die ausgewählten Messwerte sofort. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.

@@ -1,5 +1,49 @@
 {
-    "elements": [],
-    "actions": [],
-    "status": []
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "This instance summarizes the current Berlin air quality index across all available monitoring stations."
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "UpdateInterval",
+            "caption": "Update interval",
+            "suffix": " minutes",
+            "minimum": 0,
+            "maximum": 1440
+        },
+        {
+            "type": "Label",
+            "caption": "The Berlin air quality index is calculated hourly. A value of 0 means that no conclusive overall assessment is currently possible."
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Update overview now",
+            "onClick": "echo LMNBU_UpdateOverviewMessage($id);"
+        }
+    ],
+    "status": [
+        {
+            "code": 200,
+            "icon": "error",
+            "caption": "LMNB API splitter not connected"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "API communication error"
+        },
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "Invalid API response"
+        },
+        {
+            "code": 203,
+            "icon": "error",
+            "caption": "No current air quality index data"
+        }
+    ]
 }
