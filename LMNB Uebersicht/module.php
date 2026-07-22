@@ -21,19 +21,50 @@ class LMNBUebersicht extends IPSModuleStrict
     /** @var array<string, string> */
     private const COMPONENT_CAPTIONS = [
         'pm10' => 'PM10',
+        'pm2'  => 'PM2,5',
         'no2'  => 'NO₂',
+        'no'   => 'NO',
+        'nox'  => 'NOₓ',
         'o3'   => 'O₃',
         'co'   => 'CO',
-        'so2'  => 'SO₂'
+        'so2'  => 'SO₂',
+        'chb'  => 'Benzene',
+        'cht'  => 'Toluene',
+        'ebc'  => 'EBC'
     ];
 
     /** @var array<string, string> */
     private const COMPONENT_UNITS = [
         'pm10' => 'µg/m³',
+        'pm2'  => 'µg/m³',
         'no2'  => 'µg/m³',
+        'no'   => 'µg/m³',
+        'nox'  => 'µg/m³',
         'o3'   => 'µg/m³',
         'co'   => 'mg/m³',
-        'so2'  => 'µg/m³'
+        'so2'  => 'µg/m³',
+        'chb'  => 'µg/m³',
+        'cht'  => 'µg/m³',
+        'ebc'  => 'µg/m³'
+    ];
+
+    /**
+     * Components available for the Berlin-wide station comparison.
+     *
+     * @var array<string, array{property: string, caption: string, unit: string, digits: int, default: bool}>
+     */
+    private const COMPARISON_COMPONENTS = [
+        'pm10' => ['property' => 'ComparePM10', 'caption' => 'Particulate matter PM10', 'unit' => 'µg/m³', 'digits' => 0, 'default' => true],
+        'pm2'  => ['property' => 'ComparePM2', 'caption' => 'Particulate matter PM2.5', 'unit' => 'µg/m³', 'digits' => 0, 'default' => true],
+        'no2'  => ['property' => 'CompareNO2', 'caption' => 'Nitrogen dioxide (NO₂)', 'unit' => 'µg/m³', 'digits' => 0, 'default' => true],
+        'o3'   => ['property' => 'CompareO3', 'caption' => 'Ozone (O₃)', 'unit' => 'µg/m³', 'digits' => 0, 'default' => true],
+        'co'   => ['property' => 'CompareCO', 'caption' => 'Carbon monoxide (CO)', 'unit' => 'mg/m³', 'digits' => 1, 'default' => false],
+        'no'   => ['property' => 'CompareNO', 'caption' => 'Nitrogen monoxide (NO)', 'unit' => 'µg/m³', 'digits' => 0, 'default' => false],
+        'nox'  => ['property' => 'CompareNOX', 'caption' => 'Nitrogen oxides (NOₓ)', 'unit' => 'µg/m³', 'digits' => 0, 'default' => false],
+        'so2'  => ['property' => 'CompareSO2', 'caption' => 'Sulphur dioxide (SO₂)', 'unit' => 'µg/m³', 'digits' => 0, 'default' => false],
+        'chb'  => ['property' => 'CompareCHB', 'caption' => 'Benzene', 'unit' => 'µg/m³', 'digits' => 1, 'default' => false],
+        'cht'  => ['property' => 'CompareCHT', 'caption' => 'Toluene', 'unit' => 'µg/m³', 'digits' => 1, 'default' => false],
+        'ebc'  => ['property' => 'CompareEBC', 'caption' => 'Elemental carbon (EBC)', 'unit' => 'µg/m³', 'digits' => 1, 'default' => false]
     ];
 
     /** @var array<int, string> */
@@ -63,6 +94,10 @@ class LMNBUebersicht extends IPSModuleStrict
         parent::Create();
 
         $this->RegisterPropertyInteger('UpdateInterval', 15);
+
+        foreach (self::COMPARISON_COMPONENTS as $definition) {
+            $this->RegisterPropertyBoolean($definition['property'], $definition['default']);
+        }
 
         $this->RegisterTimer(
             self::TIMER_UPDATE,
@@ -169,7 +204,8 @@ class LMNBUebersicht extends IPSModuleStrict
                     $exceedanceData,
                     $this->buildExceedanceDefinitionMap($exceedanceDefinitionData),
                     $stationMap
-                )
+                ),
+                $this->buildPollutantComparisonSummary($stationData)
             );
 
             $this->SendDebug(
@@ -192,6 +228,17 @@ class LMNBUebersicht extends IPSModuleStrict
                     $summary['exceedanceStations'],
                     $summary['exceedanceSeries'],
                     $summary['exceededAllowedCounts']
+                ),
+                0
+            );
+
+            $this->SendDebug(
+                'PollutantComparisonSummary',
+                sprintf(
+                    '%d selected components, %d components with current values, %d distinct stations',
+                    $summary['comparisonSelectedComponents'],
+                    $summary['comparisonAvailableComponents'],
+                    $summary['comparisonStationCount']
                 ),
                 0
             );
@@ -433,6 +480,33 @@ class LMNBUebersicht extends IPSModuleStrict
         if ($created) {
             $this->SetValue('ExceedanceDataTime', 0);
         }
+
+        $created = $this->MaintainVariable(
+            'PollutantComparisonHtml',
+            $this->Translate('Berlin-wide pollutant comparison'),
+            VARIABLETYPE_STRING,
+            $this->webContentPresentation(),
+            290,
+            true
+        );
+        if ($created) {
+            $this->SetValue(
+                'PollutantComparisonHtml',
+                $this->buildPollutantComparisonHtml([], [], count($this->selectedComparisonComponents()))
+            );
+        }
+
+        $created = $this->MaintainVariable(
+            'PollutantComparisonDataTime',
+            $this->Translate('Pollutant comparison data time'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            300,
+            true
+        );
+        if ($created) {
+            $this->SetValue('PollutantComparisonDataTime', 0);
+        }
     }
 
     /**
@@ -549,6 +623,8 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->SetValue('ExceededAllowedCountDetails', $summary['exceededAllowedCountDetails']);
         $this->SetValue('ExceedanceHtml', $summary['exceedanceHtml']);
         $this->SetValue('ExceedanceDataTime', $summary['exceedanceDataTime']);
+        $this->SetValue('PollutantComparisonHtml', $summary['pollutantComparisonHtml']);
+        $this->SetValue('PollutantComparisonDataTime', $summary['pollutantComparisonDataTime']);
     }
 
     /**
@@ -1047,6 +1123,406 @@ class LMNBUebersicht extends IPSModuleStrict
             ),
             'exceedanceDataTime'          => $exceedanceDataTime
         ];
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     *
+     * @return array{
+     *     pollutantComparisonHtml: string,
+     *     pollutantComparisonDataTime: int,
+     *     comparisonSelectedComponents: int,
+     *     comparisonAvailableComponents: int,
+     *     comparisonStationCount: int
+     * }
+     */
+    private function buildPollutantComparisonSummary(array $stationData): array
+    {
+        $selectedComponents = $this->selectedComparisonComponents();
+        $activeStations = $this->buildActiveStationMap($stationData);
+        $sections = [];
+        $unavailableComponents = [];
+        $stationCodes = [];
+        $latestTimestamp = 0;
+
+        foreach ($selectedComponents as $core => $definition) {
+            try {
+                $data = $this->requestApi(
+                    'GetCoreData',
+                    $core,
+                    [
+                        'period'       => '1h',
+                        'timespan'     => 'lastday',
+                        'stationgroup' => 'all'
+                    ]
+                );
+
+                $records = $this->buildPollutantComparisonRecords($data, $core, $activeStations);
+                if ($records === []) {
+                    $unavailableComponents[] = $this->Translate($definition['caption']);
+                    continue;
+                }
+
+                $values = array_column($records, 'value');
+                $mean = array_sum($values) / count($values);
+                $maximum = max($values);
+                $minimum = min($values);
+
+                foreach ($records as $record) {
+                    $stationCodes[$record['stationCode']] = true;
+                    $latestTimestamp = max($latestTimestamp, $record['timestamp']);
+                }
+
+                $sections[] = [
+                    'core'      => $core,
+                    'caption'   => $this->Translate($definition['caption']),
+                    'unit'      => $definition['unit'],
+                    'digits'    => $definition['digits'],
+                    'records'   => $records,
+                    'mean'      => $mean,
+                    'maximum'   => $maximum,
+                    'minimum'   => $minimum
+                ];
+            } catch (Throwable $exception) {
+                $this->SendDebug(
+                    'PollutantComparison.' . $core,
+                    sprintf('%s: %s', $exception::class, $exception->getMessage()),
+                    0
+                );
+                $unavailableComponents[] = $this->Translate($definition['caption']);
+            }
+        }
+
+        return [
+            'pollutantComparisonHtml'        => $this->buildPollutantComparisonHtml(
+                $sections,
+                array_values(array_unique($unavailableComponents)),
+                count($selectedComponents)
+            ),
+            'pollutantComparisonDataTime'    => $latestTimestamp,
+            'comparisonSelectedComponents'   => count($selectedComponents),
+            'comparisonAvailableComponents'  => count($sections),
+            'comparisonStationCount'         => count($stationCodes)
+        ];
+    }
+
+    /**
+     * @return array<string, array{property: string, caption: string, unit: string, digits: int, default: bool}>
+     */
+    private function selectedComparisonComponents(): array
+    {
+        $selected = [];
+
+        foreach (self::COMPARISON_COMPONENTS as $core => $definition) {
+            if ($this->ReadPropertyBoolean($definition['property'])) {
+                $selected[$core] = $definition;
+            }
+        }
+
+        return $selected;
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     *
+     * @return array<string, string>
+     */
+    private function buildActiveStationMap(array $stationData): array
+    {
+        $stations = [];
+
+        foreach ($this->normalizeStationRows($stationData) as $row) {
+            $code = $this->extractStationCode($row);
+            if ($code === '') {
+                continue;
+            }
+
+            if (array_key_exists('active', $row) && !$this->stationActiveValue($row['active'])) {
+                continue;
+            }
+
+            $canonicalCode = $this->canonicalStationCode($code);
+            if ($canonicalCode === '') {
+                continue;
+            }
+
+            $stations[$canonicalCode] = $this->stationLabel(
+                $code,
+                $this->stringValue($row['name'] ?? null)
+            );
+        }
+
+        return $stations;
+    }
+
+    private function stationActiveValue(mixed $value): bool
+    {
+        if (is_string($value)) {
+            $normalized = $this->normalizeKey($value);
+            if (in_array($normalized, ['active', 'online', 'aktiv'], true)) {
+                return true;
+            }
+            if (in_array($normalized, ['inactive', 'offline', 'inaktiv', 'archived', 'archive'], true)) {
+                return false;
+            }
+        }
+
+        return $this->booleanValue($value);
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $data
+     * @param array<string, string>                           $activeStations
+     *
+     * @return list<array{stationCode: string, station: string, value: float, timestamp: int}>
+     */
+    private function buildPollutantComparisonRecords(array $data, string $core, array $activeStations): array
+    {
+        /** @var array<string, array{stationCode: string, station: string, value: float, timestamp: int}> $latestByStation */
+        $latestByStation = [];
+
+        foreach ($this->normalizeRows($data) as $row) {
+            $stationCode = $this->extractStationCode($row);
+            if ($stationCode === '') {
+                continue;
+            }
+
+            $canonicalStationCode = $this->canonicalStationCode($stationCode);
+            if ($canonicalStationCode === '') {
+                continue;
+            }
+
+            if ($activeStations !== [] && !isset($activeStations[$canonicalStationCode])) {
+                continue;
+            }
+
+            $rowCore = $this->normalizeComponentCode(
+                $this->stringValue($row['core'] ?? $row['component'] ?? $row['code'] ?? null)
+            );
+            if ($rowCore !== '' && $rowCore !== $core) {
+                continue;
+            }
+
+            $period = $this->stringValue($row['period'] ?? null);
+            if ($period !== '' && $period !== '1h') {
+                continue;
+            }
+
+            $value = $this->measurementNumber($row['value'] ?? null);
+            $timestamp = $this->extractTimestamp($row);
+            if ($value === null || $timestamp <= 0) {
+                continue;
+            }
+
+            $existingTimestamp = $latestByStation[$canonicalStationCode]['timestamp'] ?? -1;
+            if ($timestamp < $existingTimestamp) {
+                continue;
+            }
+
+            $latestByStation[$canonicalStationCode] = [
+                'stationCode' => $canonicalStationCode,
+                'station'     => $activeStations[$canonicalStationCode]
+                    ?? $this->stationLabel($canonicalStationCode, ''),
+                'value'       => $value,
+                'timestamp'   => $timestamp
+            ];
+        }
+
+        $records = array_values($latestByStation);
+        usort(
+            $records,
+            static function (array $left, array $right): int {
+                $valueOrder = $right['value'] <=> $left['value'];
+                if ($valueOrder !== 0) {
+                    return $valueOrder;
+                }
+
+                return strnatcasecmp($left['station'], $right['station']);
+            }
+        );
+
+        return $records;
+    }
+
+    private function measurementNumber(mixed $value): ?float
+    {
+        if (is_int($value) || is_float($value)) {
+            $number = (float) $value;
+            return is_finite($number) ? $number : null;
+        }
+
+        if (is_string($value)) {
+            $normalized = str_replace(',', '.', trim($value));
+            if ($normalized !== '' && is_numeric($normalized)) {
+                $number = (float) $normalized;
+                return is_finite($number) ? $number : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<array{
+     *     core: string,
+     *     caption: string,
+     *     unit: string,
+     *     digits: int,
+     *     records: list<array{stationCode: string, station: string, value: float, timestamp: int}>,
+     *     mean: float,
+     *     maximum: float,
+     *     minimum: float
+     * }> $sections
+     * @param list<string> $unavailableComponents
+     */
+    private function buildPollutantComparisonHtml(
+        array $sections,
+        array $unavailableComponents,
+        int $selectedComponentCount
+    ): string {
+        $explanation = sprintf(
+            '<div class="lmnb-explainer"><strong>%s</strong><p>%s</p><p class="lmnb-muted">%s</p></div>',
+            $this->escapeHtml($this->Translate('How to read the comparison')),
+            $this->escapeHtml($this->Translate('For each selected pollutant, the latest available hourly value of every active monitoring station is compared. The ranking is sorted from the highest to the lowest concentration.')),
+            $this->escapeHtml($this->Translate('Measurement times can differ slightly between stations. The bars show only the relative position within Berlin and are not limit-value indicators.'))
+        );
+
+        if ($selectedComponentCount === 0) {
+            $content = sprintf(
+                '<div class="lmnb-empty"><div class="lmnb-empty-icon">–</div><div><strong>%s</strong><p>%s</p></div></div>',
+                $this->escapeHtml($this->Translate('No pollutants selected.')),
+                $this->escapeHtml($this->Translate('Select at least one pollutant in the instance configuration.'))
+            );
+        } elseif ($sections === []) {
+            $content = sprintf(
+                '<div class="lmnb-empty"><div class="lmnb-empty-icon">!</div><div><strong>%s</strong><p>%s</p></div></div>',
+                $this->escapeHtml($this->Translate('No current comparison data available.')),
+                $this->escapeHtml($this->Translate('The API did not provide a usable hourly value for the selected pollutants.'))
+            );
+        } else {
+            $sectionHtml = [];
+
+            foreach ($sections as $section) {
+                $records = $section['records'];
+                $highest = $records[0];
+                $lowest = $records[count($records) - 1];
+                $unit = $section['unit'];
+                $digits = $section['digits'];
+                $mean = $section['mean'];
+                $maximum = $section['maximum'];
+
+                $metrics = sprintf(
+                    '<div class="lmnb-comparison-metrics">'
+                    . '<div class="lmnb-metric"><strong>%s %s</strong><span>%s · %s</span></div>'
+                    . '<div class="lmnb-metric"><strong>%s %s</strong><span>%s · %d %s</span></div>'
+                    . '<div class="lmnb-metric"><strong>%s %s</strong><span>%s · %s</span></div>'
+                    . '</div>',
+                    $this->escapeHtml($this->formatComparisonValue($highest['value'], $digits)),
+                    $this->escapeHtml($unit),
+                    $this->escapeHtml($this->Translate('Highest value')),
+                    $this->escapeHtml($highest['station']),
+                    $this->escapeHtml($this->formatComparisonValue($mean, $digits)),
+                    $this->escapeHtml($unit),
+                    $this->escapeHtml($this->Translate('Berlin average')),
+                    count($records),
+                    $this->escapeHtml($this->Translate('stations')),
+                    $this->escapeHtml($this->formatComparisonValue($lowest['value'], $digits)),
+                    $this->escapeHtml($unit),
+                    $this->escapeHtml($this->Translate('Lowest value')),
+                    $this->escapeHtml($lowest['station'])
+                );
+
+                $cards = [];
+                foreach ($records as $index => $record) {
+                    $barWidth = $maximum <= 0.0
+                        ? 0
+                        : max(0, min(100, (int) round(($record['value'] / $maximum) * 100)));
+                    $difference = $record['value'] - $mean;
+                    $differenceText = $this->comparisonDifferenceText($difference, $unit, $digits);
+
+                    $cards[] = sprintf(
+                        '<article class="lmnb-card lmnb-comparison-card">'
+                        . '<div class="lmnb-comparison-card-head"><span class="lmnb-rank">#%d</span><time>%s</time></div>'
+                        . '<h3>%s</h3>'
+                        . '<div class="lmnb-comparison-value">%s <small>%s</small></div>'
+                        . '<p>%s</p>'
+                        . '<div class="lmnb-comparison-bar" aria-hidden="true"><span style="width:%d%%"></span></div>'
+                        . '</article>',
+                        $index + 1,
+                        $this->escapeHtml(date('d.m., H:i', $record['timestamp'])),
+                        $this->escapeHtml($record['station']),
+                        $this->escapeHtml($this->formatComparisonValue($record['value'], $digits)),
+                        $this->escapeHtml($unit),
+                        $this->escapeHtml($differenceText),
+                        $barWidth
+                    );
+                }
+
+                $sectionTimestamp = max(array_column($records, 'timestamp'));
+                $sectionHtml[] = sprintf(
+                    '<section class="lmnb-comparison-group">'
+                    . '<header class="lmnb-limit-header"><div><h3>%s</h3><p>%s · %s</p></div>'
+                    . '<div class="lmnb-limit-rule">%s: %s</div></header>'
+                    . '%s<div class="lmnb-grid lmnb-comparison-grid">%s</div></section>',
+                    $this->escapeHtml($section['caption']),
+                    $this->escapeHtml($this->Translate('Latest hourly values')),
+                    $this->escapeHtml($unit),
+                    $this->escapeHtml($this->Translate('Latest data')),
+                    $this->escapeHtml(date('d.m.Y, H:i', $sectionTimestamp)),
+                    $metrics,
+                    implode('', $cards)
+                );
+            }
+
+            $content = '<div class="lmnb-comparison-stack">' . implode('', $sectionHtml) . '</div>';
+        }
+
+        $unavailable = '';
+        if ($unavailableComponents !== []) {
+            $unavailable = sprintf(
+                '<div class="lmnb-comparison-note"><strong>%s</strong> %s</div>',
+                $this->escapeHtml($this->Translate('Without current values:')),
+                $this->escapeHtml(implode(', ', $unavailableComponents))
+            );
+        }
+
+        return $this->webContentStyles()
+            . '<section class="lmnb-web" aria-label="'
+            . $this->escapeHtml($this->Translate('Berlin-wide pollutant comparison'))
+            . '"><header class="lmnb-header"><div><div class="lmnb-eyebrow">'
+            . $this->escapeHtml($this->Translate('Berlin monitoring network'))
+            . '</div><h2>'
+            . $this->escapeHtml($this->Translate('Berlin-wide pollutant comparison'))
+            . '</h2></div></header>'
+            . $explanation
+            . $unavailable
+            . $content
+            . '</section>';
+    }
+
+    private function formatComparisonValue(float $value, int $digits): string
+    {
+        return number_format($value, max(0, min(3, $digits)), ',', '.');
+    }
+
+    private function comparisonDifferenceText(float $difference, string $unit, int $digits): string
+    {
+        $threshold = 0.5 * (10 ** (-max(0, $digits)));
+        if (abs($difference) < $threshold) {
+            return $this->Translate('At the Berlin average');
+        }
+
+        return $difference > 0
+            ? sprintf(
+                $this->Translate('%s %s above the Berlin average'),
+                $this->formatComparisonValue(abs($difference), $digits),
+                $unit
+            )
+            : sprintf(
+                $this->Translate('%s %s below the Berlin average'),
+                $this->formatComparisonValue(abs($difference), $digits),
+                $unit
+            );
     }
 
     /**
@@ -1728,6 +2204,88 @@ html, body {
     margin: 3px 0 0;
     color: color-mix(in srgb, currentColor 62%, transparent);
 }
+.lmnb-comparison-stack {
+    display: grid;
+    gap: 18px;
+}
+.lmnb-comparison-group {
+    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border-radius: 16px;
+    padding: 14px;
+    background: color-mix(in srgb, currentColor 3%, transparent);
+}
+.lmnb-comparison-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.lmnb-comparison-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.lmnb-comparison-card::before { background: var(--lmnb-info); }
+.lmnb-comparison-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+.lmnb-comparison-card-head time {
+    color: color-mix(in srgb, currentColor 58%, transparent);
+    font-size: .72rem;
+    white-space: nowrap;
+}
+.lmnb-rank {
+    display: inline-grid;
+    min-width: 30px;
+    min-height: 25px;
+    place-items: center;
+    border-radius: 999px;
+    padding: 2px 8px;
+    background: color-mix(in srgb, var(--lmnb-info) 14%, transparent);
+    color: var(--lmnb-info);
+    font-size: .76rem;
+    font-weight: 800;
+}
+.lmnb-comparison-value {
+    margin-top: 8px;
+    font-size: 1.45rem;
+    font-weight: 850;
+    line-height: 1.1;
+}
+.lmnb-comparison-value small {
+    color: color-mix(in srgb, currentColor 63%, transparent);
+    font-size: .72rem;
+    font-weight: 600;
+}
+.lmnb-comparison-card p {
+    min-height: 2.4em;
+    margin: 6px 0 0;
+    color: color-mix(in srgb, currentColor 64%, transparent);
+    font-size: .78rem;
+}
+.lmnb-comparison-bar {
+    height: 7px;
+    margin-top: 10px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.lmnb-comparison-bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--lmnb-info);
+}
+.lmnb-comparison-note {
+    margin: -3px 0 14px;
+    border-radius: 10px;
+    padding: 9px 11px;
+    background: color-mix(in srgb, var(--lmnb-warning) 9%, transparent);
+    color: color-mix(in srgb, currentColor 76%, transparent);
+    font-size: .8rem;
+}
 @media (prefers-color-scheme: dark) {
     .lmnb-web {
         --lmnb-info: #6ea8ff;
@@ -1745,7 +2303,8 @@ html, body {
 @media (max-width: 520px) {
     .lmnb-header { align-items: stretch; flex-direction: column; }
     .lmnb-counter { align-self: flex-start; }
-    .lmnb-metrics { grid-template-columns: 1fr; }
+    .lmnb-metrics,
+    .lmnb-comparison-metrics { grid-template-columns: 1fr; }
     .lmnb-limit-header { flex-direction: column; }
     .lmnb-limit-rule { max-width: none; align-self: stretch; }
     .lmnb-alert { grid-template-columns: 1fr; }
@@ -2286,11 +2845,22 @@ HTML;
     private function normalizeComponentCode(string $value): string
     {
         $normalized = $this->normalizeKey($value);
+        $components = array_keys(self::COMPONENT_CAPTIONS);
 
-        foreach (array_keys(self::COMPONENT_CAPTIONS) as $component) {
+        foreach ($components as $component) {
+            if ($normalized === $component) {
+                return $component;
+            }
+        }
+
+        usort(
+            $components,
+            static fn (string $left, string $right): int => strlen($right) <=> strlen($left)
+        );
+
+        foreach ($components as $component) {
             if (
-                $normalized === $component
-                || str_starts_with($normalized, $component)
+                str_starts_with($normalized, $component)
                 || str_ends_with($normalized, $component)
                 || str_starts_with($normalized, 'lqi' . $component)
                 || str_starts_with($normalized, 'index' . $component)
@@ -2391,13 +2961,17 @@ HTML;
     /**
      * @return array<string, mixed>|list<array<string, mixed>>
      */
-    private function requestApi(string $command): array
+    private function requestApi(string $command, ?string $code = null, array $parameters = []): array
     {
         $request = [
-            'DataID'    => self::DATA_ID_REQUEST,
-            'Command'   => $command,
-            'Parameters' => []
+            'DataID'     => self::DATA_ID_REQUEST,
+            'Command'    => $command,
+            'Parameters' => $parameters
         ];
+
+        if ($code !== null && $code !== '') {
+            $request['Code'] = $code;
+        }
 
         $requestJson = $this->encodeJson($request, '');
         if ($requestJson === '') {

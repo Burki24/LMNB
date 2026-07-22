@@ -5,6 +5,17 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.13] - 2026-07-22
+
+### Hinzugefügt
+
+- Berlinweiter Schadstoffvergleich in der LMNB-Übersicht als responsive Webinhalt-Variable.
+- Konfigurierbare Auswahl von PM10, PM2,5, NO₂, O₃, CO, NO, NOₓ, SO₂, Benzol, Toluol und EBC; PM10, PM2,5, NO₂ und O₃ sind standardmäßig aktiviert.
+- Je Schadstoff werden der jüngste Stundenwert aller aktiven Stationen, der höchste und niedrigste Wert, der Berliner Mittelwert sowie eine vollständige absteigende Stationsrangliste angezeigt.
+- Stationskarten zeigen Messwert, Einheit, individuellen Messzeitpunkt, Abweichung vom Berliner Mittelwert und einen relativen Vergleichsbalken.
+- Schadstoffe ohne auswertbare aktuelle Stundenwerte werden dynamisch aus der Ranglistenansicht ausgeblendet und separat benannt.
+
+
 ## [1.12] - 2026-07-22
 
 ### Behoben

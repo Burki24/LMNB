@@ -23,6 +23,77 @@
         {
             "type": "Label",
             "caption": "The notice and exceedance summaries are also provided as responsive Web Content variables with a transparent background."
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "PollutantComparisonSettings",
+            "caption": "Berlin-wide pollutant comparison",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Select the pollutants to be compared using their latest available hourly values at all active monitoring stations."
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "ComparePM10",
+                    "caption": "Particulate matter PM10"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "ComparePM2",
+                    "caption": "Particulate matter PM2.5"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareNO2",
+                    "caption": "Nitrogen dioxide (NO₂)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareO3",
+                    "caption": "Ozone (O₃)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareCO",
+                    "caption": "Carbon monoxide (CO)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareNO",
+                    "caption": "Nitrogen monoxide (NO)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareNOX",
+                    "caption": "Nitrogen oxides (NOₓ)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareSO2",
+                    "caption": "Sulphur dioxide (SO₂)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareCHB",
+                    "caption": "Benzene"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareCHT",
+                    "caption": "Toluene"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareEBC",
+                    "caption": "Elemental carbon (EBC)"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Only pollutants with usable hourly values are shown. Within each pollutant, stations are ranked from the highest to the lowest concentration."
+                }
+            ]
         }
     ],
     "actions": [

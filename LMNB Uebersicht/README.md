@@ -1,6 +1,6 @@
 # LMNB Übersicht
 
-Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlichte Meldungen sowie die Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte zusammen.
+Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlichte Meldungen, die Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte sowie einen berlinweiten Schadstoffvergleich zusammen.
 
 ## Funktionsumfang
 
@@ -15,6 +15,8 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 - Auswertung der kumulierten Überschreitungszahlen des laufenden Kalenderjahres
 - Responsive HTML-Übersicht der Überschreitungszahlen mit Erläuterung, Gruppierung nach Schadstoff/Grenzwert, Schwellenwerten, Einheiten und Fortschrittsanzeige
 - Vergleich der Überschreitungszahlen mit der jeweils zulässigen Anzahl
+- Berlinweiter Vergleich der jüngsten Stundenwerte ausgewählter Schadstoffe über alle aktiven Stationen
+- Rangliste je Schadstoff mit höchstem Wert, Berliner Mittelwert, niedrigstem Wert und vollständiger Stationsreihenfolge
 - Zyklische und manuelle Aktualisierung
 - Automatische Reaktion auf Verbinden und Trennen des API-Splitters
 - Farbige native Symcon-Darstellung des LQI
@@ -29,6 +31,8 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 | Eigenschaft | Beschreibung | Standard |
 |---|---|---|
 | `UpdateInterval` | Aktualisierungsintervall in Minuten; `0` deaktiviert den Timer | `15` |
+| `ComparePM10`, `ComparePM2`, `CompareNO2`, `CompareO3` | Aufnahme der vier standardmäßig aktivierten Schadstoffe in den berlinweiten Vergleich | `true` |
+| `CompareCO`, `CompareNO`, `CompareNOX`, `CompareSO2`, `CompareCHB`, `CompareCHT`, `CompareEBC` | Weitere optional auswählbare Schadstoffe | `false` |
 
 Beim Anlegen einer neuen Instanz wird die Verbindung zum API-Splitter nach Abschluss des Verbindungsassistenten automatisch erkannt und die erste Aktualisierung ausgelöst.
 
@@ -41,6 +45,7 @@ Die Übersicht lädt:
 - veröffentlichte Meldungen über `GetAlerts`
 - Definitionen der Kurzzeit-Ziel- und Grenzwerte über `GetExceeds`
 - aktuelle Überschreitungszahlen über `GetExceedsData`
+- berlinweite Stundenwerte der ausgewählten Schadstoffe über `GetCoreData` mit `period=1h`, `timespan=lastday` und `stationgroup=all`
 
 ### Luftqualitätsindex
 
@@ -74,6 +79,24 @@ Die zusätzliche Webinhalt-Variable stellt die Jahreswerte verständlich gruppie
 Je nach Bewertungszeitraum werden die Zählwerte als Überschreitungsstunden oder Überschreitungstage bezeichnet. Pro Station wird der vollständige Stationsname aus der API angezeigt, beispielsweise `085 Friedrichshagen`. Zusätzlich wird dargestellt, wie viele Fälle bereits erfasst wurden und wie viele bis zur zulässigen Jahresanzahl verbleiben. Innerhalb jeder Schadstoff-/Grenzwertgruppe werden die Stationskarten absteigend nach der Anzahl der Überschreitungen sortiert; bei gleichem Wert folgt die Sortierung nach Stationsname. Station-Grenzwert-Kombinationen mit dem Wert `0` werden in der HTML-Übersicht bewusst ausgeblendet; dadurch erscheinen nur Schadstoffe, für die im laufenden Jahr tatsächlich mindestens eine Überschreitung erfasst wurde.
 
 Der Hintergrund ist transparent und die Darstellung reagiert auf Hell- und Dunkelmodus.
+
+### Berlinweiter Schadstoffvergleich
+
+Für jeden in der Instanzkonfiguration ausgewählten Schadstoff lädt das Modul die Stundenwerte der letzten 24 Stunden über `/cores/{code}/data`. Pro aktiver Messstation wird ausschließlich der jüngste gültige Stundenwert verwendet. Stationen ohne auswertbaren Wert erscheinen für den betreffenden Schadstoff nicht.
+
+Standardmäßig sind PM10, PM2,5, NO₂ und O₃ aktiviert. Zusätzlich können CO, NO, NOₓ, SO₂, Benzol, Toluol und EBC ausgewählt werden. Die dargestellten Schadstoffgruppen entstehen damit aus der Konfiguration und den tatsächlich verfügbaren API-Daten.
+
+Die responsive Webinhalt-Ansicht zeigt je Schadstoff:
+
+- höchsten Messwert einschließlich Station
+- Berliner Mittelwert aller einbezogenen Stationen
+- niedrigsten Messwert einschließlich Station
+- vollständige Rangliste von der höchsten zur niedrigsten Konzentration
+- Abweichung jeder Station vom Berliner Mittelwert
+- Messzeitpunkt jedes einzelnen Stationswertes
+- einen relativen Balken bezogen auf den höchsten Berliner Stationswert
+
+Die Balken dienen ausschließlich dem berlinweiten Vergleich und stellen keine Grenz- oder Zielwerte dar. Da jede Station ihren jeweils jüngsten verfügbaren Stundenwert liefert, können sich die Messzeitpunkte geringfügig unterscheiden.
 
 ## LQI-Stufen
 
@@ -109,6 +132,8 @@ Der Hintergrund ist transparent und die Darstellung reagiert auf Hell- und Dunke
 | `ExceededAllowedCountDetails` | String | Kombinationen oberhalb der zulässigen Überschreitungszahl |
 | `ExceedanceHtml` | String | Responsive HTML-Übersicht der Überschreitungszahlen mit Webinhalt-Darstellung |
 | `ExceedanceDataTime` | Integer | Zeitstempel des jüngsten Überschreitungsdatensatzes |
+| `PollutantComparisonHtml` | String | Responsive Ranglistenansicht des berlinweiten Schadstoffvergleichs |
+| `PollutantComparisonDataTime` | Integer | Jüngster Zeitstempel der verwendeten Vergleichsdaten |
 
 ## Statuscodes
 
