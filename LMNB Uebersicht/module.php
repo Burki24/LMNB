@@ -1298,8 +1298,21 @@ class LMNBUebersicht extends IPSModuleStrict
                         $this->exceedanceUnitLabel((int) $group['maxCount'], (string) $group['period'])
                     );
 
+                $groupRecords = $group['records'];
+                usort(
+                    $groupRecords,
+                    static function (array $left, array $right): int {
+                        $countOrder = ((int) $right['count']) <=> ((int) $left['count']);
+                        if ($countOrder !== 0) {
+                            return $countOrder;
+                        }
+
+                        return strnatcasecmp((string) $left['station'], (string) $right['station']);
+                    }
+                );
+
                 $cards = [];
-                foreach ($group['records'] as $record) {
+                foreach ($groupRecords as $record) {
                     $maxCount = $record['maxCount'];
                     $exceeded = $record['exceeded'];
                     $countLabel = $this->formatExceedanceCount($record['count'], $record['period']);

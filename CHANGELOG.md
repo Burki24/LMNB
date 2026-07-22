@@ -4,6 +4,14 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
+## [1.9] - 2026-07-22
+
+### Geändert
+
+- Stationskarten werden innerhalb jeder Schadstoff-/Grenzwertgruppe absteigend nach der Anzahl der Überschreitungen sortiert.
+- Bei identischer Überschreitungszahl erfolgt die Sortierung nach Stationsname.
+- Die bestehende Trennung nach Schadstoff, Bewertungszeitraum und Grenz-/Zielwert bleibt erhalten.
+
 ## [1.8] - 2026-07-22
 
 ### Geändert
