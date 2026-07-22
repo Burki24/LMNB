@@ -79,45 +79,10 @@ Die Übersicht wertet die aktuelle Antwort des Endpunkts `/lqis/data` aus und ze
 - Einheitliche Status- und Fehlerbehandlung
 - Automatische Parent-Lifecycle-Verarbeitung über `FM_CONNECT` und `FM_DISCONNECT`
 
-## Automatische Versionierung
-
-Ein GitHub-Workflow aktualisiert bei jedem Quell-Commit auf `dev` die Metadaten in `library.json`:
-
-| Feld | Bedeutung |
-|---|---|
-| `version` | Erhöhung der Minor-Komponente, beispielsweise `1.1 → 1.2`. |
-| `build` | Die ersten sieben Zeichen des Quell-Commit-Hashs als Dezimalzahl. |
-| `date` | Unix-Zeitstempel des Quell-Commits. |
-
-Der Workflow erzeugt anschließend einen eigenen Commit nach diesem Muster:
-
-```text
-CHORE: Update library metadata to v1.2 (abcdef0)
-```
-
-Dieser Bot-Commit löst keinen weiteren Workflow-Lauf aus. Vor neuen lokalen Änderungen sollte in GitHub Desktop immer **Fetch origin** beziehungsweise **Pull origin** ausgeführt werden.
-
-## Entwicklung und Prüfung
-
-Empfohlener Ablauf mit GitHub Desktop:
-
-1. Branch `dev` auswählen und **Fetch origin** ausführen.
-2. Änderungen lokal in das Repository übernehmen.
-3. Änderungen unter **Changes** kontrollieren.
-4. Mit einer eindeutigen Commit-Nachricht nach `dev` committen.
-5. **Push origin** ausführen.
-6. Nach dem automatischen Metadaten-Commit erneut **Fetch origin / Pull origin** ausführen.
-
-Vor einem Commit sollten mindestens PHP-Syntax, JSON-Dateien, Datenflussdefinitionen und das Verhalten in einer aktuellen Symcon-Installation geprüft werden.
-
 ## Dokumentation
 
 - [Changelog](CHANGELOG.md)
-- [LMNB Api](LMNB%20Api)
-- [LMNB Konfigurator](LMNB%20Konfigurator)
-- [LMNB Station](LMNB%20Station)
-- [LMNB Übersicht](LMNB%20Uebersicht)
 
 ## Lizenz
 
-Siehe [LICENSE](LICENSE).
+Siehe [MIT-LICENSE](LICENSE).
