@@ -1,6 +1,6 @@
 # LMNB Übersicht
 
-Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlichte Meldungen, die Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte sowie einen berlinweiten Schadstoffvergleich zusammen.
+Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlichte Meldungen, die Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte sowie einen berlinweiten Schadstoffvergleich zusammen und stellt einen Komponenten- und Schadstoffkatalog bereit.
 
 ## Funktionsumfang
 
@@ -17,6 +17,8 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 - Vergleich der Überschreitungszahlen mit der jeweils zulässigen Anzahl
 - Berlinweiter Vergleich der jüngsten Stundenwerte ausgewählter Schadstoffe über alle aktiven Stationen
 - Rangliste je Schadstoff mit höchstem Wert, Berliner Mittelwert, niedrigstem Wert und vollständiger Stationsreihenfolge
+- Responsiver Komponenten- und Schadstoffkatalog aus `/api/cores` und `/api/components`
+- Karten je Kernkomponente mit Beschreibung, Einheit, Messperioden, Status und verfügbaren Messreihen
 - Zyklische und manuelle Aktualisierung
 - Automatische Reaktion auf Verbinden und Trennen des API-Splitters
 - Farbige native Symcon-Darstellung des LQI
@@ -46,6 +48,8 @@ Die Übersicht lädt:
 - Definitionen der Kurzzeit-Ziel- und Grenzwerte über `GetExceeds`
 - aktuelle Überschreitungszahlen über `GetExceedsData`
 - berlinweite Stundenwerte der ausgewählten Schadstoffe über `GetCoreData` mit `period=1h`, `timespan=lastday` und `stationgroup=all`
+- Kernkomponenten über `GetCores`
+- Messkomponenten und verfügbare Messreihen über `GetComponents`
 
 ### Luftqualitätsindex
 
@@ -98,6 +102,17 @@ Die responsive Webinhalt-Ansicht zeigt je Schadstoff:
 
 Die Balken dienen ausschließlich dem berlinweiten Vergleich und stellen keine Grenz- oder Zielwerte dar. Da jede Station ihren jeweils jüngsten verfügbaren Stundenwert liefert, können sich die Messzeitpunkte geringfügig unterscheiden.
 
+### Komponenten- und Schadstoffkatalog
+
+Der Katalog führt die Metadaten der beiden API-Ebenen zusammen:
+
+- `/api/cores` liefert Kernkomponenten beziehungsweise Schadstoffdefinitionen und deren Beschreibungen.
+- `/api/components` liefert die konkreten Messreihen mit Code, Einheit und Messperiode.
+
+Die responsive Webinhalt-Ansicht trennt die vom Stations- und Vergleichsmodul unterstützten Luftschadstoffe von weiteren durch die API gelieferten Messkomponenten. Jede Karte zeigt – soweit von der API vorhanden – Kerncode, Formel oder Kurzbezeichnung, ausführlichen Namen, Beschreibung, Einheit, Messperioden sowie Aktiv- oder Archivstatus. Die konkreten Messreihencodes können innerhalb der Karte aufgeklappt werden.
+
+Fehlen einzelne Metadaten in der API, bleibt die Komponente sichtbar und der fehlende Wert wird entsprechend gekennzeichnet. Dadurch ist der Katalog auch gegenüber neuen oder bislang unbekannten Komponenten robust.
+
 ## LQI-Stufen
 
 | Wert | Bewertung |
@@ -134,6 +149,8 @@ Die Balken dienen ausschließlich dem berlinweiten Vergleich und stellen keine G
 | `ExceedanceDataTime` | Integer | Zeitstempel des jüngsten Überschreitungsdatensatzes |
 | `PollutantComparisonHtml` | String | Responsive Ranglistenansicht des berlinweiten Schadstoffvergleichs |
 | `PollutantComparisonDataTime` | Integer | Jüngster Zeitstempel der verwendeten Vergleichsdaten |
+| `ComponentCatalogHtml` | String | Responsiver Komponenten- und Schadstoffkatalog |
+| `ComponentCatalogDataTime` | Integer | Zeitpunkt der letzten erfolgreichen Katalogaufbereitung |
 
 ## Statuscodes
 

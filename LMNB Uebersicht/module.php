@@ -195,6 +195,8 @@ class LMNBUebersicht extends IPSModuleStrict
             $alertData = $this->requestApi('GetAlerts');
             $exceedanceDefinitionData = $this->requestApi('GetExceeds');
             $exceedanceData = $this->requestApi('GetExceedsData');
+            $componentData = $this->requestApi('GetComponents');
+            $coreData = $this->requestApi('GetCores');
 
             $stationMap = $this->buildStationMap($stationData);
             $summary = array_merge(
@@ -205,7 +207,8 @@ class LMNBUebersicht extends IPSModuleStrict
                     $this->buildExceedanceDefinitionMap($exceedanceDefinitionData),
                     $stationMap
                 ),
-                $this->buildPollutantComparisonSummary($stationData)
+                $this->buildPollutantComparisonSummary($stationData),
+                $this->buildComponentCatalogSummary($componentData, $coreData)
             );
 
             $this->SendDebug(
@@ -239,6 +242,17 @@ class LMNBUebersicht extends IPSModuleStrict
                     $summary['comparisonSelectedComponents'],
                     $summary['comparisonAvailableComponents'],
                     $summary['comparisonStationCount']
+                ),
+                0
+            );
+
+            $this->SendDebug(
+                'ComponentCatalogSummary',
+                sprintf(
+                    '%d core components, %d measurement series, %d measurement periods',
+                    $summary['catalogCoreCount'],
+                    $summary['catalogSeriesCount'],
+                    $summary['catalogPeriodCount']
                 ),
                 0
             );
@@ -507,6 +521,30 @@ class LMNBUebersicht extends IPSModuleStrict
         if ($created) {
             $this->SetValue('PollutantComparisonDataTime', 0);
         }
+
+        $created = $this->MaintainVariable(
+            'ComponentCatalogHtml',
+            $this->Translate('Component and pollutant catalog'),
+            VARIABLETYPE_STRING,
+            $this->webContentPresentation(),
+            310,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ComponentCatalogHtml', $this->buildComponentCatalogHtml([]));
+        }
+
+        $created = $this->MaintainVariable(
+            'ComponentCatalogDataTime',
+            $this->Translate('Component catalog data time'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            320,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ComponentCatalogDataTime', 0);
+        }
     }
 
     /**
@@ -625,6 +663,8 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->SetValue('ExceedanceDataTime', $summary['exceedanceDataTime']);
         $this->SetValue('PollutantComparisonHtml', $summary['pollutantComparisonHtml']);
         $this->SetValue('PollutantComparisonDataTime', $summary['pollutantComparisonDataTime']);
+        $this->SetValue('ComponentCatalogHtml', $summary['componentCatalogHtml']);
+        $this->SetValue('ComponentCatalogDataTime', $summary['componentCatalogDataTime']);
     }
 
     /**
@@ -1204,6 +1244,643 @@ class LMNBUebersicht extends IPSModuleStrict
             'comparisonAvailableComponents'  => count($sections),
             'comparisonStationCount'         => count($stationCodes)
         ];
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $componentData
+     * @param array<string, mixed>|list<array<string, mixed>> $coreData
+     *
+     * @return array{
+     *     componentCatalogHtml: string,
+     *     componentCatalogDataTime: int,
+     *     catalogCoreCount: int,
+     *     catalogSeriesCount: int,
+     *     catalogPeriodCount: int
+     * }
+     */
+    private function buildComponentCatalogSummary(array $componentData, array $coreData): array
+    {
+        $catalog = $this->buildComponentCatalog($componentData, $coreData);
+        $seriesCount = 0;
+        $periods = [];
+
+        foreach ($catalog as $entry) {
+            $seriesCount += count($entry['series']);
+            foreach (array_keys($entry['periods']) as $period) {
+                $periods[$period] = true;
+            }
+        }
+
+        return [
+            'componentCatalogHtml'     => $this->buildComponentCatalogHtml($catalog),
+            'componentCatalogDataTime' => $catalog === [] ? 0 : time(),
+            'catalogCoreCount'         => count($catalog),
+            'catalogSeriesCount'       => $seriesCount,
+            'catalogPeriodCount'       => count($periods)
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $componentData
+     * @param array<string, mixed>|list<array<string, mixed>> $coreData
+     *
+     * @return array<string, array{
+     *     core: string,
+     *     formula: string,
+     *     name: string,
+     *     description: string,
+     *     units: array<string, true>,
+     *     periods: array<string, true>,
+     *     series: array<string, array{code: string, period: string, unit: string}>,
+     *     activity: int
+     * }>
+     */
+    private function buildComponentCatalog(array $componentData, array $coreData): array
+    {
+        $catalog = [];
+
+        foreach ($this->normalizeMetadataRows($coreData, ['cores']) as $row) {
+            $core = $this->extractCatalogCoreCode($row);
+            if ($core === '') {
+                continue;
+            }
+
+            $entry = $catalog[$core] ?? $this->newCatalogEntry($core);
+            $name = $this->catalogStringValue($row, ['name', 'caption', 'title', 'label', 'shortName', 'longName']);
+            $description = $this->catalogDescriptionValue($row);
+            $unit = $this->catalogStringValue($row, ['unit', 'measurementUnit', 'measurement_unit']);
+
+            if ($name !== '') {
+                $entry['name'] = $name;
+            }
+            if ($description !== '') {
+                $entry['description'] = $description;
+            }
+            if ($unit !== '') {
+                $entry['units'][$unit] = true;
+            }
+
+            $entry['activity'] = $this->mergeCatalogActivity(
+                $entry['activity'],
+                $this->catalogActivity($row)
+            );
+            $catalog[$core] = $entry;
+        }
+
+        foreach ($this->normalizeMetadataRows($componentData, ['components']) as $row) {
+            $componentCode = $this->extractCatalogComponentCode($row);
+            $core = $this->extractCatalogComponentCore($row, $componentCode);
+            if ($core === '') {
+                continue;
+            }
+
+            $entry = $catalog[$core] ?? $this->newCatalogEntry($core);
+            $name = $this->catalogStringValue($row, ['name', 'caption', 'title', 'label', 'shortName', 'longName']);
+            $description = $this->catalogDescriptionValue($row);
+            $period = $this->catalogStringValue($row, ['period', 'aggregation', 'interval', 'scope']);
+            $unit = $this->catalogStringValue($row, ['unit', 'measurementUnit', 'measurement_unit']);
+
+            if ($entry['name'] === '' && $name !== '') {
+                $entry['name'] = $name;
+            }
+            if ($entry['description'] === '' && $description !== '') {
+                $entry['description'] = $description;
+            }
+            if ($unit !== '') {
+                $entry['units'][$unit] = true;
+            }
+            if ($period !== '') {
+                $entry['periods'][$period] = true;
+            }
+            if ($componentCode !== '') {
+                $entry['series'][$componentCode] = [
+                    'code'   => $componentCode,
+                    'period' => $period,
+                    'unit'   => $unit
+                ];
+            }
+
+            $entry['activity'] = $this->mergeCatalogActivity(
+                $entry['activity'],
+                $this->catalogActivity($row)
+            );
+            $catalog[$core] = $entry;
+        }
+
+        foreach ($catalog as $core => &$entry) {
+            if ($entry['name'] === '') {
+                $entry['name'] = $this->catalogFallbackName($core);
+            }
+
+            uksort(
+                $entry['periods'],
+                fn (string $left, string $right): int => $this->catalogPeriodPosition($left)
+                    <=> $this->catalogPeriodPosition($right)
+                    ?: strcasecmp($left, $right)
+            );
+            uasort(
+                $entry['series'],
+                fn (array $left, array $right): int => $this->catalogPeriodPosition($left['period'])
+                    <=> $this->catalogPeriodPosition($right['period'])
+                    ?: strcasecmp($left['code'], $right['code'])
+            );
+        }
+        unset($entry);
+
+        uksort(
+            $catalog,
+            static function (string $left, string $right): int {
+                $order = array_keys(self::COMPARISON_COMPONENTS);
+                $leftPosition = array_search($left, $order, true);
+                $rightPosition = array_search($right, $order, true);
+                $leftPosition = $leftPosition === false ? PHP_INT_MAX : $leftPosition;
+                $rightPosition = $rightPosition === false ? PHP_INT_MAX : $rightPosition;
+
+                return $leftPosition <=> $rightPosition ?: strcasecmp($left, $right);
+            }
+        );
+
+        return $catalog;
+    }
+
+    /**
+     * @return array{
+     *     core: string,
+     *     formula: string,
+     *     name: string,
+     *     description: string,
+     *     units: array<string, true>,
+     *     periods: array<string, true>,
+     *     series: array<string, array{code: string, period: string, unit: string}>,
+     *     activity: int
+     * }
+     */
+    private function newCatalogEntry(string $core): array
+    {
+        return [
+            'core'        => $core,
+            'formula'     => self::COMPONENT_CAPTIONS[$core] ?? strtoupper($core),
+            'name'        => '',
+            'description' => '',
+            'units'       => [],
+            'periods'     => [],
+            'series'      => [],
+            'activity'    => 0
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $data
+     * @param list<string>                                     $specificContainers
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function normalizeMetadataRows(array $data, array $specificContainers): array
+    {
+        if (array_is_list($data)) {
+            return array_values(array_filter($data, static fn (mixed $row): bool => is_array($row)));
+        }
+
+        foreach (array_merge($specificContainers, ['data', 'items', 'results', 'values']) as $containerKey) {
+            $container = $data[$containerKey] ?? null;
+            if (is_array($container)) {
+                return $this->normalizeMetadataRows($container, $specificContainers);
+            }
+        }
+
+        if (
+            $this->catalogStringValue($data, ['code', 'core', 'name', 'caption', 'title', 'label']) !== ''
+        ) {
+            return [$data];
+        }
+
+        $rows = [];
+        foreach ($data as $key => $value) {
+            if (!is_array($value)) {
+                continue;
+            }
+
+            if (!array_is_list($value) && is_string($key)) {
+                if ($this->catalogStringValue($value, ['code', 'core']) === '') {
+                    $value['code'] = $key;
+                }
+                $rows[] = $value;
+                continue;
+            }
+
+            foreach ($this->normalizeMetadataRows($value, $specificContainers) as $row) {
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function extractCatalogCoreCode(array $row): string
+    {
+        $value = $this->catalogStringValue($row, ['core', 'code', 'id', 'slug', 'pollutant']);
+
+        return $this->normalizeCatalogCoreCode($value);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function extractCatalogComponentCode(array $row): string
+    {
+        $value = strtolower($this->catalogStringValue($row, ['code', 'component', 'componentCode', 'component_code', 'id']));
+
+        return preg_replace('/[^a-z0-9_-]/', '', $value) ?? '';
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function extractCatalogComponentCore(array $row, string $componentCode): string
+    {
+        $value = $this->catalogStringValue($row, ['core', 'coreCode', 'core_code', 'pollutant']);
+        if ($value !== '') {
+            return $this->normalizeCatalogCoreCode($value);
+        }
+
+        if ($componentCode === '') {
+            return '';
+        }
+
+        $segments = explode('_', $componentCode);
+
+        return $this->normalizeCatalogCoreCode($segments[0] ?? '');
+    }
+
+    private function normalizeCatalogCoreCode(string $value): string
+    {
+        $known = $this->normalizeComponentCode($value);
+        if ($known !== '') {
+            return $known;
+        }
+
+        $normalized = strtolower(trim($value));
+        $normalized = str_replace(['₂', '₃', '₁', '₀', ',', '.'], ['2', '3', '1', '0', '', ''], $normalized);
+        $normalized = preg_replace('/_(?:1h|8h|8hg|24h|24hg|1d|1m|12m|12mg|1y)$/', '', $normalized) ?? $normalized;
+
+        return preg_replace('/[^a-z0-9-]/', '', $normalized) ?? '';
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param list<string>         $keys
+     */
+    private function catalogStringValue(array $row, array $keys): string
+    {
+        foreach ($keys as $key) {
+            $value = $row[$key] ?? null;
+            if (is_string($value) && trim($value) !== '') {
+                return trim($value);
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function catalogDescriptionValue(array $row): string
+    {
+        $description = $this->catalogStringValue(
+            $row,
+            ['description', 'details', 'information', 'info', 'text', 'tooltip', 'help']
+        );
+        if ($description === '') {
+            return '';
+        }
+
+        $plainText = html_entity_decode(strip_tags($description), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim(preg_replace('/\s+/u', ' ', $plainText) ?? $plainText);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function catalogActivity(array $row): int
+    {
+        foreach (['archived', 'archive', 'isArchived', 'is_archived'] as $key) {
+            if (array_key_exists($key, $row) && $this->booleanValue($row[$key])) {
+                return -1;
+            }
+        }
+
+        foreach (['active', 'isActive', 'is_active', 'enabled'] as $key) {
+            if (!array_key_exists($key, $row)) {
+                continue;
+            }
+
+            return $this->booleanValue($row[$key]) ? 1 : -1;
+        }
+
+        $status = $this->normalizeKey($this->catalogStringValue($row, ['status', 'state']));
+        if (in_array($status, ['active', 'aktiv', 'online'], true)) {
+            return 1;
+        }
+        if (in_array($status, ['archived', 'archive', 'inactive', 'inaktiv', 'offline'], true)) {
+            return -1;
+        }
+
+        return 0;
+    }
+
+    private function mergeCatalogActivity(int $current, int $incoming): int
+    {
+        if ($current === 1 || $incoming === 1) {
+            return 1;
+        }
+
+        return $current === -1 || $incoming === -1 ? -1 : 0;
+    }
+
+    private function catalogFallbackName(string $core): string
+    {
+        $definition = self::COMPARISON_COMPONENTS[$core] ?? null;
+        if (is_array($definition)) {
+            return $this->Translate($definition['caption']);
+        }
+
+        return self::COMPONENT_CAPTIONS[$core] ?? strtoupper($core);
+    }
+
+    private function catalogPeriodPosition(string $period): int
+    {
+        $normalized = strtolower(trim($period));
+        $positions = [
+            '1h'   => 10,
+            '8h'   => 20,
+            '8hg'  => 21,
+            '24h'  => 30,
+            '24hg' => 31,
+            '1d'   => 32,
+            '1m'   => 40,
+            '12m'  => 50,
+            '12mg' => 51,
+            '1y'   => 60
+        ];
+
+        return $positions[$normalized] ?? 1000;
+    }
+
+    private function catalogPeriodCaption(string $period): string
+    {
+        return match (strtolower(trim($period))) {
+            '1h'        => $this->Translate('Hourly values'),
+            '8h', '8hg' => $this->Translate('Rolling 8-hour values'),
+            '24h', '1d' => $this->Translate('Daily values'),
+            '24hg'      => $this->Translate('Rolling 24-hour values'),
+            '1m'        => $this->Translate('Monthly values'),
+            '12m', '12mg' => $this->Translate('Rolling 12-month values'),
+            '1y'        => $this->Translate('Annual values'),
+            default     => strtoupper(trim($period))
+        };
+    }
+
+    /**
+     * @param array<string, array{
+     *     core: string,
+     *     formula: string,
+     *     name: string,
+     *     description: string,
+     *     units: array<string, true>,
+     *     periods: array<string, true>,
+     *     series: array<string, array{code: string, period: string, unit: string}>,
+     *     activity: int
+     * }> $catalog
+     */
+    private function buildComponentCatalogHtml(array $catalog): string
+    {
+        $seriesCount = 0;
+        $periods = [];
+        $pollutants = [];
+        $otherComponents = [];
+
+        foreach ($catalog as $core => $entry) {
+            $seriesCount += count($entry['series']);
+            foreach (array_keys($entry['periods']) as $period) {
+                $periods[$period] = true;
+            }
+
+            if (isset(self::COMPARISON_COMPONENTS[$core])) {
+                $pollutants[$core] = $entry;
+            } else {
+                $otherComponents[$core] = $entry;
+            }
+        }
+
+        $metrics = sprintf(
+            '<div class="lmnb-metrics">'
+            . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
+            . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
+            . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
+            . '</div>',
+            count($catalog),
+            $this->escapeHtml($this->Translate('core components')),
+            $seriesCount,
+            $this->escapeHtml($this->Translate('measurement series')),
+            count($periods),
+            $this->escapeHtml($this->Translate('measurement periods'))
+        );
+
+        $explanation = sprintf(
+            '<div class="lmnb-explainer"><strong>%s</strong><p>%s</p><p class="lmnb-muted">%s</p></div>',
+            $this->escapeHtml($this->Translate('How to read the catalog')),
+            $this->escapeHtml(
+                $this->Translate(
+                    'The catalog combines pollutant descriptions from the core-component endpoint with units, measurement periods and available series from the measuring-component endpoint.'
+                )
+            ),
+            $this->escapeHtml(
+                $this->Translate(
+                    'The information is supplied by the Berlin air quality monitoring API. Availability can differ between monitoring stations and over time.'
+                )
+            )
+        );
+
+        if ($catalog === []) {
+            $content = sprintf(
+                '<div class="lmnb-empty"><div class="lmnb-empty-icon">i</div><div><strong>%s</strong><p>%s</p></div></div>',
+                $this->escapeHtml($this->Translate('No component catalog data available.')),
+                $this->escapeHtml($this->Translate('The API did not provide usable component or pollutant definitions.'))
+            );
+        } else {
+            $sections = [];
+            if ($pollutants !== []) {
+                $sections[] = $this->buildCatalogSection(
+                    $this->Translate('Air pollutants'),
+                    $this->Translate('Pollutants supported by the LMNB station and Berlin-wide comparison modules.'),
+                    $pollutants
+                );
+            }
+            if ($otherComponents !== []) {
+                $sections[] = $this->buildCatalogSection(
+                    $this->Translate('Other measuring components'),
+                    $this->Translate('Additional component definitions supplied by the API.'),
+                    $otherComponents
+                );
+            }
+
+            $content = '<div class="lmnb-catalog-stack">' . implode('', $sections) . '</div>';
+        }
+
+        return $this->webContentStyles()
+            . '<section class="lmnb-web" aria-label="'
+            . $this->escapeHtml($this->Translate('Component and pollutant catalog'))
+            . '">'
+            . '<header class="lmnb-header">'
+            . '<div><div class="lmnb-eyebrow">'
+            . $this->escapeHtml($this->Translate('Berlin air quality monitoring network'))
+            . '</div><h2>'
+            . $this->escapeHtml($this->Translate('Component and pollutant catalog'))
+            . '</h2></div>'
+            . '<div class="lmnb-counter"><strong>'
+            . count($catalog)
+            . '</strong><span>'
+            . $this->escapeHtml($this->Translate(count($catalog) === 1 ? 'component' : 'components'))
+            . '</span></div>'
+            . '</header>'
+            . $explanation
+            . $metrics
+            . $content
+            . '</section>';
+    }
+
+    /**
+     * @param array<string, array{
+     *     core: string,
+     *     formula: string,
+     *     name: string,
+     *     description: string,
+     *     units: array<string, true>,
+     *     periods: array<string, true>,
+     *     series: array<string, array{code: string, period: string, unit: string}>,
+     *     activity: int
+     * }> $entries
+     */
+    private function buildCatalogSection(string $title, string $description, array $entries): string
+    {
+        $cards = [];
+        foreach ($entries as $entry) {
+            $cards[] = $this->buildCatalogCard($entry);
+        }
+
+        return '<section class="lmnb-catalog-group">'
+            . '<header class="lmnb-catalog-group-head"><div><h3>'
+            . $this->escapeHtml($title)
+            . '</h3><p>'
+            . $this->escapeHtml($description)
+            . '</p></div><span class="lmnb-badge">'
+            . count($entries)
+            . '</span></header>'
+            . '<div class="lmnb-grid lmnb-catalog-grid">'
+            . implode('', $cards)
+            . '</div></section>';
+    }
+
+    /**
+     * @param array{
+     *     core: string,
+     *     formula: string,
+     *     name: string,
+     *     description: string,
+     *     units: array<string, true>,
+     *     periods: array<string, true>,
+     *     series: array<string, array{code: string, period: string, unit: string}>,
+     *     activity: int
+     * } $entry
+     */
+    private function buildCatalogCard(array $entry): string
+    {
+        $status = '';
+        $statusClass = '';
+        if ($entry['activity'] === 1) {
+            $status = $this->Translate('Active');
+            $statusClass = ' lmnb-catalog-active';
+        } elseif ($entry['activity'] === -1) {
+            $status = $this->Translate('Archived');
+            $statusClass = ' lmnb-catalog-archived';
+        }
+
+        $unitText = $entry['units'] === []
+            ? $this->Translate('Not specified by API')
+            : implode(', ', array_keys($entry['units']));
+        $periodCaptions = [];
+        foreach (array_keys($entry['periods']) as $period) {
+            $periodCaptions[] = $this->catalogPeriodCaption($period);
+        }
+        $periodText = $periodCaptions === []
+            ? $this->Translate('Not specified by API')
+            : implode(', ', array_values(array_unique($periodCaptions)));
+
+        $description = $entry['description'] !== ''
+            ? $entry['description']
+            : $this->Translate('No description supplied by the API.');
+
+        $seriesDetails = '';
+        if ($entry['series'] !== []) {
+            $rows = [];
+            foreach ($entry['series'] as $series) {
+                $details = [];
+                if ($series['period'] !== '') {
+                    $details[] = $this->catalogPeriodCaption($series['period']);
+                }
+                if ($series['unit'] !== '') {
+                    $details[] = $series['unit'];
+                }
+
+                $rows[] = '<li><code>'
+                    . $this->escapeHtml($series['code'])
+                    . '</code><span>'
+                    . $this->escapeHtml(implode(' · ', $details))
+                    . '</span></li>';
+            }
+
+            $seriesDetails = '<details class="lmnb-catalog-details"><summary>'
+                . $this->escapeHtml(
+                    sprintf(
+                        $this->Translate('%d available measurement series'),
+                        count($entry['series'])
+                    )
+                )
+                . '</summary><ul>'
+                . implode('', $rows)
+                . '</ul></details>';
+        }
+
+        return '<article class="lmnb-card lmnb-catalog-card'
+            . $statusClass
+            . '"><div class="lmnb-card-top"><span class="lmnb-badge">'
+            . $this->escapeHtml($entry['formula'])
+            . '</span>'
+            . ($status !== '' ? '<span class="lmnb-status">' . $this->escapeHtml($status) . '</span>' : '')
+            . '</div><h3>'
+            . $this->escapeHtml($entry['name'])
+            . '</h3><p class="lmnb-catalog-description">'
+            . $this->escapeHtml($description)
+            . '</p><dl class="lmnb-catalog-facts"><div><dt>'
+            . $this->escapeHtml($this->Translate('Core code'))
+            . '</dt><dd><code>'
+            . $this->escapeHtml($entry['core'])
+            . '</code></dd></div><div><dt>'
+            . $this->escapeHtml($this->Translate('Unit'))
+            . '</dt><dd>'
+            . $this->escapeHtml($unitText)
+            . '</dd></div><div><dt>'
+            . $this->escapeHtml($this->Translate('Measurement periods'))
+            . '</dt><dd>'
+            . $this->escapeHtml($periodText)
+            . '</dd></div></dl>'
+            . $seriesDetails
+            . '</article>';
     }
 
     /**
@@ -2286,6 +2963,105 @@ html, body {
     color: color-mix(in srgb, currentColor 76%, transparent);
     font-size: .8rem;
 }
+.lmnb-catalog-stack {
+    display: grid;
+    gap: 18px;
+}
+.lmnb-catalog-group {
+    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border-radius: 16px;
+    padding: 14px;
+    background: color-mix(in srgb, currentColor 3%, transparent);
+}
+.lmnb-catalog-group-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.lmnb-catalog-group-head h3 {
+    margin-bottom: 3px;
+    font-size: 1.08rem;
+}
+.lmnb-catalog-group-head p {
+    margin-bottom: 0;
+    color: color-mix(in srgb, currentColor 65%, transparent);
+    font-size: .82rem;
+}
+.lmnb-catalog-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+}
+.lmnb-catalog-card::before { background: var(--lmnb-info); }
+.lmnb-catalog-card.lmnb-catalog-active::before { background: var(--lmnb-ok); }
+.lmnb-catalog-card.lmnb-catalog-archived::before { background: var(--lmnb-neutral); }
+.lmnb-catalog-card.lmnb-catalog-active .lmnb-status {
+    background: color-mix(in srgb, var(--lmnb-ok) 14%, transparent);
+    color: var(--lmnb-ok);
+}
+.lmnb-catalog-description {
+    min-height: 4.4em;
+    margin-bottom: 12px;
+    color: color-mix(in srgb, currentColor 70%, transparent);
+}
+.lmnb-catalog-facts {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+.lmnb-catalog-facts > div {
+    display: grid;
+    grid-template-columns: minmax(95px, .38fr) minmax(0, 1fr);
+    gap: 10px;
+    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+    padding-top: 8px;
+}
+.lmnb-catalog-facts dt {
+    color: color-mix(in srgb, currentColor 58%, transparent);
+    font-size: .75rem;
+}
+.lmnb-catalog-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: .82rem;
+    font-weight: 650;
+}
+.lmnb-catalog-card code {
+    border-radius: 5px;
+    padding: 1px 5px;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .78rem;
+}
+.lmnb-catalog-details {
+    margin-top: 12px;
+    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+    padding-top: 9px;
+}
+.lmnb-catalog-details summary {
+    cursor: pointer;
+    color: var(--lmnb-info);
+    font-size: .8rem;
+    font-weight: 750;
+}
+.lmnb-catalog-details ul {
+    display: grid;
+    gap: 6px;
+    margin: 9px 0 0;
+    padding: 0;
+    list-style: none;
+}
+.lmnb-catalog-details li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: .78rem;
+}
+.lmnb-catalog-details li span {
+    color: color-mix(in srgb, currentColor 60%, transparent);
+    text-align: right;
+}
 @media (prefers-color-scheme: dark) {
     .lmnb-web {
         --lmnb-info: #6ea8ff;
@@ -2309,6 +3085,10 @@ html, body {
     .lmnb-limit-rule { max-width: none; align-self: stretch; }
     .lmnb-alert { grid-template-columns: 1fr; }
     .lmnb-alert-icon { width: 31px; height: 31px; }
+    .lmnb-catalog-group-head { flex-direction: column; }
+    .lmnb-catalog-facts > div { grid-template-columns: 1fr; gap: 2px; }
+    .lmnb-catalog-details li { align-items: flex-start; flex-direction: column; gap: 3px; }
+    .lmnb-catalog-details li span { text-align: left; }
 }
 </style>
 HTML;

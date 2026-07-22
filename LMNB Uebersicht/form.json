@@ -25,6 +25,10 @@
             "caption": "The notice and exceedance summaries are also provided as responsive Web Content variables with a transparent background."
         },
         {
+            "type": "Label",
+            "caption": "The component and pollutant catalog is provided as a responsive Web Content variable and combines information from /api/cores and /api/components."
+        },
+        {
             "type": "ExpansionPanel",
             "name": "PollutantComparisonSettings",
             "caption": "Berlin-wide pollutant comparison",

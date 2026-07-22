@@ -5,6 +5,22 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.17] - 2026-07-22
+
+### Hinzugefügt
+
+- Responsiver Komponenten- und Schadstoffkatalog in der LMNB-Übersicht.
+- Zusammenführung der Kernkomponenten aus `/api/cores` mit Einheiten, Messperioden und verfügbaren Messreihen aus `/api/components`.
+- Getrennte Darstellung der vom Modul unterstützten Luftschadstoffe und weiterer von der API gelieferter Messkomponenten.
+- Kartenansicht mit Kerncode, Formel/Kurzbezeichnung, Beschreibung, Einheit, Messperioden, Aktiv-/Archivstatus und aufklappbarer Liste der Messreihen.
+- Neue Statusvariablen `ComponentCatalogHtml` und `ComponentCatalogDataTime`.
+
+### Geändert
+
+- Die LMNB-Übersicht lädt Komponenten- und Kernkomponentenmetadaten gemeinsam mit den übrigen Übersichtsdaten.
+- Hauptdokumentation und Modulbeschreibung wurden um den Komponenten- und Schadstoffkatalog ergänzt.
+
+
 ## [1.16] - 2026-07-22
 
 ### Hinzugefügt

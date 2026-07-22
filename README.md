@@ -11,7 +11,7 @@ Die Library setzt **Symcon ab Version 8.1** voraus, verwendet durchgehend `IPSMo
 | [LMNB Api](LMNB%20Api) | Zentraler REST-Zugriff auf die Berliner Luftdaten-API und einheitliche Fehlerbehandlung. |
 | [LMNB Konfigurator](LMNB%20Konfigurator) | Zeigt verfügbare Messstationen an und legt Stationsinstanzen an. |
 | [LMNB Station](LMNB%20Station) | Stellt aktuelle Messwerte und optionale historische Messwertverläufe einer Station bereit. |
-| [LMNB Übersicht](LMNB%20Uebersicht) | Fasst den Berliner Luftqualitätsindex, veröffentlichte Meldungen und Überschreitungszahlen zusammen und vergleicht aktuelle Schadstoffwerte berlinweit. |
+| [LMNB Übersicht](LMNB%20Uebersicht) | Fasst den Berliner Luftqualitätsindex, Meldungen und Überschreitungszahlen zusammen, vergleicht aktuelle Schadstoffwerte berlinweit und stellt einen Komponenten- und Schadstoffkatalog bereit. |
 
 ## Architektur und Datenfluss
 
@@ -67,7 +67,7 @@ Unterstützt werden abhängig von der Station unter anderem:
 - Benzol und Toluol
 - elementarer Kohlenstoff
 
-Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröffentlichte Meldungen sowie die kumulierten Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte des laufenden Kalenderjahres. Meldungen und Überschreitungszahlen werden zusätzlich als responsive Webinhalt-Variablen mit transparentem Hintergrund und automatischer Anpassung an helle und dunkle Visualisierungen bereitgestellt. Die Überschreitungsansicht gruppiert die Werte nach Schadstoff und Regelwerk, erläutert die Zählweise und zeigt Schwellenwerte einschließlich Einheit. Ein weiterer responsiver Webinhalt vergleicht die jüngsten Stundenwerte ausgewählter Schadstoffe über alle aktiven Stationen und erstellt je Schadstoff eine absteigende Rangliste mit höchstem Wert, Berliner Mittelwert und niedrigstem Wert.
+Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröffentlichte Meldungen sowie die kumulierten Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte des laufenden Kalenderjahres. Meldungen und Überschreitungszahlen werden zusätzlich als responsive Webinhalt-Variablen mit transparentem Hintergrund und automatischer Anpassung an helle und dunkle Visualisierungen bereitgestellt. Die Überschreitungsansicht gruppiert die Werte nach Schadstoff und Regelwerk, erläutert die Zählweise und zeigt Schwellenwerte einschließlich Einheit. Ein weiterer responsiver Webinhalt vergleicht die jüngsten Stundenwerte ausgewählter Schadstoffe über alle aktiven Stationen und erstellt je Schadstoff eine absteigende Rangliste mit höchstem Wert, Berliner Mittelwert und niedrigstem Wert. Zusätzlich kombiniert ein Komponenten- und Schadstoffkatalog die Beschreibungen der Kernkomponenten aus `/api/cores` mit Einheiten, Messperioden und verfügbaren Messreihen aus `/api/components`.
 
 ## Technische Grundsätze
 
@@ -84,6 +84,7 @@ Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröff
 - Cache-Fallback im Stationsformular während eines Modulupdates
 - Komponentenbezogene Aktualitäts- und Störungsbewertung mit eigenem Minutentimer
 - Benutzerdefinierte Datenstatus- und Schadstoffgrenzwertwarnungen mit Hysterese, Wiederholung und Entwarnung
+- Responsiver Komponenten- und Schadstoffkatalog aus Kernkomponenten- und Messreihenmetadaten der API
 
 ## Dokumentation
 
