@@ -72,6 +72,12 @@ class LMNBStation extends IPSModuleStrict
     private const DATA_STATUS_NO_MEASUREMENTS = 4;
     private const DATA_STATUS_API_ERROR = 5;
 
+    private const WARNING_KEY_DELAYED = 'data:delayed';
+    private const WARNING_KEY_MISSING = 'data:missing';
+    private const WARNING_KEY_API_ERROR = 'data:api_error';
+    private const WARNING_TITLE_MAX_LENGTH = 32;
+    private const WARNING_TEXT_MAX_LENGTH = 256;
+
     /**
      * Components which are present in the station metadata but are not intended
      * as public air-quality values in this module.
@@ -198,6 +204,15 @@ class LMNBStation extends IPSModuleStrict
         $this->RegisterPropertyInteger('UpdateInterval', 15);
         $this->RegisterPropertyInteger('StaleAfterMinutes', 180);
         $this->RegisterPropertyString('Components', '[]');
+        $this->RegisterPropertyBoolean('WarningsEnabled', false);
+        $this->RegisterPropertyInteger('WarningVisualizationID', 0);
+        $this->RegisterPropertyInteger('WarningTargetID', 0);
+        $this->RegisterPropertyBoolean('WarnOnDelayedData', true);
+        $this->RegisterPropertyBoolean('WarnOnMissingData', true);
+        $this->RegisterPropertyBoolean('WarnOnApiError', true);
+        $this->RegisterPropertyBoolean('NotifyAllClear', true);
+        $this->RegisterPropertyInteger('WarningReminderInterval', 0);
+        $this->RegisterPropertyString('WarningThresholds', '[]');
         $this->RegisterPropertyBoolean('HistoryEnabled', false);
         $this->RegisterPropertyString('HistoryPreset', 'lastweek');
         $this->RegisterPropertyInteger('HistoryUpdateInterval', 60);
@@ -206,6 +221,8 @@ class LMNBStation extends IPSModuleStrict
         $this->RegisterAttributeString('StationMetadata', '{}');
         $this->RegisterAttributeString('ComponentMetadata', '[]');
         $this->RegisterAttributeString('ComponentMeasurementStates', '{}');
+        $this->RegisterAttributeString('WarningStates', '{}');
+        $this->RegisterAttributeInteger('LastWarningNotification', 0);
         $this->RegisterAttributeString('SelectedHistoryPreset', '');
         $this->RegisterAttributeString('LastConfiguredHistoryPreset', '');
         $this->RegisterAttributeString('HistoryVisualizationCache', '{}');
@@ -345,6 +362,7 @@ class LMNBStation extends IPSModuleStrict
         if (!$this->isValidCode($stationCode)) {
             $this->SetSummary('');
             $this->setMeasurementStatusUnknown();
+            $this->evaluateWarnings(false);
             $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
             return;
         }
@@ -367,9 +385,10 @@ class LMNBStation extends IPSModuleStrict
             $this->setStationActive($stationActive);
             if ($stationActive) {
                 $this->setFreshnessTimer();
-                $this->UpdateDataStatus();
+                $this->refreshDataStatus(false);
             } else {
                 $this->setMeasurementStatusUnknown();
+                $this->evaluateWarnings(false);
             }
         }
 
@@ -436,6 +455,10 @@ class LMNBStation extends IPSModuleStrict
         $componentRows = $this->buildComponentRows($availableComponents);
         $historyComponentRows = $this->buildHistoryComponentRows($availableComponents);
         $retainedVariableRows = $this->buildRetainedVariableRows($availableComponents);
+        $warningThresholdRows = $this->buildWarningThresholdRows(
+            $this->resolveSelectedComponents($availableComponents)
+        );
+        $warningsEnabled = $this->ReadPropertyBoolean('WarningsEnabled');
         $historyEnabled = $this->ReadPropertyBoolean('HistoryEnabled');
 
         try {
@@ -472,6 +495,24 @@ class LMNBStation extends IPSModuleStrict
                     'visible'  => $componentRows !== [],
                     'rowCount' => min(12, max(4, count($componentRows))),
                     'values'   => $componentRows
+                ]
+            );
+
+            $this->setElementProperties(
+                $form,
+                'NoWarningComponents',
+                [
+                    'visible' => $warningThresholdRows === []
+                ]
+            );
+
+            $this->setElementProperties(
+                $form,
+                'WarningThresholds',
+                [
+                    'visible'  => $warningThresholdRows !== [],
+                    'rowCount' => min(12, max(4, count($warningThresholdRows))),
+                    'values'   => $warningThresholdRows
                 ]
             );
 
@@ -515,6 +556,15 @@ class LMNBStation extends IPSModuleStrict
                 'UpdateValues',
                 [
                     'onClick' => 'echo LMNBST_UpdateValues($id) ? "' . addslashes($this->Translate('Values updated successfully.')) . '" : "' . addslashes($this->Translate('The values could not be updated. Please check the module status and debug output.')) . '";'
+                ]
+            );
+
+            $this->setActionProperties(
+                $form,
+                'SendTestWarning',
+                [
+                    'visible' => $warningsEnabled,
+                    'onClick' => 'echo LMNBST_SendTestWarning($id);'
                 ]
             );
 
@@ -770,6 +820,7 @@ class LMNBStation extends IPSModuleStrict
             $this->SetTimerInterval(self::TIMER_UPDATE, 0);
             $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
             $this->setMeasurementStatusUnknown();
+            $this->evaluateWarnings(false);
             $this->SetStatus(IS_INACTIVE);
         }
 
@@ -788,6 +839,7 @@ class LMNBStation extends IPSModuleStrict
         $stationCode = trim($this->ReadPropertyString('StationCode'));
         if (!$this->isValidCode($stationCode)) {
             $this->setMeasurementStatusUnknown();
+            $this->evaluateWarnings(false);
             $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
             return false;
         }
@@ -820,6 +872,7 @@ class LMNBStation extends IPSModuleStrict
             $this->SetTimerInterval(self::TIMER_UPDATE, 0);
             $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
             $this->setMeasurementStatusUnknown();
+            $this->evaluateWarnings(false);
             $this->SetStatus(IS_INACTIVE);
             return true;
         }
@@ -832,6 +885,7 @@ class LMNBStation extends IPSModuleStrict
         if ($selectedComponents === []) {
             $this->WriteAttributeString('ComponentMeasurementStates', '{}');
             $this->setMeasurementStatusUnknown();
+            $this->evaluateWarnings(true);
             $this->setLastSuccessfulUpdate(time());
             $this->SetStatus(IS_ACTIVE);
             return true;
@@ -888,6 +942,7 @@ class LMNBStation extends IPSModuleStrict
 
         $this->writeComponentMeasurementStates($measurementStates);
         $this->evaluateMeasurementStatus($selectedComponents, $measurementStates);
+        $this->evaluateWarnings(true);
 
         if ($requestErrors !== []) {
             $this->SendDebug(__FUNCTION__, implode(' | ', $requestErrors), 0);
@@ -905,9 +960,15 @@ class LMNBStation extends IPSModuleStrict
 
     public function UpdateDataStatus(): bool
     {
+        return $this->refreshDataStatus(true);
+    }
+
+    private function refreshDataStatus(bool $sendNotifications): bool
+    {
         $station = $this->readCachedStation();
         if ($station === [] || ($station['active'] ?? false) !== true) {
             $this->setMeasurementStatusUnknown();
+            $this->evaluateWarnings(false);
             return false;
         }
 
@@ -917,8 +978,32 @@ class LMNBStation extends IPSModuleStrict
         );
         $selectedComponents = $this->resolveSelectedComponents($availableComponents);
         $this->evaluateMeasurementStatus($selectedComponents);
+        $this->evaluateWarnings($sendNotifications);
 
         return true;
+    }
+
+    public function SendTestWarning(): string
+    {
+        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
+            return $this->Translate('User-defined warnings are disabled.');
+        }
+
+        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
+        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
+            return $this->Translate('No valid tile visualization has been selected.');
+        }
+
+        $stationName = $this->warningStationName();
+        $sent = $this->postWarningNotification(
+            $this->Translate('LMNB test'),
+            sprintf($this->Translate('Test notification for %s.'), $stationName),
+            false
+        );
+
+        return $sent
+            ? $this->Translate('The test notification was sent successfully.')
+            : $this->Translate('The test notification could not be sent. Please check the selected visualization and debug output.');
     }
 
     public function UpdateHistory(): bool
@@ -1401,6 +1486,78 @@ class LMNBStation extends IPSModuleStrict
 
     /**
      * @param array<string, array<string, mixed>> $selectedComponents
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function buildWarningThresholdRows(array $selectedComponents): array
+    {
+        $configured = $this->configuredWarningThresholdMap();
+        $rows = [];
+
+        foreach ($selectedComponents as $core => $definition) {
+            $saved = $configured[$core] ?? [];
+            $rows[] = [
+                'enabled'    => ($saved['enabled'] ?? false) === true,
+                'name'       => $this->Translate($this->stringValue($definition['caption'] ?? null, strtoupper($core))),
+                'core'       => $core,
+                'unit'       => $this->stringValue($definition['unit'] ?? null),
+                'threshold'  => $this->numericValue($saved['threshold'] ?? null, 0.0),
+                'hysteresis' => max(0.0, $this->numericValue($saved['hysteresis'] ?? null, 0.0))
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array{enabled: bool, threshold: float, hysteresis: float}>
+     */
+    private function configuredWarningThresholdMap(): array
+    {
+        $configuration = trim($this->ReadPropertyString('WarningThresholds'));
+        if ($configuration === '' || $configuration === '[]') {
+            return [];
+        }
+
+        try {
+            $rows = json_decode($configuration, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            $this->SendDebug(__FUNCTION__, 'Invalid warning threshold configuration: ' . $exception->getMessage(), 0);
+            return [];
+        }
+
+        if (!is_array($rows) || !array_is_list($rows)) {
+            return [];
+        }
+
+        $thresholds = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $core = $row['core'] ?? null;
+            $threshold = $row['threshold'] ?? null;
+            $hysteresis = $row['hysteresis'] ?? 0;
+
+            if (!is_string($core) || !$this->isValidCode($core) || (!is_int($threshold) && !is_float($threshold))) {
+                continue;
+            }
+
+            $thresholds[$core] = [
+                'enabled'    => ($row['enabled'] ?? false) === true,
+                'threshold'  => (float) $threshold,
+                'hysteresis' => is_int($hysteresis) || is_float($hysteresis)
+                    ? max(0.0, (float) $hysteresis)
+                    : 0.0
+            ];
+        }
+
+        return $thresholds;
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $selectedComponents
      */
     private function maintainVariables(array $selectedComponents): void
     {
@@ -1501,7 +1658,55 @@ class LMNBStation extends IPSModuleStrict
             $this->SetValue('MissingComponents', '');
         }
 
-        $position = 100;
+        $created = $this->MaintainVariable(
+            'WarningActive',
+            $this->Translate('Warning active'),
+            VARIABLETYPE_BOOLEAN,
+            $this->booleanPresentation($this->Translate('Yes'), $this->Translate('No')),
+            90,
+            true
+        );
+        if ($created) {
+            $this->SetValue('WarningActive', false);
+        }
+
+        $created = $this->MaintainVariable(
+            'ActiveWarningCount',
+            $this->Translate('Active warnings'),
+            VARIABLETYPE_INTEGER,
+            $this->countPresentation(),
+            100,
+            true
+        );
+        if ($created) {
+            $this->SetValue('ActiveWarningCount', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'WarningDetails',
+            $this->Translate('Warning details'),
+            VARIABLETYPE_STRING,
+            $this->multilineTextPresentation(),
+            110,
+            true
+        );
+        if ($created) {
+            $this->SetValue('WarningDetails', '');
+        }
+
+        $created = $this->MaintainVariable(
+            'LastWarning',
+            $this->Translate('Last warning'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            120,
+            true
+        );
+        if ($created) {
+            $this->SetValue('LastWarning', max(0, $this->ReadAttributeInteger('LastWarningNotification')));
+        }
+
+        $position = 200;
 
         foreach ($selectedComponents as $core => $definition) {
             $ident = $this->measurementIdent($core);
@@ -1666,6 +1871,29 @@ class LMNBStation extends IPSModuleStrict
         return [
             'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
             'MULTILINE'    => false
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function multilineTextPresentation(): array
+    {
+        return [
+            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'MULTILINE'    => true
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function countPresentation(): array
+    {
+        return [
+            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'MIN'          => 0,
+            'DIGITS'       => 0
         ];
     }
 
@@ -2092,7 +2320,7 @@ class LMNBStation extends IPSModuleStrict
         return implode(', ', $captions);
     }
 
-    private function markDataRetrievalFailure(): void
+    private function markDataRetrievalFailure(bool $sendNotifications = true): void
     {
         $station = $this->readCachedStation();
         if ($station === []) {
@@ -2103,6 +2331,7 @@ class LMNBStation extends IPSModuleStrict
                 -1,
                 ''
             );
+            $this->evaluateWarnings($sendNotifications);
             return;
         }
 
@@ -2117,6 +2346,7 @@ class LMNBStation extends IPSModuleStrict
                 -1,
                 ''
             );
+            $this->evaluateWarnings($sendNotifications);
             return;
         }
 
@@ -2131,6 +2361,7 @@ class LMNBStation extends IPSModuleStrict
 
         $this->writeComponentMeasurementStates($states);
         $this->evaluateMeasurementStatus($selectedComponents, $states);
+        $this->evaluateWarnings($sendNotifications);
     }
 
     private function setMeasurementStatusUnknown(): void
@@ -3060,6 +3291,389 @@ CSS;
     private function escapeHtml(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    private function evaluateWarnings(bool $sendNotifications): void
+    {
+        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
+            $this->WriteAttributeString('WarningStates', '{}');
+            $this->setWarningValues([]);
+            return;
+        }
+
+        $previousStates = $this->readWarningStates();
+        $currentStates = $this->buildCurrentWarningStates($previousStates);
+        $now = time();
+        $activated = [];
+        $reminders = [];
+        $resolved = [];
+        $reminderInterval = max(0, min(10080, $this->ReadPropertyInteger('WarningReminderInterval')));
+
+        foreach ($currentStates as $key => &$state) {
+            $previousState = $previousStates[$key] ?? null;
+            $notifiedAt = is_array($previousState) && is_int($previousState['notifiedAt'] ?? null)
+                ? max(0, $previousState['notifiedAt'])
+                : 0;
+            $state['notifiedAt'] = $notifiedAt;
+
+            if ($notifiedAt <= 0) {
+                $activated[$key] = $state;
+                continue;
+            }
+
+            if ($reminderInterval > 0 && ($now - $notifiedAt) >= ($reminderInterval * 60)) {
+                $reminders[$key] = $state;
+            }
+        }
+        unset($state);
+
+        foreach ($previousStates as $key => $state) {
+            if (!isset($currentStates[$key]) && is_array($state) && (int) ($state['notifiedAt'] ?? 0) > 0) {
+                $resolved[$key] = $state;
+            }
+        }
+
+        if ($sendNotifications && $activated !== []) {
+            $this->sendWarningStateNotification($activated, false, false);
+            foreach (array_keys($activated) as $key) {
+                $currentStates[$key]['notifiedAt'] = $now;
+            }
+            $this->setLastWarning($now);
+        }
+
+        if ($sendNotifications && $reminders !== []) {
+            $this->sendWarningStateNotification($reminders, false, true);
+            foreach (array_keys($reminders) as $key) {
+                $currentStates[$key]['notifiedAt'] = $now;
+            }
+            $this->setLastWarning($now);
+        }
+
+        if (
+            $sendNotifications
+            && $this->ReadPropertyBoolean('NotifyAllClear')
+            && $previousStates !== []
+            && $currentStates === []
+            && $resolved !== []
+        ) {
+            $this->sendWarningStateNotification($resolved, true, false);
+        }
+
+        $this->WriteAttributeString('WarningStates', $this->encodeJson($currentStates, '{}'));
+        $this->setWarningValues($currentStates);
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $previousStates
+     *
+     * @return array<string, array{detail: string, notifiedAt: int, type: string}>
+     */
+    private function buildCurrentWarningStates(array $previousStates): array
+    {
+        $warnings = [];
+        $dataStatus = $this->integerVariableValue('DataStatus', self::DATA_STATUS_UNKNOWN);
+        $maximumAge = $this->integerVariableValue('LastMeasurementAge', -1);
+        $missingComponents = $this->stringVariableValue('MissingComponents');
+
+        if ($dataStatus === self::DATA_STATUS_DELAYED && $this->ReadPropertyBoolean('WarnOnDelayedData')) {
+            $warnings[self::WARNING_KEY_DELAYED] = [
+                'detail'     => $maximumAge >= 0
+                    ? sprintf($this->Translate('Measurements are delayed; maximum age is %d minutes.'), $maximumAge)
+                    : $this->Translate('Measurements are delayed.'),
+                'notifiedAt' => 0,
+                'type'       => 'data'
+            ];
+        }
+
+        if (
+            in_array($dataStatus, [self::DATA_STATUS_PARTIALLY_MISSING, self::DATA_STATUS_NO_MEASUREMENTS], true)
+            && $this->ReadPropertyBoolean('WarnOnMissingData')
+        ) {
+            $warnings[self::WARNING_KEY_MISSING] = [
+                'detail'     => $missingComponents !== ''
+                    ? sprintf($this->Translate('Measurements are missing for: %s.'), $missingComponents)
+                    : $this->Translate('No current measurements are available.'),
+                'notifiedAt' => 0,
+                'type'       => 'data'
+            ];
+        }
+
+        if ($dataStatus === self::DATA_STATUS_API_ERROR && $this->ReadPropertyBoolean('WarnOnApiError')) {
+            $warnings[self::WARNING_KEY_API_ERROR] = [
+                'detail'     => $this->Translate('The LMNB API retrieval is currently disrupted.'),
+                'notifiedAt' => 0,
+                'type'       => 'data'
+            ];
+        }
+
+        $station = $this->readCachedStation();
+        $availableComponents = $this->buildAvailableComponents(
+            $station,
+            $this->readCachedComponentDefinitions()
+        );
+        $selectedComponents = $this->resolveSelectedComponents($availableComponents);
+        $thresholds = $this->configuredWarningThresholdMap();
+        $measurementStates = $this->readComponentMeasurementStates();
+
+        foreach ($thresholds as $core => $thresholdDefinition) {
+            if (($thresholdDefinition['enabled'] ?? false) !== true || !isset($selectedComponents[$core])) {
+                continue;
+            }
+
+            $key = 'threshold:' . $core;
+            $measurementState = $measurementStates[$core] ?? null;
+            $stateValid = is_array($measurementState)
+                && ($measurementState['status'] ?? null) === 'valid'
+                && $this->stateTimestamp($measurementState) > 0;
+
+            if (!$stateValid) {
+                if (isset($previousStates[$key]) && is_array($previousStates[$key])) {
+                    $warnings[$key] = [
+                        'detail'     => $this->stringValue($previousStates[$key]['detail'] ?? null),
+                        'notifiedAt' => 0,
+                        'type'       => 'threshold'
+                    ];
+                }
+                continue;
+            }
+
+            $value = $this->measurementVariableValue($core);
+            if ($value === null) {
+                continue;
+            }
+
+            $threshold = $thresholdDefinition['threshold'];
+            $hysteresis = max(0.0, $thresholdDefinition['hysteresis']);
+            $wasActive = isset($previousStates[$key]);
+            $active = $wasActive
+                ? $value >= ($threshold - $hysteresis)
+                : $value >= $threshold;
+
+            if (!$active) {
+                continue;
+            }
+
+            $definition = $selectedComponents[$core];
+            $caption = $this->Translate($this->stringValue($definition['caption'] ?? null, strtoupper($core)));
+            $unit = $this->stringValue($definition['unit'] ?? null);
+            $digits = max(0, min(6, $this->integerValue($definition['decimalPoints'] ?? null, 2)));
+            $valueText = $this->formatHistoryNumber($value, $digits);
+            $thresholdText = $this->formatHistoryNumber($threshold, $digits);
+            $unitSuffix = $unit !== '' ? ' ' . $unit : '';
+
+            $warnings[$key] = [
+                'detail'     => sprintf(
+                    $this->Translate('%s is %s%s; configured threshold is %s%s.'),
+                    $caption,
+                    $valueText,
+                    $unitSuffix,
+                    $thresholdText,
+                    $unitSuffix
+                ),
+                'notifiedAt' => 0,
+                'type'       => 'threshold'
+            ];
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function readWarningStates(): array
+    {
+        $json = $this->ReadAttributeString('WarningStates');
+        if ($json === '' || $json === '{}') {
+            return [];
+        }
+
+        try {
+            $states = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return [];
+        }
+
+        return is_array($states) && !array_is_list($states) ? $states : [];
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $states
+     */
+    private function setWarningValues(array $states): void
+    {
+        $details = [];
+        foreach ($states as $state) {
+            if (!is_array($state)) {
+                continue;
+            }
+            $detail = $this->stringValue($state['detail'] ?? null);
+            if ($detail !== '') {
+                $details[] = $detail;
+            }
+        }
+
+        if ($this->variableExists('WarningActive')) {
+            $this->SetValue('WarningActive', $states !== []);
+        }
+        if ($this->variableExists('ActiveWarningCount')) {
+            $this->SetValue('ActiveWarningCount', count($states));
+        }
+        if ($this->variableExists('WarningDetails')) {
+            $this->SetValue('WarningDetails', implode(PHP_EOL, $details));
+        }
+    }
+
+    private function setLastWarning(int $timestamp): void
+    {
+        $this->WriteAttributeInteger('LastWarningNotification', $timestamp);
+        if ($this->variableExists('LastWarning')) {
+            $this->SetValue('LastWarning', $timestamp);
+        }
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $states
+     */
+    private function sendWarningStateNotification(array $states, bool $recovery, bool $reminder): void
+    {
+        $details = [];
+        foreach ($states as $state) {
+            if (!is_array($state)) {
+                continue;
+            }
+            $detail = $this->stringValue($state['detail'] ?? null);
+            if ($detail !== '') {
+                $details[] = $detail;
+            }
+        }
+
+        $stationName = $this->warningStationName();
+        if ($recovery) {
+            $title = $this->Translate('LMNB all clear');
+            $text = sprintf($this->Translate('All warnings for %s have been cleared.'), $stationName);
+            $this->LogMessage($title . ': ' . $text, KL_NOTIFY);
+            $this->postWarningNotification($title, $text, true);
+            return;
+        }
+
+        $title = $reminder
+            ? $this->Translate('LMNB warning persists')
+            : $this->Translate('LMNB warning');
+        $detailText = implode(' | ', $details);
+        $text = $detailText !== ''
+            ? $stationName . ': ' . $detailText
+            : sprintf($this->Translate('A warning is active for %s.'), $stationName);
+
+        $this->LogMessage($title . ': ' . $text, KL_WARNING);
+        $this->postWarningNotification($title, $text, false);
+    }
+
+    private function postWarningNotification(string $title, string $text, bool $recovery): bool
+    {
+        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
+        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
+            $this->SendDebug(__FUNCTION__, 'No valid tile visualization selected; notification was only written to the log.', 0);
+            return false;
+        }
+
+        $targetID = $this->ReadPropertyInteger('WarningTargetID');
+        if ($targetID > 0 && !IPS_ObjectExists($targetID)) {
+            $targetID = 0;
+        }
+
+        $title = $this->truncateNotificationText($title, self::WARNING_TITLE_MAX_LENGTH);
+        $text = $this->truncateNotificationText($text, self::WARNING_TEXT_MAX_LENGTH);
+
+        try {
+            $result = VISU_PostNotification(
+                $visualizationID,
+                $title,
+                $text,
+                $recovery ? 'Info' : 'Warning',
+                $targetID
+            );
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            return false;
+        }
+
+        return $result !== false;
+    }
+
+    private function warningStationName(): string
+    {
+        $station = $this->readCachedStation();
+        return $this->stringValue(
+            $station['name'] ?? null,
+            $this->ReadPropertyString('StationCode')
+        );
+    }
+
+    private function truncateNotificationText(string $value, int $maximumLength): string
+    {
+        if ($maximumLength < 1) {
+            return '';
+        }
+
+        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+            if (mb_strlen($value, 'UTF-8') <= $maximumLength) {
+                return $value;
+            }
+
+            $truncated = mb_substr($value, 0, max(1, $maximumLength - 1), 'UTF-8');
+            return rtrim($truncated) . '…';
+        }
+
+        $characters = [];
+        if (preg_match_all('/./us', $value, $matches) === 1 || $matches[0] !== []) {
+            $characters = $matches[0];
+        }
+
+        if ($characters === []) {
+            return strlen($value) <= $maximumLength
+                ? $value
+                : rtrim(substr($value, 0, max(1, $maximumLength - 1))) . '…';
+        }
+
+        if (count($characters) <= $maximumLength) {
+            return $value;
+        }
+
+        return rtrim(implode('', array_slice($characters, 0, max(1, $maximumLength - 1)))) . '…';
+    }
+
+    private function measurementVariableValue(string $core): ?float
+    {
+        $variableID = @IPS_GetObjectIDByIdent($this->measurementIdent($core), $this->InstanceID);
+        if ($variableID === false) {
+            return null;
+        }
+
+        $value = GetValue($variableID);
+        return is_int($value) || is_float($value) ? (float) $value : null;
+    }
+
+    private function integerVariableValue(string $ident, int $fallback): int
+    {
+        $variableID = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+        if ($variableID === false) {
+            return $fallback;
+        }
+
+        $value = GetValue($variableID);
+        return is_int($value) ? $value : $fallback;
+    }
+
+    private function stringVariableValue(string $ident): string
+    {
+        $variableID = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+        if ($variableID === false) {
+            return '';
+        }
+
+        $value = GetValue($variableID);
+        return is_string($value) ? $value : '';
     }
 
     private function statusForException(Throwable $exception): int

@@ -36,6 +36,15 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 | `UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den Messwertabruf | `15` |
 | `StaleAfterMinutes` | Zeitgrenze in Minuten, nach der der letzte Wert einer ausgewählten Komponente als veraltet gilt | `180` |
 | `Components` | Gespeicherte Auswahl der anzulegenden und zu aktualisierenden Messkomponenten | alle verfügbaren Komponenten |
+| `WarningsEnabled` | Aktiviert die benutzerdefinierten Warnungen und Benachrichtigungen | `false` |
+| `WarningVisualizationID` | Kachelvisualisierung, an die Push-Benachrichtigungen gesendet werden | nicht gesetzt |
+| `WarningTargetID` | Optionales Objekt, das beim Antippen einer Push-Benachrichtigung geöffnet wird | nicht gesetzt |
+| `WarnOnDelayedData` | Warnt bei veralteten Messwerten | `true` |
+| `WarnOnMissingData` | Warnt bei teilweise oder vollständig fehlenden Messwerten | `true` |
+| `WarnOnApiError` | Warnt bei gestörten API-Abrufen | `true` |
+| `NotifyAllClear` | Sendet eine Entwarnung, wenn keine Warnung mehr aktiv ist | `true` |
+| `WarningReminderInterval` | Wiederholungsintervall aktiver Warnungen in Minuten; `0` deaktiviert Wiederholungen | `0` |
+| `WarningThresholds` | Individuelle Obergrenzen und Hysteresen je Messkomponente | keine |
 | `HistoryEnabled` | Aktiviert die historischen Messwertverläufe | `false` |
 | `HistoryPreset` | Standardzeitraum und Aggregation des Verlaufs; eine Auswahl in der Kachel wird separat gespeichert | letzte 7 Tage / Stundenwerte |
 | `HistoryUpdateInterval` | Aktualisierungsintervall des Verlaufs in Minuten; `0` deaktiviert den Verlaufstimer | `60` |
@@ -75,6 +84,10 @@ Einheit, Wertebereich und Nachkommastellen werden bevorzugt aus den Komponentenm
 | `MeasurementFault` | `true` bei verzögerten, teilweise oder vollständig fehlenden Messwerten sowie einem gestörten API-Abruf |
 | `LastMeasurementAge` | Höchstes Alter der jeweils letzten bekannten Messwerte aller ausgewählten Komponenten in Minuten |
 | `MissingComponents` | Namen der ausgewählten Komponenten, für die kein numerischer Wert vorliegt oder deren Abruf fehlgeschlagen ist |
+| `WarningActive` | `true`, sobald mindestens ein konfigurierter Warnzustand aktiv ist |
+| `ActiveWarningCount` | Anzahl der gleichzeitig aktiven Warnzustände |
+| `WarningDetails` | Mehrzeilige Beschreibung aller aktiven Warnzustände |
+| `LastWarning` | Zeitpunkt der letzten Warn- oder Wiederholungsbenachrichtigung |
 | `Measurement_*` | Ausgewählte Messkomponenten, beispielsweise `Measurement_PM10` oder `Measurement_NO2` |
 | `HistoryHtml` | Responsive HTML-Darstellung der historischen Messwertverläufe |
 | `HistoryLastUpdate` | Zeitpunkt der letzten erfolgreichen Verlaufsaktualisierung |
@@ -95,6 +108,16 @@ Der Datenstatus wird nach folgender Priorität gebildet:
 5. **Aktuell** – alle ausgewählten Komponenten besitzen ausreichend junge Werte.
 
 `MeasurementFault` wird bei verzögerten, vollständig oder teilweise fehlenden Messwerten sowie bei Abruffehlern gesetzt. Die frei einstellbare Altersgrenze verhindert, dass die übliche zeitversetzte Veröffentlichung der Stundenwerte vorschnell als Störung bewertet wird. Das maximale Messwertalter wird einmal pro Minute neu berechnet, auch wenn `UpdateInterval` auf `0` steht.
+
+## Benutzerdefinierte Warnungen
+
+Die Warnungsfunktion ist standardmäßig deaktiviert. Nach der Aktivierung können drei Zustände der Messwertüberwachung einzeln ausgewählt werden: verzögerte Daten, fehlende Daten und API-Abruffehler. Zusätzlich kann für jede aktuell ausgewählte Messkomponente eine eigene Obergrenze mit Hysterese hinterlegt werden. Eine Grenzwertwarnung wird aktiv, sobald der Messwert den Grenzwert erreicht oder überschreitet. Sie wird erst aufgehoben, wenn der Wert unter `Grenzwert − Hysterese` fällt.
+
+Warnungen arbeiten zustandsorientiert. Beim erstmaligen Aktivwerden wird genau eine Benachrichtigung ausgelöst. Ein optionales Wiederholungsintervall erinnert an weiterhin bestehende Warnungen; der Wert `0` deaktiviert Wiederholungen. Eine Entwarnung kann gesendet werden, sobald keine Warnung mehr aktiv ist. Wechsel zwischen verschiedenen Fehlerzuständen erzeugen eine neue Warnung, aber keine irreführende Zwischen-Entwarnung.
+
+Push-Benachrichtigungen werden über die ausgewählte Symcon-Kachelvisualisierung versendet. Das optionale Sprungziel legt fest, welches Objekt beim Antippen geöffnet wird. Unabhängig von der Push-Konfiguration werden aktive Warnungen in den Statusvariablen dargestellt und im Symcon-Log protokolliert. Über **Testbenachrichtigung senden** lässt sich die Konfiguration prüfen.
+
+Bei fehlenden oder fehlerhaften Komponentenabrufen bleiben bereits aktive Schadstoffgrenzwertwarnungen erhalten. Erst ein wieder gültiger Messwert unterhalb der Rücksetzschwelle kann eine solche Warnung aufheben; dadurch entsteht bei einem Kommunikationsfehler keine falsche Entwarnung.
 
 ## Historische Messwertverläufe
 
@@ -149,8 +172,9 @@ Ein manueller Abruf ist im Konfigurationsformular über **Messwerte jetzt aktual
 bool LMNBST_Initialize(int $InstanzID);
 bool LMNBST_UpdateValues(int $InstanzID);
 bool LMNBST_UpdateDataStatus(int $InstanzID);
+string LMNBST_SendTestWarning(int $InstanzID);
 bool LMNBST_UpdateHistory(int $InstanzID);
 string LMNBST_DeleteMeasurementVariable(int $InstanzID, string $Core);
 ```
 
-`LMNBST_Initialize()` lädt Stations- und Komponentenmetadaten neu und richtet die Aktualisierung nach einer verfügbaren Parent-Schnittstelle ein. `LMNBST_UpdateValues()` aktualisiert die ausgewählten aktuellen Messwerte sofort. `LMNBST_UpdateDataStatus()` bewertet Alter und Vollständigkeit der zuletzt bekannten Komponentenwerte ohne einen neuen API-Abruf. `LMNBST_UpdateHistory()` lädt den aktuell ausgewählten historischen Verlauf neu; ohne Kachelauswahl entspricht dieser dem konfigurierten Standardzeitraum. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.
+`LMNBST_Initialize()` lädt Stations- und Komponentenmetadaten neu und richtet die Aktualisierung nach einer verfügbaren Parent-Schnittstelle ein. `LMNBST_UpdateValues()` aktualisiert die ausgewählten aktuellen Messwerte sofort. `LMNBST_UpdateDataStatus()` bewertet Alter und Vollständigkeit der zuletzt bekannten Komponentenwerte ohne einen neuen API-Abruf und wertet dabei die konfigurierten Warnungen aus. `LMNBST_SendTestWarning()` sendet eine Testbenachrichtigung an die ausgewählte Kachelvisualisierung. `LMNBST_UpdateHistory()` lädt den aktuell ausgewählten historischen Verlauf neu; ohne Kachelauswahl entspricht dieser dem konfigurierten Standardzeitraum. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.

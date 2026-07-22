@@ -5,6 +5,24 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.16] - 2026-07-22
+
+### Hinzugefügt
+
+- Benutzerdefinierte Warnungen in der LMNB-Station auf Basis des vorhandenen Datenstatus und eigener Schadstoffgrenzwerte.
+- Konfigurierbare Push-Benachrichtigungen über eine ausgewählte Symcon-Kachelvisualisierung mit optionalem Sprungziel.
+- Getrennte Warnoptionen für verzögerte Messwerte, fehlende Messwerte und gestörte API-Abrufe.
+- Individuelle Obergrenze und Hysterese je ausgewählter Messkomponente.
+- Optionale Wiederholung weiterhin aktiver Warnungen sowie Entwarnung, sobald alle Warnzustände aufgehoben sind.
+- Neue Statusvariablen `WarningActive`, `ActiveWarningCount`, `WarningDetails` und `LastWarning`.
+- Testfunktion für die konfigurierte Push-Benachrichtigung.
+
+### Geändert
+
+- Grenzwertwarnungen werden nur anhand gültiger Komponentenstände neu bewertet. Bei einem vorübergehenden Abruffehler bleibt eine bereits aktive Grenzwertwarnung bestehen, bis wieder ein gültiger Messwert vorliegt.
+- Benachrichtigungen werden zustandsorientiert versendet und nicht bei jedem Aktualisierungszyklus erneut ausgelöst. Das optionale Wiederholungsintervall kann dieses Verhalten gezielt ergänzen.
+- Warnungen werden zusätzlich im Symcon-Log dokumentiert; ohne ausgewählte Kachelvisualisierung bleiben Statusvariablen und Logeintrag funktionsfähig.
+
 ## [1.15] - 2026-07-22
 
 ### Hinzugefügt

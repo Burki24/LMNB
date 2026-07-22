@@ -43,6 +43,134 @@
         },
         {
             "type": "ExpansionPanel",
+            "name": "WarningSettings",
+            "caption": "User-defined warnings",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "WarningsEnabled",
+                    "caption": "Enable user-defined warnings"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Warnings are evaluated after every measurement update and by the freshness timer. A notification is sent when a warning becomes active; repeated notifications are optional."
+                },
+                {
+                    "type": "SelectInstance",
+                    "name": "WarningVisualizationID",
+                    "caption": "Tile visualization for push notifications"
+                },
+                {
+                    "type": "SelectObject",
+                    "name": "WarningTargetID",
+                    "caption": "Object to open when tapping the notification"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "WarnOnDelayedData",
+                    "caption": "Warn about delayed measurements"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "WarnOnMissingData",
+                    "caption": "Warn about missing measurements"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "WarnOnApiError",
+                    "caption": "Warn about API retrieval errors"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "NotifyAllClear",
+                    "caption": "Send an all-clear notification when all warnings are cleared"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "WarningReminderInterval",
+                    "caption": "Repeat active warnings after",
+                    "suffix": " minutes",
+                    "minimum": 0,
+                    "maximum": 10080
+                },
+                {
+                    "type": "Label",
+                    "caption": "A reminder interval of 0 sends a notification only when a warning becomes active."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Configure individual upper limits for the selected measuring components. Hysteresis prevents repeated switching close to a threshold."
+                },
+                {
+                    "type": "Label",
+                    "name": "NoWarningComponents",
+                    "caption": "No selected measuring components are available for threshold warnings.",
+                    "visible": true
+                },
+                {
+                    "type": "List",
+                    "name": "WarningThresholds",
+                    "caption": "Pollutant thresholds",
+                    "visible": false,
+                    "add": false,
+                    "delete": false,
+                    "loadValuesFromConfiguration": false,
+                    "rowCount": 4,
+                    "columns": [
+                        {
+                            "name": "enabled",
+                            "caption": "Warn",
+                            "width": "70px",
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "name": "name",
+                            "caption": "Component",
+                            "width": "auto"
+                        },
+                        {
+                            "name": "core",
+                            "caption": "Code",
+                            "width": "75px",
+                            "save": true
+                        },
+                        {
+                            "name": "threshold",
+                            "caption": "Threshold",
+                            "width": "110px",
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "digits": 2,
+                                "minimum": -100000,
+                                "maximum": 100000
+                            }
+                        },
+                        {
+                            "name": "hysteresis",
+                            "caption": "Hysteresis",
+                            "width": "105px",
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "digits": 2,
+                                "minimum": 0,
+                                "maximum": 100000
+                            }
+                        },
+                        {
+                            "name": "unit",
+                            "caption": "Unit",
+                            "width": "90px"
+                        }
+                    ],
+                    "values": []
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "name": "StationInformation",
             "caption": "Station information",
             "expanded": true,
@@ -207,6 +335,13 @@
             "type": "Button",
             "name": "UpdateValues",
             "caption": "Update values now",
+            "onClick": ""
+        },
+        {
+            "type": "Button",
+            "name": "SendTestWarning",
+            "caption": "Send test notification",
+            "visible": false,
             "onClick": ""
         },
         {
