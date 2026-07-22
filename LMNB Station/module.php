@@ -10,7 +10,7 @@ class LMNBStation extends IPSModuleStrict
     private const TIMER_UPDATE = 'Update';
     private const TIMER_HISTORY = 'History';
     private const TIMER_PARENT_CONNECTION = 'ParentConnection';
-    private const PARENT_CONNECTION_DELAY_MS = 500;
+    private const PARENT_CONNECTION_DELAY_MS = 3_000;
     private const HISTORY_MAX_POINTS = 180;
 
     /**
@@ -173,6 +173,12 @@ class LMNBStation extends IPSModuleStrict
     {
         parent::Create();
 
+        $this->RegisterMessage(0, IPS_KERNELSTARTED);
+        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+        $this->RegisterMessage($this->InstanceID, IM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
+
         $this->RegisterPropertyString('StationCode', '');
         $this->RegisterPropertyInteger('UpdateInterval', 15);
         $this->RegisterPropertyString('Components', '[]');
@@ -199,7 +205,7 @@ class LMNBStation extends IPSModuleStrict
         $this->RegisterTimer(
             self::TIMER_PARENT_CONNECTION,
             0,
-            'IPS_ApplyChanges($_IPS["TARGET"]);'
+            'LMNBST_Initialize($_IPS["TARGET"]);'
         );
     }
 
@@ -218,12 +224,19 @@ class LMNBStation extends IPSModuleStrict
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         switch ($Message) {
+            case IPS_KERNELSTARTED:
+                $this->SendDebug(__FUNCTION__, 'Symcon kernel is ready.', 0);
+                $this->scheduleInitialization();
+                break;
+
             case FM_CONNECT:
-                $this->SendDebug(__FUNCTION__, 'LMNB API parent connected.', 0);
-                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, self::PARENT_CONNECTION_DELAY_MS);
+            case IM_CONNECT:
+                $this->SendDebug(__FUNCTION__, 'LMNB data-flow interface is available.', 0);
+                $this->scheduleInitialization();
                 break;
 
             case FM_DISCONNECT:
+            case IM_DISCONNECT:
                 $this->SendDebug(__FUNCTION__, 'LMNB API parent disconnected.', 0);
                 $this->SetTimerInterval(self::TIMER_UPDATE, 0);
                 $this->SetTimerInterval(self::TIMER_HISTORY, 0);
@@ -237,8 +250,11 @@ class LMNBStation extends IPSModuleStrict
     {
         parent::ApplyChanges();
 
+        $this->RegisterMessage(0, IPS_KERNELSTARTED);
         $this->RegisterMessage($this->InstanceID, FM_CONNECT);
         $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+        $this->RegisterMessage($this->InstanceID, IM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
 
         $this->SetTimerInterval(self::TIMER_UPDATE, 0);
         $this->SetTimerInterval(self::TIMER_HISTORY, 0);
@@ -251,63 +267,37 @@ class LMNBStation extends IPSModuleStrict
             return;
         }
 
+        $this->SetSummary($stationCode);
+
+        $station = $this->readCachedStation();
+        $componentDefinitions = $this->readCachedComponentDefinitions();
+        $cachedStationCode = $station['code'] ?? null;
+
+        if (!is_string($cachedStationCode) || strcasecmp($cachedStationCode, $stationCode) !== 0) {
+            $station = [];
+            $componentDefinitions = [];
+        }
+
+        if ($station !== []) {
+            $this->applyStationContext($station, $componentDefinitions);
+            $this->maintainHistoryVariables();
+            $this->setStationActive(($station['active'] ?? false) === true);
+        }
+
+        // During kernel start and repository/module updates the parent interface can
+        // temporarily be unavailable although the connection ID already exists.
+        // Never communicate with the parent from ApplyChanges itself. Initialization
+        // is deferred until KR_READY and after the interface has had time to reconnect.
+        if (IPS_GetKernelRunlevel() !== KR_READY) {
+            return;
+        }
+
         if (!$this->hasParent()) {
-            $this->SetSummary($stationCode);
             $this->SetStatus(self::STATUS_PARENT_MISSING);
             return;
         }
 
-        $apiAvailable = true;
-
-        try {
-            [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode);
-        } catch (Throwable $exception) {
-            $apiAvailable = false;
-            $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
-
-            $station = $this->readCachedStation();
-            $componentDefinitions = $this->readCachedComponentDefinitions();
-
-            if ($station === []) {
-                $this->SetSummary($stationCode);
-                $this->SetStatus($this->statusForException($exception));
-                $this->setConfiguredTimer();
-                return;
-            }
-        }
-
-        $this->applyStationContext($station, $componentDefinitions);
-        $this->maintainHistoryVariables();
-        $this->setHistoryTimer();
-
-        $stationActive = ($station['active'] ?? false) === true;
-        $this->setStationActive($stationActive);
-
-        if (!$stationActive) {
-            $this->SetStatus(IS_INACTIVE);
-
-            if ($apiAvailable && $this->ReadPropertyBoolean('HistoryEnabled') && IPS_GetKernelRunlevel() === KR_READY) {
-                $this->UpdateHistory();
-            }
-            return;
-        }
-
-        $this->setConfiguredTimer();
-
-        if (!$apiAvailable) {
-            $this->SetStatus(self::STATUS_API_ERROR);
-            return;
-        }
-
-        $this->SetStatus(IS_ACTIVE);
-
-        if (IPS_GetKernelRunlevel() === KR_READY) {
-            $this->UpdateValues();
-
-            if ($this->ReadPropertyBoolean('HistoryEnabled')) {
-                $this->UpdateHistory();
-            }
-        }
+        $this->scheduleInitialization();
     }
 
     public function GetConfigurationForm(): string
@@ -346,27 +336,10 @@ class LMNBStation extends IPSModuleStrict
             $errorMessage = $this->Translate('The station code is missing or invalid.');
         } elseif (!$this->hasParent()) {
             $errorMessage = $this->Translate('No LMNB API splitter is connected. Please select or create an LMNB Api parent instance.');
-        } elseif ($this->isParentReadyForRequests()) {
-            try {
-                [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode, true);
-            } catch (Throwable $exception) {
-                $this->SendDebug(
-                    __FUNCTION__,
-                    sprintf('Live metadata request failed, using cached metadata: %s', $exception->getMessage()),
-                    0
-                );
-
-                if ($station === [] || $componentDefinitions === []) {
-                    $errorMessage = sprintf(
-                        $this->Translate('The station information could not be loaded: %s'),
-                        $exception->getMessage()
-                    );
-                }
-            }
         } elseif ($station === [] || $componentDefinitions === []) {
             $errorMessage = sprintf(
                 $this->Translate('The station information could not be loaded: %s'),
-                $this->Translate('The LMNB API splitter is temporarily not ready.')
+                $this->Translate('Initialization is still pending. The form will be reloaded automatically.')
             );
         }
 
@@ -669,6 +642,54 @@ class LMNBStation extends IPSModuleStrict
         return $this->Translate('The variable was deleted successfully.');
     }
 
+    public function Initialize(): bool
+    {
+        $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+
+        $stationCode = trim($this->ReadPropertyString('StationCode'));
+        if (!$this->isValidCode($stationCode)) {
+            $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
+            return false;
+        }
+
+        if (!$this->isParentReadyForRequests()) {
+            $this->SendDebug(__FUNCTION__, 'Initialization postponed because the parent interface is not ready.', 0);
+            return false;
+        }
+
+        try {
+            [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode);
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->SetStatus($this->statusForException($exception));
+            return false;
+        }
+
+        $this->applyStationContext($station, $componentDefinitions);
+        $this->maintainHistoryVariables();
+
+        $stationActive = ($station['active'] ?? false) === true;
+        $this->setStationActive($stationActive);
+
+        if ($stationActive) {
+            $this->setConfiguredTimer();
+            $this->SetStatus(IS_ACTIVE);
+            $this->UpdateValues();
+        } else {
+            $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+            $this->SetStatus(IS_INACTIVE);
+        }
+
+        $this->setHistoryTimer();
+        if ($this->ReadPropertyBoolean('HistoryEnabled')) {
+            $this->UpdateHistory();
+        }
+
+        $this->ReloadForm();
+
+        return true;
+    }
+
     public function UpdateValues(): bool
     {
         $stationCode = trim($this->ReadPropertyString('StationCode'));
@@ -677,7 +698,7 @@ class LMNBStation extends IPSModuleStrict
             return false;
         }
 
-        if (!$this->hasParent()) {
+        if (!$this->isParentReadyForRequests()) {
             $this->SetStatus(self::STATUS_PARENT_MISSING);
             return false;
         }
@@ -776,7 +797,7 @@ class LMNBStation extends IPSModuleStrict
             return false;
         }
 
-        if (!$this->hasParent()) {
+        if (!$this->isParentReadyForRequests()) {
             $this->SetStatus(self::STATUS_PARENT_MISSING);
             return false;
         }
@@ -1618,6 +1639,19 @@ class LMNBStation extends IPSModuleStrict
         return @IPS_GetObjectIDByIdent($ident, $this->InstanceID) !== false;
     }
 
+    private function scheduleInitialization(): void
+    {
+        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->hasParent()) {
+            return;
+        }
+
+        $staggerMilliseconds = ($this->InstanceID % 10) * 200;
+        $this->SetTimerInterval(
+            self::TIMER_PARENT_CONNECTION,
+            self::PARENT_CONNECTION_DELAY_MS + $staggerMilliseconds
+        );
+    }
+
     private function setConfiguredTimer(): void
     {
         $intervalMinutes = max(0, min(1440, $this->ReadPropertyInteger('UpdateInterval')));
@@ -1930,16 +1964,14 @@ class LMNBStation extends IPSModuleStrict
         $lastTimestamp = $points[array_key_last($points)]['timestamp'];
         $timeRange = max(1, $lastTimestamp - $firstTimestamp);
 
-        $path = [];
+        $polylinePoints = [];
         $coordinates = [];
 
-        foreach ($points as $index => $point) {
+        foreach ($points as $point) {
             $x = $left + (($point['timestamp'] - $firstTimestamp) / $timeRange) * $plotWidth;
             $y = $top + (($maximum - $point['value']) / $range) * $plotHeight;
-            $xValue = $this->formatSvgNumber($x);
-            $yValue = $this->formatSvgNumber($y);
 
-            $path[] = ($index === 0 ? 'M ' : 'L ') . $xValue . ' ' . $yValue;
+            $polylinePoints[] = $this->formatSvgNumber($x) . ',' . $this->formatSvgNumber($y);
             $coordinates[] = ['x' => $x, 'y' => $y];
         }
 
@@ -1949,11 +1981,11 @@ class LMNBStation extends IPSModuleStrict
             $y = $top + $fraction * $plotHeight;
             $value = $maximum - $fraction * $range;
 
-            $grid[] = '<line class="grid" x1="' . $this->formatSvgNumber($left)
+            $grid[] = '<line class="lmnb-history-gridline" style="stroke:var(--grid) !important;stroke-width:1 !important" x1="' . $this->formatSvgNumber($left)
                 . '" y1="' . $this->formatSvgNumber($y)
                 . '" x2="' . $this->formatSvgNumber($width - $right)
                 . '" y2="' . $this->formatSvgNumber($y)
-                . '"/><text class="axis y" x="' . $this->formatSvgNumber($left - 9)
+                . '"/><text class="lmnb-history-axis-label lmnb-history-axis-y" style="fill:var(--muted) !important;font-size:12px !important;text-anchor:end" x="' . $this->formatSvgNumber($left - 9)
                 . '" y="' . $this->formatSvgNumber($y + 4)
                 . '">' . $this->escapeHtml($this->formatHistoryNumber($value, $digits)) . '</text>';
         }
@@ -1979,11 +2011,11 @@ class LMNBStation extends IPSModuleStrict
                 ? ' start'
                 : ($pointIndex === count($points) - 1 ? ' end' : '');
 
-            $xLabels[] = '<line class="grid vertical" x1="' . $this->formatSvgNumber($x)
+            $xLabels[] = '<line class="lmnb-history-gridline lmnb-history-gridline-vertical" style="stroke:var(--grid) !important;stroke-width:1 !important;opacity:.55" x1="' . $this->formatSvgNumber($x)
                 . '" y1="' . $this->formatSvgNumber($top)
                 . '" x2="' . $this->formatSvgNumber($x)
                 . '" y2="' . $this->formatSvgNumber($height - $bottom)
-                . '"/><text class="axis x' . $anchorClass . '" x="' . $this->formatSvgNumber($x)
+                . '"/><text class="lmnb-history-axis-label lmnb-history-axis-x' . $anchorClass . '" style="fill:var(--muted) !important;font-size:12px !important;text-anchor:middle" x="' . $this->formatSvgNumber($x)
                 . '" y="' . $this->formatSvgNumber($height - 14)
                 . '">' . $this->escapeHtml($this->formatHistoryTimestamp($point['timestamp'], $period)) . '</text>';
         }
@@ -1997,13 +2029,15 @@ class LMNBStation extends IPSModuleStrict
             $this->Translate('valid measuring points')
         );
 
-        return '<div class="lmnb-history-chart"><svg viewBox="0 0 800 270" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'
+        return '<div class="lmnb-history-chart"><svg class="lmnb-history-svg" viewBox="0 0 800 270" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'
             . $this->escapeHtml($aria) . '">'
             . implode('', $grid)
             . implode('', $xLabels)
-            . '<path class="series" d="' . implode(' ', $path) . '"/>'
-            . '<circle class="series-latest" cx="' . $this->formatSvgNumber($latestCoordinate['x'])
-            . '" cy="' . $this->formatSvgNumber($latestCoordinate['y']) . '" r="5"/>'
+            . '<polyline class="lmnb-history-series-line" points="' . implode(' ', $polylinePoints)
+            . '" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="fill:none !important;stroke:var(--accent) !important;stroke-width:2.6 !important"/>'
+            . '<circle class="lmnb-history-latest-point" cx="' . $this->formatSvgNumber($latestCoordinate['x'])
+            . '" cy="' . $this->formatSvgNumber($latestCoordinate['y'])
+            . '" r="5" style="fill:var(--accent) !important;stroke:var(--surface) !important;stroke-width:3 !important"/>'
             . '</svg></div>';
     }
 
@@ -2050,8 +2084,8 @@ class LMNBStation extends IPSModuleStrict
     {
         return <<<'CSS'
 :root{color-scheme:light dark;--text:#18212b;--muted:#5f6b78;--border:rgba(24,33,43,.16);--surface:rgba(255,255,255,.62);--accent:#1976d2;--grid:rgba(24,33,43,.12)}
-*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}.lmnb-history{padding:12px}.lmnb-history-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 14px}.lmnb-history-header h1{font-size:clamp(1.1rem,2.2vw,1.55rem);line-height:1.2;margin:0}.lmnb-history-header p,.lmnb-history-card-head p{margin:.3rem 0 0;color:var(--muted)}.lmnb-history-period{text-align:right;font-weight:700}.lmnb-history-period small{display:block;color:var(--muted);font-weight:500;margin-top:.25rem}.lmnb-history-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}.lmnb-history-card{min-width:0;border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--surface);box-shadow:0 5px 18px rgba(0,0,0,.05)}.lmnb-history-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.lmnb-history-card-head h2{font-size:1rem;margin:0}.lmnb-history-card-head>span{color:var(--muted);white-space:nowrap}.lmnb-history-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.lmnb-history-stats div{padding:7px 8px;border-radius:9px;background:color-mix(in srgb,var(--surface) 70%,var(--border))}.lmnb-history-stats span{display:block;color:var(--muted);font-size:.73rem}.lmnb-history-stats strong{display:block;margin-top:2px;font-size:.94rem}.lmnb-history-stats small{font-weight:500;color:var(--muted)}.lmnb-history-chart{width:100%;overflow:hidden;border-radius:10px;background:color-mix(in srgb,var(--surface) 82%,var(--border));margin-top:4px}.lmnb-history-chart svg{display:block;width:100%;height:auto;aspect-ratio:80/27}.grid{stroke:var(--grid);stroke-width:1}.grid.vertical{opacity:.55}.axis{fill:var(--muted);font-size:12px}.axis.y{text-anchor:end}.axis.x{text-anchor:middle}.axis.x.start{text-anchor:start}.axis.x.end{text-anchor:end}.series{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.series-latest{fill:var(--accent);stroke:var(--surface);stroke-width:3;vector-effect:non-scaling-stroke}.lmnb-history-card footer{color:var(--muted);font-size:.76rem;margin-top:4px}.lmnb-history-empty{display:grid;place-items:center;min-height:120px;text-align:center;color:var(--muted)}
-@media(max-width:560px){.lmnb-history{padding:8px}.lmnb-history-header{display:block}.lmnb-history-period{text-align:left;margin-top:8px}.lmnb-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lmnb-history-card{padding:11px}}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}.lmnb-history{padding:12px}.lmnb-history-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 14px}.lmnb-history-header h1{font-size:clamp(1.1rem,2.2vw,1.55rem);line-height:1.2;margin:0}.lmnb-history-header p,.lmnb-history-card-head p{margin:.3rem 0 0;color:var(--muted)}.lmnb-history-period{text-align:right;font-weight:700}.lmnb-history-period small{display:block;color:var(--muted);font-weight:500;margin-top:.25rem}.lmnb-history-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:14px}.lmnb-history-card{min-width:0;border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--surface);box-shadow:0 5px 18px rgba(0,0,0,.05)}.lmnb-history-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.lmnb-history-card-head h2{font-size:1rem;margin:0}.lmnb-history-card-head>span{color:var(--muted);white-space:nowrap}.lmnb-history-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.lmnb-history-stats div{padding:7px 8px;border-radius:9px;background:color-mix(in srgb,var(--surface) 70%,var(--border))}.lmnb-history-stats span{display:block;color:var(--muted);font-size:.73rem}.lmnb-history-stats strong{display:block;margin-top:2px;font-size:.94rem}.lmnb-history-stats small{font-weight:500;color:var(--muted)}.lmnb-history-chart{width:100%;overflow:hidden;border-radius:10px;background:color-mix(in srgb,var(--surface) 82%,var(--border));margin-top:4px}.lmnb-history-chart svg{display:block;width:100%;height:auto;aspect-ratio:80/27}.lmnb-history-gridline{stroke:var(--grid);stroke-width:1}.lmnb-history-gridline-vertical{opacity:.55}.lmnb-history-axis-label{fill:var(--muted);font-size:12px}.lmnb-history-axis-y{text-anchor:end}.lmnb-history-axis-x{text-anchor:middle}.lmnb-history-axis-x.start{text-anchor:start!important}.lmnb-history-axis-x.end{text-anchor:end!important}.lmnb-history-series-line{fill:none!important;stroke:var(--accent)!important;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.lmnb-history-latest-point{fill:var(--accent)!important;stroke:var(--surface)!important;stroke-width:3;vector-effect:non-scaling-stroke}.lmnb-history-card footer{color:var(--muted);font-size:.76rem;margin-top:4px}.lmnb-history-empty{display:grid;place-items:center;min-height:120px;text-align:center;color:var(--muted)}
+@media(max-width:560px){.lmnb-history{padding:8px}.lmnb-history-grid{grid-template-columns:1fr}.lmnb-history-header{display:block}.lmnb-history-period{text-align:left;margin-top:8px}.lmnb-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lmnb-history-card{padding:11px}}
 @media(prefers-color-scheme:dark){:root{--text:#edf2f7;--muted:#aeb9c5;--border:rgba(237,242,247,.17);--surface:rgba(20,27,35,.56);--accent:#74b9ff;--grid:rgba(237,242,247,.13)}.lmnb-history-card{box-shadow:0 5px 18px rgba(0,0,0,.18)}}
 CSS;
     }

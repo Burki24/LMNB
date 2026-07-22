@@ -91,7 +91,8 @@
             "Daily values": "Tageswerte",
             "Monthly values": "Monatswerte",
             "Annual values": "Jahreswerte",
-            "The LMNB API splitter is temporarily not ready.": "Der LMNB-API-Splitter ist vorübergehend noch nicht bereit."
+            "The LMNB API splitter is temporarily not ready.": "Der LMNB-API-Splitter ist vorübergehend noch nicht bereit.",
+            "Initialization is still pending. The form will be reloaded automatically.": "Die Initialisierung steht noch aus. Das Formular wird anschließend automatisch neu geladen."
         }
     }
 }

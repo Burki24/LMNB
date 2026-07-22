@@ -5,6 +5,16 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.12] - 2026-07-22
+
+### Behoben
+
+- Die LMNB-Station kommuniziert in `ApplyChanges()` und beim Aufbau des Konfigurationsformulars nicht mehr direkt mit dem API-Splitter. Die Initialisierung erfolgt nach `IPS_KERNELSTARTED`, `FM_CONNECT` beziehungsweise `IM_CONNECT` zeitversetzt über einen eigenen Timer.
+- Während Kernelstart und Repository-/Modulupdates wird dadurch nicht mehr auf eine noch nicht verfügbare Parent-Schnittstelle zugegriffen.
+- Historische SVG-Diagramme verwenden vollständig namespacete CSS-Klassen sowie explizite Inline-Attribute für Linie, Raster und Achsen. Dadurch können Symcon-Stile die Verlaufslinie nicht mehr füllen oder anderweitig verfälschen.
+- Das Konfigurationsformular nutzt ausschließlich zwischengespeicherte Stationsmetadaten und wird nach erfolgreicher verzögerter Initialisierung automatisch neu geladen.
+
+
 ## [1.11] - 2026-07-22
 
 ### Behoben

@@ -56,7 +56,7 @@ Neu verbundene Kindmodule erkennen den API-Splitter automatisch. Beim Trennen wi
 
 ## Messwerte und Aktualisierung
 
-Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden. Optional erzeugt es responsive historische Verlaufsdiagramme für Stunden-, Tages-, Monats- oder Jahreswerte. Jede Messkomponente wird wegen möglicher unterschiedlicher Einheiten in einer eigenen Grafik dargestellt.
+Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden. Optional erzeugt es responsive historische Verlaufsdiagramme für Stunden-, Tages-, Monats- oder Jahreswerte. Jede Messkomponente wird wegen möglicher unterschiedlicher Einheiten in einer eigenen Grafik dargestellt. Die Parent-Kommunikation wird beim Kernelstart und bei Modulupdates verzögert initialisiert; `ApplyChanges()` und das Konfigurationsformular greifen nicht direkt auf eine möglicherweise noch nicht verfügbare Schnittstelle zu.
 
 Unterstützt werden abhängig von der Station unter anderem:
 
@@ -78,7 +78,8 @@ Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröff
 - Native Variablen-Darstellungen statt klassischer Profile
 - Einheitliche Status- und Fehlerbehandlung
 - Automatische Parent-Lifecycle-Verarbeitung über `FM_CONNECT` und `FM_DISCONNECT`
-- Locale-unabhängige SVG-Erzeugung für historische Diagramme
+- Locale-unabhängige und gegen Symcon-Stylekonflikte gekapselte SVG-Erzeugung für historische Diagramme
+- Verzögerte Parent-Initialisierung nach Kernel- und Datenflussbereitschaft
 - Cache-Fallback im Stationsformular während eines Modulupdates
 
 ## Dokumentation
