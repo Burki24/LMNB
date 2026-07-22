@@ -17,7 +17,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 ### Behoben
 
 - Die interaktive Stationskachel reserviert oberhalb ihres Inhalts den Bereich der nativen Symcon-Kachelüberschrift. Eigene Überschrift und Zeitraumwahl werden dadurch nicht mehr von der Symcon-Titelleiste überdeckt und bleiben bedienbar.
-- Mausrad- und Touch-Scrollbewegungen innerhalb der interaktiven Stationskachel bleiben auf deren eigenen Scrollbereich begrenzt und werden nicht mehr an die übergeordnete Symcon-Seite weitergereicht.
+- Mausrad- und Touch-Scrollbewegungen bleiben innerhalb der interaktiven Stationskachel gekapselt, solange dort weiterer Inhalt in Bewegungsrichtung vorhanden ist. Am oberen beziehungsweise unteren Ende wird die Scrollbewegung wieder an die übergeordnete Symcon-Seite weitergegeben.
 
 ### Geändert
 
