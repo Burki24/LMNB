@@ -10,6 +10,8 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 - Auswahl der anzulegenden und zu aktualisierenden Messwertvariablen
 - Übernahme des jeweils jüngsten gültigen Stundenwerts
 - Konfigurierbares Aktualisierungsintervall
+- Komponentenbezogene Prüfung auf aktuelle, verzögerte, fehlende oder gestörte Messdaten
+- Minütliche Neubewertung des Messwertalters auch bei deaktiviertem Messwertabruf
 - Manueller Messwertabruf
 - Optionale historische Messwertverläufe als responsive HTML-Grafiken
 - Interaktive HTML-SDK-Kachel mit direkter Auswahl des dargestellten Zeitraums
@@ -31,7 +33,8 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 | Eigenschaft | Beschreibung | Standard |
 |---|---|---|
 | `StationCode` | API-Code der Messstation | leer |
-| `UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den Timer | `15` |
+| `UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den Messwertabruf | `15` |
+| `StaleAfterMinutes` | Zeitgrenze in Minuten, nach der der letzte Wert einer ausgewählten Komponente als veraltet gilt | `180` |
 | `Components` | Gespeicherte Auswahl der anzulegenden und zu aktualisierenden Messkomponenten | alle verfügbaren Komponenten |
 | `HistoryEnabled` | Aktiviert die historischen Messwertverläufe | `false` |
 | `HistoryPreset` | Standardzeitraum und Aggregation des Verlaufs; eine Auswahl in der Kachel wird separat gespeichert | letzte 7 Tage / Stundenwerte |
@@ -66,12 +69,32 @@ Einheit, Wertebereich und Nachkommastellen werden bevorzugt aus den Komponentenm
 |---|---|
 | `StationActive` | Aktivstatus der Messstation |
 | `LastMeasurement` | Zeitstempel des jüngsten übernommenen Messwerts |
-| `LastSuccessfulUpdate` | Zeitpunkt des letzten erfolgreichen API-Abrufs |
+| `LastSuccessfulUpdate` | Zeitpunkt des letzten vollständig erfolgreichen API-Abrufs |
+| `DataStatus` | Zusammenfassender Datenstatus: unbekannt, aktuell, verzögert, teilweise fehlend, keine Messwerte oder API-Abruf gestört |
+| `DataCurrent` | `true`, wenn alle ausgewählten Komponenten einen ausreichend jungen Messwert besitzen |
+| `MeasurementFault` | `true` bei verzögerten, teilweise oder vollständig fehlenden Messwerten sowie einem gestörten API-Abruf |
+| `LastMeasurementAge` | Höchstes Alter der jeweils letzten bekannten Messwerte aller ausgewählten Komponenten in Minuten |
+| `MissingComponents` | Namen der ausgewählten Komponenten, für die kein numerischer Wert vorliegt oder deren Abruf fehlgeschlagen ist |
 | `Measurement_*` | Ausgewählte Messkomponenten, beispielsweise `Measurement_PM10` oder `Measurement_NO2` |
 | `HistoryHtml` | Responsive HTML-Darstellung der historischen Messwertverläufe |
 | `HistoryLastUpdate` | Zeitpunkt der letzten erfolgreichen Verlaufsaktualisierung |
 
 Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `Measurement_*`-Variablen werden nicht automatisch gelöscht.
+
+
+## Messwert-Aktualität und Störungserkennung
+
+Nach jedem Messwertabruf speichert die Station den Zustand und den letzten bekannten Zeitstempel getrennt für jede ausgewählte Komponente. Dadurch kann beispielsweise ein aktueller PM10-Wert nicht verdecken, dass NO₂ bereits seit mehreren Stunden nicht mehr aktualisiert wurde. Ein numerischer Wert von `0` bleibt dabei ausdrücklich ein gültiger Messwert; `null`, fehlende oder nicht numerische Werte gelten als fehlend.
+
+Der Datenstatus wird nach folgender Priorität gebildet:
+
+1. **API-Abruf gestört** – mindestens eine ausgewählte Komponente konnte nicht erfolgreich abgerufen oder verarbeitet werden.
+2. **Keine Messwerte** – keine ausgewählte Komponente liefert einen gültigen numerischen Stundenwert.
+3. **Teilweise fehlend** – mindestens eine, aber nicht alle ausgewählten Komponenten liefern keinen gültigen Wert.
+4. **Verzögert** – alle Komponenten liefern Werte, mindestens ein jeweils letzter Wert ist aber älter als `StaleAfterMinutes`.
+5. **Aktuell** – alle ausgewählten Komponenten besitzen ausreichend junge Werte.
+
+`MeasurementFault` wird bei verzögerten, vollständig oder teilweise fehlenden Messwerten sowie bei Abruffehlern gesetzt. Die frei einstellbare Altersgrenze verhindert, dass die übliche zeitversetzte Veröffentlichung der Stundenwerte vorschnell als Störung bewertet wird. Das maximale Messwertalter wird einmal pro Minute neu berechnet, auch wenn `UpdateInterval` auf `0` steht.
 
 ## Historische Messwertverläufe
 
@@ -125,8 +148,9 @@ Ein manueller Abruf ist im Konfigurationsformular über **Messwerte jetzt aktual
 ```php
 bool LMNBST_Initialize(int $InstanzID);
 bool LMNBST_UpdateValues(int $InstanzID);
+bool LMNBST_UpdateDataStatus(int $InstanzID);
 bool LMNBST_UpdateHistory(int $InstanzID);
 string LMNBST_DeleteMeasurementVariable(int $InstanzID, string $Core);
 ```
 
-`LMNBST_Initialize()` lädt Stations- und Komponentenmetadaten neu und richtet die Aktualisierung nach einer verfügbaren Parent-Schnittstelle ein. `LMNBST_UpdateValues()` aktualisiert die ausgewählten aktuellen Messwerte sofort. `LMNBST_UpdateHistory()` lädt den aktuell ausgewählten historischen Verlauf neu; ohne Kachelauswahl entspricht dieser dem konfigurierten Standardzeitraum. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.
+`LMNBST_Initialize()` lädt Stations- und Komponentenmetadaten neu und richtet die Aktualisierung nach einer verfügbaren Parent-Schnittstelle ein. `LMNBST_UpdateValues()` aktualisiert die ausgewählten aktuellen Messwerte sofort. `LMNBST_UpdateDataStatus()` bewertet Alter und Vollständigkeit der zuletzt bekannten Komponentenwerte ohne einen neuen API-Abruf. `LMNBST_UpdateHistory()` lädt den aktuell ausgewählten historischen Verlauf neu; ohne Kachelauswahl entspricht dieser dem konfigurierten Standardzeitraum. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.

@@ -19,6 +19,30 @@
         },
         {
             "type": "ExpansionPanel",
+            "name": "FreshnessSettings",
+            "caption": "Measurement freshness and fault detection",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "The data status is evaluated separately for every selected measuring component. A recent value from one component cannot hide an outdated or missing value from another component."
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "StaleAfterMinutes",
+                    "caption": "Measurements are considered outdated after",
+                    "suffix": " minutes",
+                    "minimum": 1,
+                    "maximum": 10080
+                },
+                {
+                    "type": "Label",
+                    "caption": "Numeric zero values are valid measurements. Missing, null or non-numeric values are reported separately."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "name": "StationInformation",
             "caption": "Station information",
             "expanded": true,

@@ -56,7 +56,7 @@ Neu verbundene Kindmodule erkennen den API-Splitter automatisch. Beim Trennen wi
 
 ## Messwerte und Aktualisierung
 
-Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden. Optional erzeugt es responsive historische Verlaufsdiagramme für Stunden-, Tages-, Monats- oder Jahreswerte und stellt zusätzlich eine interaktive HTML-SDK-Kachel mit direkter Zeitraumwahl bereit. Jede Messkomponente wird wegen möglicher unterschiedlicher Einheiten in einer eigenen Grafik dargestellt. Die Parent-Kommunikation wird beim Kernelstart und bei Modulupdates verzögert initialisiert; `ApplyChanges()` und das Konfigurationsformular greifen nicht direkt auf eine möglicherweise noch nicht verfügbare Schnittstelle zu.
+Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden. Zusätzlich bewertet es jede ausgewählte Komponente getrennt auf fehlende, gestörte oder veraltete Messdaten. Ein konfigurierbarer Grenzwert legt fest, ab welchem Alter Daten als verzögert gelten; der Status und das maximale Alter werden unabhängig vom API-Abruf einmal pro Minute nachgeführt. Optional erzeugt es responsive historische Verlaufsdiagramme für Stunden-, Tages-, Monats- oder Jahreswerte und stellt zusätzlich eine interaktive HTML-SDK-Kachel mit direkter Zeitraumwahl bereit. Jede Messkomponente wird wegen möglicher unterschiedlicher Einheiten in einer eigenen Grafik dargestellt. Die Parent-Kommunikation wird beim Kernelstart und bei Modulupdates verzögert initialisiert; `ApplyChanges()` und das Konfigurationsformular greifen nicht direkt auf eine möglicherweise noch nicht verfügbare Schnittstelle zu.
 
 Unterstützt werden abhängig von der Station unter anderem:
 
@@ -82,6 +82,7 @@ Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröff
 - Interaktive Zeitraumwahl der Stationsverläufe über das abgesicherte Symcon HTML-SDK
 - Verzögerte Parent-Initialisierung nach Kernel- und Datenflussbereitschaft
 - Cache-Fallback im Stationsformular während eines Modulupdates
+- Komponentenbezogene Aktualitäts- und Störungsbewertung mit eigenem Minutentimer
 
 ## Dokumentation
 

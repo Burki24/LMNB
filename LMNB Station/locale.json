@@ -105,7 +105,24 @@
             "Monthly values": "Monatswerte",
             "Annual values": "Jahreswerte",
             "The LMNB API splitter is temporarily not ready.": "Der LMNB-API-Splitter ist vorübergehend noch nicht bereit.",
-            "Initialization is still pending. The form will be reloaded automatically.": "Die Initialisierung steht noch aus. Das Formular wird anschließend automatisch neu geladen."
+            "Initialization is still pending. The form will be reloaded automatically.": "Die Initialisierung steht noch aus. Das Formular wird anschließend automatisch neu geladen.",
+            "Measurement freshness and fault detection": "Messwert-Aktualität und Störungserkennung",
+            "The data status is evaluated separately for every selected measuring component. A recent value from one component cannot hide an outdated or missing value from another component.": "Der Datenstatus wird für jede ausgewählte Messkomponente getrennt bewertet. Ein aktueller Wert einer Komponente kann dadurch keinen veralteten oder fehlenden Wert einer anderen Komponente verdecken.",
+            "Measurements are considered outdated after": "Messwerte gelten als veraltet nach",
+            "Numeric zero values are valid measurements. Missing, null or non-numeric values are reported separately.": "Numerische Nullwerte sind gültige Messwerte. Fehlende, leere oder nicht numerische Werte werden gesondert ausgewiesen.",
+            "Data status": "Datenstatus",
+            "Data current": "Daten aktuell",
+            "Measurement fault": "Messung gestört",
+            "Maximum measurement age": "Maximales Messwertalter",
+            "Missing measuring components": "Fehlende Messkomponenten",
+            "Unknown": "Unbekannt",
+            "Current": "Aktuell",
+            "Delayed": "Verzögert",
+            "Partially missing": "Teilweise fehlend",
+            "No measurements": "Keine Messwerte",
+            "API retrieval failed": "API-Abruf gestört",
+            "Yes": "Ja",
+            "No": "Nein"
         }
     }
 }

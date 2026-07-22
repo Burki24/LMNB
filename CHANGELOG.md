@@ -5,6 +5,24 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.15] - 2026-07-22
+
+### Hinzugefügt
+
+- Komponentenbezogene Messwert-Aktualitäts- und Störungserkennung in der LMNB-Station.
+- Konfigurierbare Zeitgrenze `StaleAfterMinutes`; standardmäßig gelten Messwerte nach 180 Minuten als verzögert.
+- Neue Statusvariablen `DataStatus`, `DataCurrent`, `MeasurementFault`, `LastMeasurementAge` und `MissingComponents` mit nativen Symcon-Darstellungen.
+- Minütliche Neubewertung des maximalen Messwertalters, auch wenn der zyklische API-Abruf deaktiviert ist.
+- Zwischenspeicherung des letzten bekannten Messzeitpunkts je ausgewählter Komponente.
+
+### Geändert
+
+- Ein erfolgreicher API-Abruf ohne numerischen Wert wird nicht mehr pauschal als Modul-Kommunikationsfehler behandelt, sondern als teilweise oder vollständig fehlender Messwert ausgewiesen.
+- Numerische Nullwerte bleiben gültige Messwerte; `null`, fehlende und nicht numerische Werte werden als fehlend erkannt.
+- Der Status „Verzögert“ und die Störungsvariable werden erst gesetzt, wenn mindestens der jeweils letzte Wert einer ausgewählten Komponente die konfigurierte Altersgrenze überschreitet. Ein aktueller Wert einer anderen Komponente kann dies nicht verdecken.
+- Bei API-Fehlern bleiben vorhandene Messwerte und deren letzte Zeitstempel erhalten; der Datenstatus weist den Abruffehler separat aus.
+
+
 ## [1.14] - 2026-07-22
 
 ### Hinzugefügt

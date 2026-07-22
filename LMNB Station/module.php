@@ -10,7 +10,9 @@ class LMNBStation extends IPSModuleStrict
     private const TIMER_UPDATE = 'Update';
     private const TIMER_HISTORY = 'History';
     private const TIMER_PARENT_CONNECTION = 'ParentConnection';
+    private const TIMER_FRESHNESS = 'Freshness';
     private const PARENT_CONNECTION_DELAY_MS = 3_000;
+    private const FRESHNESS_TIMER_INTERVAL_MS = 60_000;
     private const HISTORY_MAX_POINTS = 180;
 
     /**
@@ -62,6 +64,13 @@ class LMNBStation extends IPSModuleStrict
     private const STATUS_PARENT_MISSING = 201;
     private const STATUS_API_ERROR = 202;
     private const STATUS_INVALID_RESPONSE = 203;
+
+    private const DATA_STATUS_UNKNOWN = 0;
+    private const DATA_STATUS_CURRENT = 1;
+    private const DATA_STATUS_DELAYED = 2;
+    private const DATA_STATUS_PARTIALLY_MISSING = 3;
+    private const DATA_STATUS_NO_MEASUREMENTS = 4;
+    private const DATA_STATUS_API_ERROR = 5;
 
     /**
      * Components which are present in the station metadata but are not intended
@@ -187,6 +196,7 @@ class LMNBStation extends IPSModuleStrict
 
         $this->RegisterPropertyString('StationCode', '');
         $this->RegisterPropertyInteger('UpdateInterval', 15);
+        $this->RegisterPropertyInteger('StaleAfterMinutes', 180);
         $this->RegisterPropertyString('Components', '[]');
         $this->RegisterPropertyBoolean('HistoryEnabled', false);
         $this->RegisterPropertyString('HistoryPreset', 'lastweek');
@@ -195,6 +205,7 @@ class LMNBStation extends IPSModuleStrict
 
         $this->RegisterAttributeString('StationMetadata', '{}');
         $this->RegisterAttributeString('ComponentMetadata', '[]');
+        $this->RegisterAttributeString('ComponentMeasurementStates', '{}');
         $this->RegisterAttributeString('SelectedHistoryPreset', '');
         $this->RegisterAttributeString('LastConfiguredHistoryPreset', '');
         $this->RegisterAttributeString('HistoryVisualizationCache', '{}');
@@ -217,6 +228,12 @@ class LMNBStation extends IPSModuleStrict
             self::TIMER_PARENT_CONNECTION,
             0,
             'LMNBST_Initialize($_IPS["TARGET"]);'
+        );
+
+        $this->RegisterTimer(
+            self::TIMER_FRESHNESS,
+            0,
+            'LMNBST_UpdateDataStatus($_IPS["TARGET"]);'
         );
     }
 
@@ -299,6 +316,8 @@ class LMNBStation extends IPSModuleStrict
                 $this->SetTimerInterval(self::TIMER_UPDATE, 0);
                 $this->SetTimerInterval(self::TIMER_HISTORY, 0);
                 $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+                $this->markDataRetrievalFailure();
+                $this->setFreshnessTimer();
                 $this->SetStatus(self::STATUS_PARENT_MISSING);
                 break;
         }
@@ -320,10 +339,12 @@ class LMNBStation extends IPSModuleStrict
         $this->SetTimerInterval(self::TIMER_UPDATE, 0);
         $this->SetTimerInterval(self::TIMER_HISTORY, 0);
         $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+        $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
 
         $stationCode = trim($this->ReadPropertyString('StationCode'));
         if (!$this->isValidCode($stationCode)) {
             $this->SetSummary('');
+            $this->setMeasurementStatusUnknown();
             $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
             return;
         }
@@ -342,7 +363,14 @@ class LMNBStation extends IPSModuleStrict
         if ($station !== []) {
             $this->applyStationContext($station, $componentDefinitions);
             $this->maintainHistoryVariables();
-            $this->setStationActive(($station['active'] ?? false) === true);
+            $stationActive = ($station['active'] ?? false) === true;
+            $this->setStationActive($stationActive);
+            if ($stationActive) {
+                $this->setFreshnessTimer();
+                $this->UpdateDataStatus();
+            } else {
+                $this->setMeasurementStatusUnknown();
+            }
         }
 
         // During kernel start and repository/module updates the parent interface can
@@ -722,6 +750,7 @@ class LMNBStation extends IPSModuleStrict
             [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode);
         } catch (Throwable $exception) {
             $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->markDataRetrievalFailure();
             $this->SetStatus($this->statusForException($exception));
             return false;
         }
@@ -734,10 +763,13 @@ class LMNBStation extends IPSModuleStrict
 
         if ($stationActive) {
             $this->setConfiguredTimer();
+            $this->setFreshnessTimer();
             $this->SetStatus(IS_ACTIVE);
             $this->UpdateValues();
         } else {
             $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+            $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
+            $this->setMeasurementStatusUnknown();
             $this->SetStatus(IS_INACTIVE);
         }
 
@@ -755,11 +787,13 @@ class LMNBStation extends IPSModuleStrict
     {
         $stationCode = trim($this->ReadPropertyString('StationCode'));
         if (!$this->isValidCode($stationCode)) {
+            $this->setMeasurementStatusUnknown();
             $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
             return false;
         }
 
         if (!$this->isParentReadyForRequests()) {
+            $this->markDataRetrievalFailure();
             $this->SetStatus(self::STATUS_PARENT_MISSING);
             return false;
         }
@@ -773,6 +807,7 @@ class LMNBStation extends IPSModuleStrict
                 $this->applyStationContext($station, $componentDefinitions);
             } catch (Throwable $exception) {
                 $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
+                $this->markDataRetrievalFailure();
                 $this->SetStatus($this->statusForException($exception));
                 return false;
             }
@@ -783,6 +818,8 @@ class LMNBStation extends IPSModuleStrict
 
         if (!$stationActive) {
             $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+            $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
+            $this->setMeasurementStatusUnknown();
             $this->SetStatus(IS_INACTIVE);
             return true;
         }
@@ -790,17 +827,24 @@ class LMNBStation extends IPSModuleStrict
         $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
         $selectedComponents = $this->resolveSelectedComponents($availableComponents);
         $this->maintainVariables($selectedComponents);
+        $this->setFreshnessTimer();
 
         if ($selectedComponents === []) {
+            $this->WriteAttributeString('ComponentMeasurementStates', '{}');
+            $this->setMeasurementStatusUnknown();
             $this->setLastSuccessfulUpdate(time());
             $this->SetStatus(IS_ACTIVE);
             return true;
         }
 
-        $latestTimestamp = 0;
-        $errors = [];
+        $previousStates = $this->readComponentMeasurementStates();
+        $measurementStates = [];
+        $requestErrors = [];
+        $requestFailureStatus = null;
 
-        foreach ($selectedComponents as $core => $definition) {
+        foreach (array_keys($selectedComponents) as $core) {
+            $previousTimestamp = $this->stateTimestamp($previousStates[$core] ?? null);
+
             try {
                 $data = $this->requestApi(
                     'GetStationData',
@@ -814,34 +858,65 @@ class LMNBStation extends IPSModuleStrict
 
                 $measurement = $this->findLatestMeasurement($data, $core);
                 if ($measurement === null) {
-                    $errors[] = sprintf('%s: no current value', $core);
+                    $measurementStates[$core] = [
+                        'status'    => 'missing',
+                        'timestamp' => $previousTimestamp
+                    ];
+                    $this->SendDebug(__FUNCTION__, sprintf('%s: no current numeric value', $core), 0);
                     continue;
                 }
 
                 $this->SetValue($this->measurementIdent($core), $measurement['value']);
-                $latestTimestamp = max($latestTimestamp, $measurement['timestamp']);
+                $measurementStates[$core] = [
+                    'status'    => 'valid',
+                    'timestamp' => $measurement['timestamp']
+                ];
                 $this->SendDebug(
                     __FUNCTION__,
                     sprintf('%s = %s at %s', $core, (string) $measurement['value'], date(DATE_ATOM, $measurement['timestamp'])),
                     0
                 );
             } catch (Throwable $exception) {
-                $errors[] = sprintf('%s: %s', $core, $exception->getMessage());
+                $measurementStates[$core] = [
+                    'status'    => 'api_error',
+                    'timestamp' => $previousTimestamp
+                ];
+                $requestErrors[] = sprintf('%s: %s', $core, $exception->getMessage());
+                $requestFailureStatus ??= $this->statusForException($exception);
             }
         }
 
-        if ($latestTimestamp > 0) {
-            $this->setLastMeasurement($latestTimestamp);
-        }
+        $this->writeComponentMeasurementStates($measurementStates);
+        $this->evaluateMeasurementStatus($selectedComponents, $measurementStates);
 
-        if ($errors !== []) {
-            $this->SendDebug(__FUNCTION__, implode(' | ', $errors), 0);
-            $this->SetStatus(self::STATUS_API_ERROR);
+        if ($requestErrors !== []) {
+            $this->SendDebug(__FUNCTION__, implode(' | ', $requestErrors), 0);
+            $this->SetStatus($requestFailureStatus ?? self::STATUS_API_ERROR);
             return false;
         }
 
+        // A successful API response can still contain no numeric value. This is
+        // represented by the data-status variables instead of an instance error.
         $this->setLastSuccessfulUpdate(time());
         $this->SetStatus(IS_ACTIVE);
+
+        return true;
+    }
+
+    public function UpdateDataStatus(): bool
+    {
+        $station = $this->readCachedStation();
+        if ($station === [] || ($station['active'] ?? false) !== true) {
+            $this->setMeasurementStatusUnknown();
+            return false;
+        }
+
+        $availableComponents = $this->buildAvailableComponents(
+            $station,
+            $this->readCachedComponentDefinitions()
+        );
+        $selectedComponents = $this->resolveSelectedComponents($availableComponents);
+        $this->evaluateMeasurementStatus($selectedComponents);
 
         return true;
     }
@@ -1333,22 +1408,7 @@ class LMNBStation extends IPSModuleStrict
             'StationActive',
             $this->Translate('Station active'),
             VARIABLETYPE_BOOLEAN,
-            [
-                'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-                'OPTIONS'      => $this->encodeJson(
-                    [
-                        [
-                            'Value'   => false,
-                            'Caption' => $this->Translate('Inactive')
-                        ],
-                        [
-                            'Value'   => true,
-                            'Caption' => $this->Translate('Active')
-                        ]
-                    ],
-                    '[]'
-                )
-            ],
+            $this->booleanPresentation($this->Translate('Active'), $this->Translate('Inactive')),
             10,
             true
         );
@@ -1357,7 +1417,7 @@ class LMNBStation extends IPSModuleStrict
             $this->SetValue('StationActive', false);
         }
 
-        $this->MaintainVariable(
+        $created = $this->MaintainVariable(
             'LastMeasurement',
             $this->Translate('Last measurement'),
             VARIABLETYPE_INTEGER,
@@ -1365,8 +1425,11 @@ class LMNBStation extends IPSModuleStrict
             20,
             true
         );
+        if ($created) {
+            $this->SetValue('LastMeasurement', 0);
+        }
 
-        $this->MaintainVariable(
+        $created = $this->MaintainVariable(
             'LastSuccessfulUpdate',
             $this->Translate('Last successful update'),
             VARIABLETYPE_INTEGER,
@@ -1374,6 +1437,69 @@ class LMNBStation extends IPSModuleStrict
             30,
             true
         );
+        if ($created) {
+            $this->SetValue('LastSuccessfulUpdate', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'DataStatus',
+            $this->Translate('Data status'),
+            VARIABLETYPE_INTEGER,
+            $this->dataStatusPresentation(),
+            40,
+            true
+        );
+        if ($created) {
+            $this->SetValue('DataStatus', self::DATA_STATUS_UNKNOWN);
+        }
+
+        $created = $this->MaintainVariable(
+            'DataCurrent',
+            $this->Translate('Data current'),
+            VARIABLETYPE_BOOLEAN,
+            $this->booleanPresentation($this->Translate('Yes'), $this->Translate('No')),
+            50,
+            true
+        );
+        if ($created) {
+            $this->SetValue('DataCurrent', false);
+        }
+
+        $created = $this->MaintainVariable(
+            'MeasurementFault',
+            $this->Translate('Measurement fault'),
+            VARIABLETYPE_BOOLEAN,
+            $this->booleanPresentation($this->Translate('Yes'), $this->Translate('No')),
+            60,
+            true
+        );
+        if ($created) {
+            $this->SetValue('MeasurementFault', false);
+        }
+
+        $created = $this->MaintainVariable(
+            'LastMeasurementAge',
+            $this->Translate('Maximum measurement age'),
+            VARIABLETYPE_INTEGER,
+            $this->measurementAgePresentation(),
+            70,
+            true
+        );
+        if ($created) {
+            $this->SetValue('LastMeasurementAge', -1);
+        }
+
+        $created = $this->MaintainVariable(
+            'MissingComponents',
+            $this->Translate('Missing measuring components'),
+            VARIABLETYPE_STRING,
+            $this->textPresentation(),
+            80,
+            true
+        );
+        if ($created) {
+            $this->SetValue('MissingComponents', '');
+        }
 
         $position = 100;
 
@@ -1428,6 +1554,119 @@ class LMNBStation extends IPSModuleStrict
         if ($created) {
             $this->SetValue('HistoryLastUpdate', 0);
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function booleanPresentation(string $trueCaption, string $falseCaption): array
+    {
+        return [
+            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'OPTIONS'      => $this->encodeJson(
+                [
+                    [
+                        'Value'   => false,
+                        'Caption' => $falseCaption
+                    ],
+                    [
+                        'Value'   => true,
+                        'Caption' => $trueCaption
+                    ]
+                ],
+                '[]'
+            )
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function dataStatusPresentation(): array
+    {
+        $captions = [
+            self::DATA_STATUS_UNKNOWN           => 'Unknown',
+            self::DATA_STATUS_CURRENT           => 'Current',
+            self::DATA_STATUS_DELAYED           => 'Delayed',
+            self::DATA_STATUS_PARTIALLY_MISSING => 'Partially missing',
+            self::DATA_STATUS_NO_MEASUREMENTS   => 'No measurements',
+            self::DATA_STATUS_API_ERROR         => 'API retrieval failed'
+        ];
+        $intervals = [];
+
+        foreach ($captions as $value => $caption) {
+            $intervals[] = [
+                'IntervalMinValue' => $value,
+                'IntervalMaxValue' => $value + 1,
+                'ConstantActive'   => true,
+                'ConstantValue'    => $this->Translate($caption),
+                'ConversionFactor' => 1,
+                'PrefixActive'     => false,
+                'PrefixValue'      => '',
+                'SuffixActive'     => false,
+                'SuffixValue'      => '',
+                'DigitsActive'     => false,
+                'DigitsValue'      => 0,
+                'IconActive'       => false,
+                'IconValue'        => '',
+                'ColorActive'      => false,
+                'Color'            => -1
+            ];
+        }
+
+        return [
+            'PRESENTATION'     => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'MIN'              => self::DATA_STATUS_UNKNOWN,
+            'MAX'              => self::DATA_STATUS_API_ERROR,
+            'INTERVALS_ACTIVE' => true,
+            'INTERVALS'        => $this->encodeJson($intervals, '[]')
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function measurementAgePresentation(): array
+    {
+        return [
+            'PRESENTATION'     => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'MIN'              => -1,
+            'SUFFIX'           => ' ' . $this->Translate('minutes'),
+            'INTERVALS_ACTIVE' => true,
+            'INTERVALS'        => $this->encodeJson(
+                [
+                    [
+                        'IntervalMinValue' => -1,
+                        'IntervalMaxValue' => 0,
+                        'ConstantActive'   => true,
+                        'ConstantValue'    => $this->Translate('Unknown'),
+                        'ConversionFactor' => 1,
+                        'PrefixActive'     => false,
+                        'PrefixValue'      => '',
+                        'SuffixActive'     => false,
+                        'SuffixValue'      => '',
+                        'DigitsActive'     => false,
+                        'DigitsValue'      => 0,
+                        'IconActive'       => false,
+                        'IconValue'        => '',
+                        'ColorActive'      => false,
+                        'Color'            => -1
+                    ]
+                ],
+                '[]'
+            )
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function textPresentation(): array
+    {
+        return [
+            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+            'MULTILINE'    => false
+        ];
     }
 
     /**
@@ -1677,6 +1916,259 @@ class LMNBStation extends IPSModuleStrict
         return array_values(array_filter($definitions, 'is_array'));
     }
 
+    /** @return array<string, array{status: string, timestamp: int}> */
+    private function readComponentMeasurementStates(): array
+    {
+        try {
+            $states = json_decode(
+                $this->ReadAttributeString('ComponentMeasurementStates'),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+        } catch (JsonException) {
+            return [];
+        }
+
+        if (!is_array($states) || array_is_list($states)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($states as $core => $state) {
+            if (!is_string($core) || !$this->isValidCode($core) || !is_array($state)) {
+                continue;
+            }
+
+            $status = $state['status'] ?? null;
+            if (!is_string($status) || !in_array($status, ['valid', 'missing', 'api_error'], true)) {
+                continue;
+            }
+
+            $result[$core] = [
+                'status'    => $status,
+                'timestamp' => $this->stateTimestamp($state)
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param array<string, array{status: string, timestamp: int}> $states
+     */
+    private function writeComponentMeasurementStates(array $states): void
+    {
+        $this->WriteAttributeString(
+            'ComponentMeasurementStates',
+            $this->encodeJson($states, '{}')
+        );
+    }
+
+    private function stateTimestamp(mixed $state): int
+    {
+        if (!is_array($state)) {
+            return 0;
+        }
+
+        $timestamp = $state['timestamp'] ?? null;
+
+        return is_int($timestamp) && $timestamp > 0 ? $timestamp : 0;
+    }
+
+    /**
+     * @param array<string, array<string, mixed>>                       $selectedComponents
+     * @param array<string, array{status: string, timestamp: int}>|null $states
+     */
+    private function evaluateMeasurementStatus(array $selectedComponents, ?array $states = null): void
+    {
+        if ($selectedComponents === []) {
+            $this->setMeasurementStatusUnknown();
+            return;
+        }
+
+        $states ??= $this->readComponentMeasurementStates();
+        if ($states === []) {
+            $this->setMeasurementStatusUnknown();
+            return;
+        }
+
+        $missingCores = [];
+        $apiErrorCores = [];
+        $staleCores = [];
+        $timestamps = [];
+        $validCount = 0;
+        $now = time();
+        $staleAfterMinutes = max(1, min(10080, $this->ReadPropertyInteger('StaleAfterMinutes')));
+
+        foreach (array_keys($selectedComponents) as $core) {
+            $state = $states[$core] ?? null;
+            if (!is_array($state)) {
+                $missingCores[] = $core;
+                continue;
+            }
+
+            $timestamp = $this->stateTimestamp($state);
+            if ($timestamp > 0) {
+                $timestamps[] = $timestamp;
+            }
+
+            $stateStatus = $state['status'] ?? null;
+            if ($stateStatus === 'api_error') {
+                $apiErrorCores[] = $core;
+                continue;
+            }
+
+            if ($stateStatus !== 'valid' || $timestamp <= 0) {
+                $missingCores[] = $core;
+                continue;
+            }
+
+            $validCount++;
+            $ageMinutes = max(0, intdiv(max(0, $now - $timestamp), 60));
+            if ($ageMinutes > $staleAfterMinutes) {
+                $staleCores[] = $core;
+            }
+        }
+
+        $maximumAge = -1;
+        if ($timestamps !== []) {
+            $oldestTimestamp = min($timestamps);
+            $maximumAge = max(0, intdiv(max(0, $now - $oldestTimestamp), 60));
+            $this->setLastMeasurement(max($timestamps));
+        } else {
+            $this->setLastMeasurement(0);
+        }
+
+        if ($apiErrorCores !== []) {
+            $dataStatus = self::DATA_STATUS_API_ERROR;
+        } elseif ($validCount === 0) {
+            $dataStatus = self::DATA_STATUS_NO_MEASUREMENTS;
+        } elseif ($missingCores !== []) {
+            $dataStatus = self::DATA_STATUS_PARTIALLY_MISSING;
+        } elseif ($staleCores !== []) {
+            $dataStatus = self::DATA_STATUS_DELAYED;
+        } else {
+            $dataStatus = self::DATA_STATUS_CURRENT;
+        }
+
+        $fault = in_array(
+            $dataStatus,
+            [
+                self::DATA_STATUS_DELAYED,
+                self::DATA_STATUS_PARTIALLY_MISSING,
+                self::DATA_STATUS_NO_MEASUREMENTS,
+                self::DATA_STATUS_API_ERROR
+            ],
+            true
+        );
+
+        $affectedCores = array_values(array_unique(array_merge($missingCores, $apiErrorCores)));
+        $missingComponents = $this->componentCaptionList($affectedCores, $selectedComponents);
+
+        $this->setMeasurementStatusValues(
+            $dataStatus,
+            $dataStatus === self::DATA_STATUS_CURRENT,
+            $fault,
+            $maximumAge,
+            $missingComponents
+        );
+    }
+
+    /**
+     * @param list<string>                            $cores
+     * @param array<string, array<string, mixed>>      $components
+     */
+    private function componentCaptionList(array $cores, array $components): string
+    {
+        $captions = [];
+
+        foreach ($cores as $core) {
+            $definition = $components[$core] ?? [];
+            $caption = $this->stringValue($definition['caption'] ?? null, strtoupper($core));
+            $captions[] = $this->Translate($caption);
+        }
+
+        return implode(', ', $captions);
+    }
+
+    private function markDataRetrievalFailure(): void
+    {
+        $station = $this->readCachedStation();
+        if ($station === []) {
+            $this->setMeasurementStatusValues(
+                self::DATA_STATUS_API_ERROR,
+                false,
+                true,
+                -1,
+                ''
+            );
+            return;
+        }
+
+        $selectedComponents = $this->resolveSelectedComponents(
+            $this->buildAvailableComponents($station, $this->readCachedComponentDefinitions())
+        );
+        if ($selectedComponents === []) {
+            $this->setMeasurementStatusValues(
+                self::DATA_STATUS_API_ERROR,
+                false,
+                true,
+                -1,
+                ''
+            );
+            return;
+        }
+
+        $previousStates = $this->readComponentMeasurementStates();
+        $states = [];
+        foreach (array_keys($selectedComponents) as $core) {
+            $states[$core] = [
+                'status'    => 'api_error',
+                'timestamp' => $this->stateTimestamp($previousStates[$core] ?? null)
+            ];
+        }
+
+        $this->writeComponentMeasurementStates($states);
+        $this->evaluateMeasurementStatus($selectedComponents, $states);
+    }
+
+    private function setMeasurementStatusUnknown(): void
+    {
+        $this->setMeasurementStatusValues(
+            self::DATA_STATUS_UNKNOWN,
+            false,
+            false,
+            -1,
+            ''
+        );
+    }
+
+    private function setMeasurementStatusValues(
+        int $dataStatus,
+        bool $dataCurrent,
+        bool $measurementFault,
+        int $maximumAge,
+        string $missingComponents
+    ): void
+    {
+        if ($this->variableExists('DataStatus')) {
+            $this->SetValue('DataStatus', $dataStatus);
+        }
+        if ($this->variableExists('DataCurrent')) {
+            $this->SetValue('DataCurrent', $dataCurrent);
+        }
+        if ($this->variableExists('MeasurementFault')) {
+            $this->SetValue('MeasurementFault', $measurementFault);
+        }
+        if ($this->variableExists('LastMeasurementAge')) {
+            $this->SetValue('LastMeasurementAge', $maximumAge);
+        }
+        if ($this->variableExists('MissingComponents')) {
+            $this->SetValue('MissingComponents', $missingComponents);
+        }
+    }
+
     private function setStationActive(bool $active): void
     {
         if ($this->variableExists('StationActive')) {
@@ -1720,6 +2212,16 @@ class LMNBStation extends IPSModuleStrict
     {
         $intervalMinutes = max(0, min(1440, $this->ReadPropertyInteger('UpdateInterval')));
         $this->SetTimerInterval(self::TIMER_UPDATE, $intervalMinutes * 60_000);
+    }
+
+    private function setFreshnessTimer(): void
+    {
+        $station = $this->readCachedStation();
+        $stationActive = ($station['active'] ?? false) === true;
+        $this->SetTimerInterval(
+            self::TIMER_FRESHNESS,
+            $stationActive ? self::FRESHNESS_TIMER_INTERVAL_MS : 0
+        );
     }
 
     private function setHistoryTimer(): void
