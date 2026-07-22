@@ -85,7 +85,9 @@ Verfügbare Voreinstellungen:
 - Monatswerte seit Aufzeichnungsbeginn
 - Jahreswerte seit Aufzeichnungsbeginn
 
-Jede Grafik zeigt den aktuellen, minimalen, mittleren und maximalen Wert sowie den ausgewerteten Zeitraum. Der Hintergrund ist transparent; Farben und Kontraste passen sich automatisch an helle und dunkle Visualisierungen an. Zur Begrenzung der HTML-Größe wird die dargestellte Kurve bei sehr langen Zeitreihen gleichmäßig auf höchstens 180 Punkte reduziert. Die Kennzahlen werden weiterhin aus allen gültigen API-Werten berechnet.
+Jede Grafik zeigt den aktuellen, minimalen, mittleren und maximalen Wert sowie den ausgewerteten Zeitraum. Der Hintergrund ist transparent; Farben und Kontraste passen sich automatisch an helle und dunkle Visualisierungen an. Die SVG-Koordinaten werden unabhängig von der Ländereinstellung des Symcon-Servers mit Dezimalpunkt erzeugt. Zur Begrenzung der HTML-Größe wird die dargestellte Kurve bei sehr langen Zeitreihen gleichmäßig auf höchstens 180 Punkte reduziert. Die Kennzahlen werden weiterhin aus allen gültigen API-Werten berechnet.
+
+Beim Laden des Konfigurationsformulars werden vorhandene Stations- und Komponentenmetadaten aus dem Modulcache verwendet, solange der API-Splitter während eines Modulupdates noch nicht vollständig bereit ist. Dadurch bleibt das Formular ohne temporäre Interface-Warnung nutzbar.
 
 ## Erhaltene Variablen
 

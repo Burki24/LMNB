@@ -90,7 +90,8 @@
             "Hourly values": "Stundenwerte",
             "Daily values": "Tageswerte",
             "Monthly values": "Monatswerte",
-            "Annual values": "Jahreswerte"
+            "Annual values": "Jahreswerte",
+            "The LMNB API splitter is temporarily not ready.": "Der LMNB-API-Splitter ist vorübergehend noch nicht bereit."
         }
     }
 }

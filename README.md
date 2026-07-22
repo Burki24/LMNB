@@ -78,6 +78,8 @@ Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröff
 - Native Variablen-Darstellungen statt klassischer Profile
 - Einheitliche Status- und Fehlerbehandlung
 - Automatische Parent-Lifecycle-Verarbeitung über `FM_CONNECT` und `FM_DISCONNECT`
+- Locale-unabhängige SVG-Erzeugung für historische Diagramme
+- Cache-Fallback im Stationsformular während eines Modulupdates
 
 ## Dokumentation
 

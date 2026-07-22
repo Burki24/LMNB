@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
+
+## [1.11] - 2026-07-22
+
+### Behoben
+
+- SVG-Koordinaten der historischen Diagramme werden unabhängig von der Server-Ländereinstellung mit Dezimalpunkt erzeugt; dadurch entstehen unter deutscher Locale keine fehlerhaften Zickzack-Kurven mehr.
+- Das Konfigurationsformular verwendet während eines Modulupdates vorhandene Stations- und Komponentenmetadaten aus dem Cache und löst keine sichtbare Interface-Warnung mehr aus.
+- Historische Diagramme erhalten mehr Mindestbreite, eine klarere Linienführung, dezente Rasterlinien und eine Markierung des jüngsten Messpunkts.
+
+
 ## [1.10] - 2026-07-22
 
 ### Hinzugefügt
