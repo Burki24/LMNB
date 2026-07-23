@@ -14,6 +14,9 @@ class LMNBStation extends IPSModuleStrict
     private const PARENT_CONNECTION_DELAY_MS = 3_000;
     private const FRESHNESS_TIMER_INTERVAL_MS = 60_000;
     private const HISTORY_MAX_POINTS = 180;
+    private const HISTORY_CUSTOM_PRESET = 'custom';
+    private const HISTORY_TIMEZONE = 'Europe/Berlin';
+    private const HISTORY_CUSTOM_MAX_HOURLY_DAYS = 366;
 
     /**
      * Supported history presets. Each preset maps to parameters understood by
@@ -57,6 +60,12 @@ class LMNBStation extends IPSModuleStrict
             'timespan' => 'all',
             'caption'       => 'Annual values since recording began',
             'buttonCaption' => 'Years'
+        ],
+        self::HISTORY_CUSTOM_PRESET => [
+            'period'   => '1h',
+            'timespan' => 'custom',
+            'caption'       => 'Custom period',
+            'buttonCaption' => 'Custom'
         ]
     ];
 
@@ -225,6 +234,11 @@ class LMNBStation extends IPSModuleStrict
         $this->RegisterAttributeInteger('LastWarningNotification', 0);
         $this->RegisterAttributeString('SelectedHistoryPreset', '');
         $this->RegisterAttributeString('LastConfiguredHistoryPreset', '');
+        $this->RegisterAttributeString('HistoryCustomStartDate', '');
+        $this->RegisterAttributeInteger('HistoryCustomStartHour', -1);
+        $this->RegisterAttributeString('HistoryCustomEndDate', '');
+        $this->RegisterAttributeInteger('HistoryCustomEndHour', -1);
+        $this->RegisterAttributeString('HistoryCustomPeriod', '1h');
         $this->RegisterAttributeString('HistoryVisualizationCache', '{}');
 
         $this->SetVisualizationType(1);
@@ -279,12 +293,42 @@ class LMNBStation extends IPSModuleStrict
                 }
 
                 $previousPreset = $this->selectedHistoryPresetKey();
+                if ($Value === self::HISTORY_CUSTOM_PRESET) {
+                    $this->ensureCustomHistorySelectionStored();
+                }
                 $this->WriteAttributeString('SelectedHistoryPreset', $Value);
 
                 if (!$this->UpdateHistory()) {
                     $this->WriteAttributeString('SelectedHistoryPreset', $previousPreset);
                     $this->pushHistoryVisualizationUpdate(
                         $this->Translate('The selected period could not be loaded. The last available data remains displayed.')
+                    );
+                }
+                break;
+
+            case 'ApplyCustomHistoryRange':
+                if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
+                    throw new RuntimeException($this->Translate('Historical measurement trends are disabled.'));
+                }
+
+                try {
+                    $selection = $this->decodeCustomHistorySelection($Value);
+                } catch (InvalidArgumentException $exception) {
+                    $this->pushHistoryVisualizationUpdate($exception->getMessage());
+                    break;
+                }
+
+                $previousPreset = $this->selectedHistoryPresetKey();
+                $previousSelection = $this->customHistorySelection();
+
+                $this->writeCustomHistorySelection($selection);
+                $this->WriteAttributeString('SelectedHistoryPreset', self::HISTORY_CUSTOM_PRESET);
+
+                if (!$this->UpdateHistory()) {
+                    $this->writeCustomHistorySelection($previousSelection);
+                    $this->WriteAttributeString('SelectedHistoryPreset', $previousPreset);
+                    $this->pushHistoryVisualizationUpdate(
+                        $this->Translate('The selected custom period could not be loaded. The last available data remains displayed.')
                     );
                 }
                 break;
@@ -1058,10 +1102,7 @@ class LMNBStation extends IPSModuleStrict
             $data = $this->requestApi(
                 'GetStationData',
                 $stationCode,
-                [
-                    'period'   => $preset['period'],
-                    'timespan' => $preset['timespan']
-                ]
+                $this->historyRequestParameters($presetKey, $preset)
             );
 
             $rows = $this->normalizeHistoryRows($data);
@@ -1070,7 +1111,7 @@ class LMNBStation extends IPSModuleStrict
 
             $this->SetValue('HistoryHtml', $html);
             $this->SetValue('HistoryLastUpdate', time());
-            $this->writeHistoryVisualizationCache($presetKey, $historyComponents, $series);
+            $this->writeHistoryVisualizationCache($presetKey, $preset, $historyComponents, $series);
             $this->pushHistoryVisualizationUpdate();
 
             $stationActive = ($station['active'] ?? false) === true;
@@ -3082,7 +3123,9 @@ CSS;
     {
         $preset = $this->ReadPropertyString('HistoryPreset');
 
-        return isset(self::HISTORY_PRESETS[$preset]) ? $preset : 'lastweek';
+        return isset(self::HISTORY_PRESETS[$preset]) && $preset !== self::HISTORY_CUSTOM_PRESET
+            ? $preset
+            : 'lastweek';
     }
 
     private function selectedHistoryPresetKey(): string
@@ -3098,8 +3141,201 @@ CSS;
     private function historyPreset(?string $presetKey = null): array
     {
         $presetKey ??= $this->selectedHistoryPresetKey();
+        $preset = self::HISTORY_PRESETS[$presetKey] ?? self::HISTORY_PRESETS['lastweek'];
 
-        return self::HISTORY_PRESETS[$presetKey] ?? self::HISTORY_PRESETS['lastweek'];
+        if ($presetKey === self::HISTORY_CUSTOM_PRESET) {
+            $preset['period'] = $this->customHistorySelection()['period'];
+        }
+
+        return $preset;
+    }
+
+    /**
+     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset
+     *
+     * @return array<string, mixed>
+     */
+    private function historyRequestParameters(string $presetKey, array $preset): array
+    {
+        if ($presetKey !== self::HISTORY_CUSTOM_PRESET) {
+            return [
+                'period'   => $preset['period'],
+                'timespan' => $preset['timespan']
+            ];
+        }
+
+        $selection = $this->customHistorySelection();
+        $this->validateCustomHistoryRange($selection);
+
+        return [
+            'period'   => $selection['period'],
+            'timespan' => 'custom',
+            'start'    => [
+                'date' => $this->apiHistoryDate($selection['startDate']),
+                'hour' => sprintf('%02d', $selection['startHour'])
+            ],
+            'end'      => [
+                'date' => $this->apiHistoryDate($selection['endDate']),
+                'hour' => sprintf('%02d', $selection['endHour'])
+            ]
+        ];
+    }
+
+    /**
+     * @return array{startDate: string, startHour: int, endDate: string, endHour: int, period: string}
+     */
+    private function customHistorySelection(): array
+    {
+        $timezone = new DateTimeZone(self::HISTORY_TIMEZONE);
+        $now = new DateTimeImmutable('now', $timezone);
+        $end = $now->setTime((int) $now->format('G'), 0);
+        $start = $end->modify('-7 days');
+
+        $startDate = $this->ReadAttributeString('HistoryCustomStartDate');
+        $endDate = $this->ReadAttributeString('HistoryCustomEndDate');
+        $startHour = $this->ReadAttributeInteger('HistoryCustomStartHour');
+        $endHour = $this->ReadAttributeInteger('HistoryCustomEndHour');
+        $period = $this->ReadAttributeString('HistoryCustomPeriod');
+
+        if (!$this->isIsoHistoryDate($startDate)) {
+            $startDate = $start->format('Y-m-d');
+        }
+        if (!$this->isIsoHistoryDate($endDate)) {
+            $endDate = $end->format('Y-m-d');
+        }
+        if ($startHour < 0 || $startHour > 23) {
+            $startHour = (int) $start->format('G');
+        }
+        if ($endHour < 0 || $endHour > 23) {
+            $endHour = (int) $end->format('G');
+        }
+        if (!in_array($period, ['1h', '24h', '1m', '1y'], true)) {
+            $period = '1h';
+        }
+
+        return [
+            'startDate' => $startDate,
+            'startHour' => $startHour,
+            'endDate'   => $endDate,
+            'endHour'   => $endHour,
+            'period'    => $period
+        ];
+    }
+
+    private function ensureCustomHistorySelectionStored(): void
+    {
+        $this->writeCustomHistorySelection($this->customHistorySelection());
+    }
+
+    /**
+     * @param array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} $selection
+     */
+    private function writeCustomHistorySelection(array $selection): void
+    {
+        $this->WriteAttributeString('HistoryCustomStartDate', $selection['startDate']);
+        $this->WriteAttributeInteger('HistoryCustomStartHour', $selection['startHour']);
+        $this->WriteAttributeString('HistoryCustomEndDate', $selection['endDate']);
+        $this->WriteAttributeInteger('HistoryCustomEndHour', $selection['endHour']);
+        $this->WriteAttributeString('HistoryCustomPeriod', $selection['period']);
+    }
+
+    /**
+     * @return array{startDate: string, startHour: int, endDate: string, endHour: int, period: string}
+     */
+    private function decodeCustomHistorySelection(mixed $value): array
+    {
+        if (!is_string($value) || trim($value) === '') {
+            throw new InvalidArgumentException($this->Translate('The custom history selection is invalid.'));
+        }
+
+        try {
+            $decoded = json_decode($value, true, 16, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException($this->Translate('The custom history selection is invalid.'), 0, $exception);
+        }
+
+        if (!is_array($decoded) || array_is_list($decoded)) {
+            throw new InvalidArgumentException($this->Translate('The custom history selection is invalid.'));
+        }
+
+        $selection = [
+            'startDate' => is_string($decoded['startDate'] ?? null) ? trim($decoded['startDate']) : '',
+            'startHour' => is_int($decoded['startHour'] ?? null) ? $decoded['startHour'] : -1,
+            'endDate'   => is_string($decoded['endDate'] ?? null) ? trim($decoded['endDate']) : '',
+            'endHour'   => is_int($decoded['endHour'] ?? null) ? $decoded['endHour'] : -1,
+            'period'    => is_string($decoded['period'] ?? null) ? trim($decoded['period']) : ''
+        ];
+
+        $this->validateCustomHistoryRange($selection);
+
+        return $selection;
+    }
+
+    /**
+     * @param array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} $selection
+     */
+    private function validateCustomHistoryRange(array $selection): void
+    {
+        if (
+            !$this->isIsoHistoryDate($selection['startDate'])
+            || !$this->isIsoHistoryDate($selection['endDate'])
+            || $selection['startHour'] < 0
+            || $selection['startHour'] > 23
+            || $selection['endHour'] < 0
+            || $selection['endHour'] > 23
+            || !in_array($selection['period'], ['1h', '24h', '1m', '1y'], true)
+        ) {
+            throw new InvalidArgumentException($this->Translate('The custom history selection is invalid.'));
+        }
+
+        $start = $this->customHistoryDateTime($selection['startDate'], $selection['startHour']);
+        $end = $this->customHistoryDateTime($selection['endDate'], $selection['endHour']);
+
+        if ($start > $end) {
+            throw new InvalidArgumentException($this->Translate('The start of the custom period must not be after its end.'));
+        }
+
+        $spanDays = (int) floor(($end->getTimestamp() - $start->getTimestamp()) / 86400);
+        if ($selection['period'] === '1h' && $spanDays > self::HISTORY_CUSTOM_MAX_HOURLY_DAYS) {
+            throw new InvalidArgumentException(sprintf(
+                $this->Translate('Hourly values can be loaded for a maximum of %d days per request.'),
+                self::HISTORY_CUSTOM_MAX_HOURLY_DAYS
+            ));
+        }
+    }
+
+    private function isIsoHistoryDate(string $value): bool
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return false;
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone(self::HISTORY_TIMEZONE));
+        $errors = DateTimeImmutable::getLastErrors();
+
+        return $date instanceof DateTimeImmutable
+            && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
+            && $date->format('Y-m-d') === $value;
+    }
+
+    private function customHistoryDateTime(string $date, int $hour): DateTimeImmutable
+    {
+        $dateTime = DateTimeImmutable::createFromFormat(
+            '!Y-m-d H',
+            sprintf('%s %02d', $date, $hour),
+            new DateTimeZone(self::HISTORY_TIMEZONE)
+        );
+
+        if (!$dateTime instanceof DateTimeImmutable) {
+            throw new InvalidArgumentException($this->Translate('The custom history selection is invalid.'));
+        }
+
+        return $dateTime;
+    }
+
+    private function apiHistoryDate(string $isoDate): string
+    {
+        return $this->customHistoryDateTime($isoDate, 0)->format('d.m.Y');
     }
 
     /**
@@ -3265,10 +3501,12 @@ CSS;
      */
     private function buildHistoryPeriodSelector(array $preset, string $presetKey, bool $interactive): string
     {
+        $summary = $this->historySelectionSummary($preset, $presetKey);
+
         if (!$interactive) {
             return '<div class="lmnb-history-period">'
-                . $this->escapeHtml($this->Translate($preset['caption']))
-                . '<small>' . $this->escapeHtml($this->Translate($this->historyPeriodCaption($preset['period']))) . '</small></div>';
+                . $this->escapeHtml($this->historyPresetCaption($preset, $presetKey))
+                . '<small>' . $this->escapeHtml($summary) . '</small></div>';
         }
 
         $buttons = [];
@@ -3290,15 +3528,103 @@ CSS;
                 . $this->escapeHtml($fullCaption) . '</option>';
         }
 
+        $customForm = $presetKey === self::HISTORY_CUSTOM_PRESET
+            ? $this->buildCustomHistoryRangeForm()
+            : '';
+
         return '<div class="lmnb-history-period lmnb-history-period-interactive">'
             . '<div class="lmnb-history-period-buttons" role="group" aria-label="'
             . $this->escapeHtml($this->Translate('Select displayed period')) . '">' . implode('', $buttons) . '</div>'
             . '<select class="lmnb-history-period-select" aria-label="'
             . $this->escapeHtml($this->Translate('Select displayed period'))
             . '" onchange="lmnbSelectHistoryPreset(this.value)">' . implode('', $options) . '</select>'
-            . '<small>' . $this->escapeHtml($this->Translate($this->historyPeriodCaption($preset['period']))) . '</small>'
+            . '<small>' . $this->escapeHtml($summary) . '</small>'
             . '<span class="lmnb-history-loading" aria-live="polite">'
-            . $this->escapeHtml($this->Translate('Loading historical values...')) . '</span></div>';
+            . $this->escapeHtml($this->Translate('Loading historical values...')) . '</span>'
+            . $customForm . '</div>';
+    }
+
+    /**
+     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset
+     */
+    private function historyPresetCaption(array $preset, string $presetKey): string
+    {
+        return $this->Translate($presetKey === self::HISTORY_CUSTOM_PRESET ? 'Custom period' : $preset['caption']);
+    }
+
+    /**
+     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset
+     */
+    private function historySelectionSummary(array $preset, string $presetKey): string
+    {
+        $periodCaption = $this->Translate($this->historyPeriodCaption($preset['period']));
+        if ($presetKey !== self::HISTORY_CUSTOM_PRESET) {
+            return $periodCaption;
+        }
+
+        $selection = $this->customHistorySelection();
+        $range = $this->formatCustomHistorySelection($selection);
+
+        return $periodCaption . ' · ' . $range;
+    }
+
+    /**
+     * @param array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} $selection
+     */
+    private function formatCustomHistorySelection(array $selection): string
+    {
+        $start = $this->customHistoryDateTime($selection['startDate'], $selection['startHour']);
+        $end = $this->customHistoryDateTime($selection['endDate'], $selection['endHour']);
+
+        return $selection['period'] === '1h'
+            ? $start->format('d.m.Y H:00') . ' – ' . $end->format('d.m.Y H:00')
+            : $start->format('d.m.Y') . ' – ' . $end->format('d.m.Y');
+    }
+
+    private function buildCustomHistoryRangeForm(): string
+    {
+        $selection = $this->customHistorySelection();
+        $hourOptions = [];
+        for ($hour = 0; $hour <= 23; $hour++) {
+            $hourOptions[$hour] = sprintf('%02d:00', $hour);
+        }
+
+        $startHourOptions = [];
+        $endHourOptions = [];
+        foreach ($hourOptions as $hour => $caption) {
+            $startHourOptions[] = '<option value="' . $hour . '"'
+                . ($hour === $selection['startHour'] ? ' selected' : '') . '>' . $caption . '</option>';
+            $endHourOptions[] = '<option value="' . $hour . '"'
+                . ($hour === $selection['endHour'] ? ' selected' : '') . '>' . $caption . '</option>';
+        }
+
+        $periodOptions = [];
+        foreach (['1h', '24h', '1m', '1y'] as $period) {
+            $periodOptions[] = '<option value="' . $period . '"'
+                . ($period === $selection['period'] ? ' selected' : '') . '>'
+                . $this->escapeHtml($this->Translate($this->historyPeriodCaption($period))) . '</option>';
+        }
+
+        return '<form class="lmnb-history-custom" onsubmit="lmnbApplyCustomHistoryRange(event)">'
+            . '<label><span>' . $this->escapeHtml($this->Translate('From')) . '</span>'
+            . '<div class="lmnb-history-custom-date"><input id="lmnb-history-custom-start-date" type="date" value="'
+            . $this->escapeHtml($selection['startDate']) . '" required>'
+            . '<select id="lmnb-history-custom-start-hour" aria-label="'
+            . $this->escapeHtml($this->Translate('Start hour')) . '">' . implode('', $startHourOptions) . '</select></div></label>'
+            . '<label><span>' . $this->escapeHtml($this->Translate('To')) . '</span>'
+            . '<div class="lmnb-history-custom-date"><input id="lmnb-history-custom-end-date" type="date" value="'
+            . $this->escapeHtml($selection['endDate']) . '" required>'
+            . '<select id="lmnb-history-custom-end-hour" aria-label="'
+            . $this->escapeHtml($this->Translate('End hour')) . '">' . implode('', $endHourOptions) . '</select></div></label>'
+            . '<label><span>' . $this->escapeHtml($this->Translate('Aggregation')) . '</span>'
+            . '<select id="lmnb-history-custom-period">' . implode('', $periodOptions) . '</select></label>'
+            . '<button type="submit" class="lmnb-history-custom-apply">'
+            . $this->escapeHtml($this->Translate('Apply period')) . '</button>'
+            . '<p class="lmnb-history-custom-hint">'
+            . $this->escapeHtml(sprintf(
+                $this->Translate('For performance reasons, hourly values are limited to %d days per request.'),
+                self::HISTORY_CUSTOM_MAX_HOURLY_DAYS
+            )) . '</p></form>';
     }
 
     private function buildHistoryVisualizationMessage(string $notice = ''): string
@@ -3328,6 +3654,7 @@ CSS;
 
         $cache = $this->readHistoryVisualizationCache();
         $cachePreset = $cache['preset'] ?? null;
+        $cachedPresetDefinition = $cache['presetDefinition'] ?? null;
         $components = $cache['components'] ?? null;
         $series = $cache['series'] ?? null;
 
@@ -3347,7 +3674,22 @@ CSS;
         }
 
         $presetKey = $cachePreset;
-        $preset = $this->historyPreset($presetKey);
+        if (
+            is_array($cachedPresetDefinition)
+            && is_string($cachedPresetDefinition['period'] ?? null)
+            && is_string($cachedPresetDefinition['timespan'] ?? null)
+            && is_string($cachedPresetDefinition['caption'] ?? null)
+            && is_string($cachedPresetDefinition['buttonCaption'] ?? null)
+        ) {
+            $preset = [
+                'period'        => $cachedPresetDefinition['period'],
+                'timespan'      => $cachedPresetDefinition['timespan'],
+                'caption'       => $cachedPresetDefinition['caption'],
+                'buttonCaption' => $cachedPresetDefinition['buttonCaption']
+            ];
+        } else {
+            $preset = $this->historyPreset($presetKey);
+        }
 
         return $this->buildHistoryContent($station, $components, $series, $preset, $presetKey, true, $notice);
     }
@@ -3386,16 +3728,22 @@ CSS;
      * @param array<string, array<string, mixed>>                    $components
      * @param array<string, list<array{timestamp: int, value: float}>> $series
      */
-    private function writeHistoryVisualizationCache(string $presetKey, array $components, array $series): void
+    private function writeHistoryVisualizationCache(
+        string $presetKey,
+        array $preset,
+        array $components,
+        array $series
+    ): void
     {
         $this->WriteAttributeString(
             'HistoryVisualizationCache',
             $this->encodeJson(
                 [
-                    'preset'     => $presetKey,
-                    'components' => $components,
-                    'series'     => $series,
-                    'updated'    => time()
+                    'preset'           => $presetKey,
+                    'presetDefinition' => $preset,
+                    'components'       => $components,
+                    'series'           => $series,
+                    'updated'          => time()
                 ],
                 '{}'
             )
@@ -3526,38 +3874,84 @@ function lmnbInitializeHistoryScroll(container) {
     container.addEventListener('touchcancel', resetTouch, {capture: true, passive: true});
 }
 
+function lmnbSetHistoryLoading(loading) {
+    const root = document.getElementById('lmnb-history-root');
+    if (!root) {
+        return null;
+    }
+
+    root.classList.toggle('is-loading', loading);
+    root.querySelectorAll('button, select, input').forEach((element) => {
+        element.disabled = loading;
+    });
+
+    if (window.lmnbHistoryLoadingTimer) {
+        clearTimeout(window.lmnbHistoryLoadingTimer);
+        window.lmnbHistoryLoadingTimer = null;
+    }
+
+    if (loading) {
+        window.lmnbHistoryLoadingTimer = setTimeout(() => {
+            lmnbSetHistoryLoading(false);
+        }, 30000);
+    }
+
+    return root;
+}
+
 function lmnbSelectHistoryPreset(preset) {
     const root = document.getElementById('lmnb-history-root');
     if (!root || root.classList.contains('is-loading')) {
         return;
     }
 
-    root.classList.add('is-loading');
-    root.querySelectorAll('button, select').forEach((element) => {
-        element.disabled = true;
-    });
-
-    window.lmnbHistoryLoadingTimer = setTimeout(() => {
-        const currentRoot = document.getElementById('lmnb-history-root');
-        if (!currentRoot) {
-            return;
-        }
-
-        currentRoot.classList.remove('is-loading');
-        currentRoot.querySelectorAll('button, select').forEach((element) => {
-            element.disabled = false;
-        });
-    }, 30000);
+    lmnbSetHistoryLoading(true);
 
     try {
         requestAction('SelectHistoryPreset', preset);
     } catch (error) {
-        clearTimeout(window.lmnbHistoryLoadingTimer);
-        window.lmnbHistoryLoadingTimer = null;
-        root.classList.remove('is-loading');
-        root.querySelectorAll('button, select').forEach((element) => {
-            element.disabled = false;
-        });
+        lmnbSetHistoryLoading(false);
+    }
+}
+
+function lmnbApplyCustomHistoryRange(event) {
+    event.preventDefault();
+
+    const root = document.getElementById('lmnb-history-root');
+    if (!root || root.classList.contains('is-loading')) {
+        return;
+    }
+
+    const startDate = document.getElementById('lmnb-history-custom-start-date');
+    const startHour = document.getElementById('lmnb-history-custom-start-hour');
+    const endDate = document.getElementById('lmnb-history-custom-end-date');
+    const endHour = document.getElementById('lmnb-history-custom-end-hour');
+    const period = document.getElementById('lmnb-history-custom-period');
+
+    if (!startDate || !startHour || !endDate || !endHour || !period || !startDate.value || !endDate.value) {
+        return;
+    }
+
+    const payload = {
+        startDate: startDate.value,
+        startHour: Number.parseInt(startHour.value, 10),
+        endDate: endDate.value,
+        endHour: Number.parseInt(endHour.value, 10),
+        period: period.value
+    };
+
+    const start = new Date(`${payload.startDate}T${String(payload.startHour).padStart(2, '0')}:00:00`);
+    const end = new Date(`${payload.endDate}T${String(payload.endHour).padStart(2, '0')}:00:00`);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
+        return;
+    }
+
+    lmnbSetHistoryLoading(true);
+
+    try {
+        requestAction('ApplyCustomHistoryRange', JSON.stringify(payload));
+    } catch (error) {
+        lmnbSetHistoryLoading(false);
     }
 }
 JAVASCRIPT;
@@ -3766,8 +4160,8 @@ JAVASCRIPT;
     {
         return <<<'CSS'
 :root{color-scheme:light dark;--text:#18212b;--muted:#5f6b78;--border:rgba(24,33,43,.16);--surface:rgba(255,255,255,.62);--accent:#1976d2;--accent-soft:rgba(25,118,210,.14);--grid:rgba(24,33,43,.12);--notice-bg:rgba(255,170,0,.14);--notice-border:rgba(255,170,0,.38)}
-*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}.lmnb-history-tile{height:100vh;max-height:100vh;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}.lmnb-history{position:relative;padding:12px}.lmnb-history-tile>.lmnb-history{padding-top:72px}.lmnb-history-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 14px}.lmnb-history-header h1{font-size:clamp(1.1rem,2.2vw,1.55rem);line-height:1.2;margin:0}.lmnb-history-header p,.lmnb-history-card-head p{margin:.3rem 0 0;color:var(--muted)}.lmnb-history-period{text-align:right;font-weight:700}.lmnb-history-period small{display:block;color:var(--muted);font-weight:500;margin-top:.35rem}.lmnb-history-period-buttons{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px}.lmnb-history-period-button{appearance:none;border:1px solid var(--border);border-radius:8px;padding:6px 9px;background:var(--surface);color:var(--text);font:inherit;font-size:.78rem;font-weight:650;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}.lmnb-history-period-button:hover{border-color:var(--accent);transform:translateY(-1px)}.lmnb-history-period-button.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}.lmnb-history-period-button:disabled,.lmnb-history-period-select:disabled{cursor:wait;opacity:.62}.lmnb-history-period-select{display:none;width:100%;max-width:260px;border:1px solid var(--border);border-radius:9px;padding:7px 28px 7px 9px;background:var(--surface);color:var(--text);font:inherit;font-weight:650}.lmnb-history-loading{display:none;color:var(--muted);font-size:.76rem;font-weight:500;margin-top:.35rem}.lmnb-history.is-loading .lmnb-history-loading{display:block}.lmnb-history.is-loading .lmnb-history-period-interactive>small{display:none}.lmnb-history-notice{margin:-4px 0 12px;padding:9px 11px;border:1px solid var(--notice-border);border-radius:10px;background:var(--notice-bg);font-size:.84rem}.lmnb-history-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:14px}.lmnb-history-card{min-width:0;border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--surface);box-shadow:0 5px 18px rgba(0,0,0,.05)}.lmnb-history-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.lmnb-history-card-head h2{font-size:1rem;margin:0}.lmnb-history-card-head>span{color:var(--muted);white-space:nowrap}.lmnb-history-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.lmnb-history-stats div{padding:7px 8px;border-radius:9px;background:color-mix(in srgb,var(--surface) 70%,var(--border))}.lmnb-history-stats span{display:block;color:var(--muted);font-size:.73rem}.lmnb-history-stats strong{display:block;margin-top:2px;font-size:.94rem}.lmnb-history-stats small{font-weight:500;color:var(--muted)}.lmnb-history-chart{width:100%;overflow:hidden;border-radius:10px;background:color-mix(in srgb,var(--surface) 82%,var(--border));margin-top:4px}.lmnb-history-chart svg{display:block;width:100%;height:auto;aspect-ratio:80/27}.lmnb-history-gridline{stroke:var(--grid);stroke-width:1}.lmnb-history-gridline-vertical{opacity:.55}.lmnb-history-axis-label{fill:var(--muted);font-size:12px}.lmnb-history-axis-y{text-anchor:end}.lmnb-history-axis-x{text-anchor:middle}.lmnb-history-axis-x.start{text-anchor:start!important}.lmnb-history-axis-x.end{text-anchor:end!important}.lmnb-history-series-line{fill:none!important;stroke:var(--accent)!important;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.lmnb-history-latest-point{fill:var(--accent)!important;stroke:var(--surface)!important;stroke-width:3;vector-effect:non-scaling-stroke}.lmnb-history-card footer{color:var(--muted);font-size:.76rem;margin-top:4px}.lmnb-history-empty{display:grid;place-items:center;min-height:120px;text-align:center;color:var(--muted)}
-@media(max-width:760px){.lmnb-history-period-buttons{display:none}.lmnb-history-period-select{display:block}.lmnb-history-period-interactive{min-width:220px}}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}.lmnb-history-tile{height:100vh;max-height:100vh;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}.lmnb-history{position:relative;padding:12px}.lmnb-history-tile>.lmnb-history{padding-top:72px}.lmnb-history-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 14px}.lmnb-history-header h1{font-size:clamp(1.1rem,2.2vw,1.55rem);line-height:1.2;margin:0}.lmnb-history-header p,.lmnb-history-card-head p{margin:.3rem 0 0;color:var(--muted)}.lmnb-history-period{text-align:right;font-weight:700}.lmnb-history-period small{display:block;color:var(--muted);font-weight:500;margin-top:.35rem}.lmnb-history-period-buttons{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px}.lmnb-history-period-button{appearance:none;border:1px solid var(--border);border-radius:8px;padding:6px 9px;background:var(--surface);color:var(--text);font:inherit;font-size:.78rem;font-weight:650;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}.lmnb-history-period-button:hover{border-color:var(--accent);transform:translateY(-1px)}.lmnb-history-period-button.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}.lmnb-history-period-button:disabled,.lmnb-history-period-select:disabled,.lmnb-history-custom input:disabled,.lmnb-history-custom select:disabled,.lmnb-history-custom button:disabled{cursor:wait;opacity:.62}.lmnb-history-period-select{display:none;width:100%;max-width:260px;border:1px solid var(--border);border-radius:9px;padding:7px 28px 7px 9px;background:var(--surface);color:var(--text);font:inherit;font-weight:650}.lmnb-history-loading{display:none;color:var(--muted);font-size:.76rem;font-weight:500;margin-top:.35rem}.lmnb-history.is-loading .lmnb-history-loading{display:block}.lmnb-history.is-loading .lmnb-history-period-interactive>small{display:none}.lmnb-history-custom{display:grid;grid-template-columns:minmax(190px,1fr) minmax(190px,1fr) minmax(150px,.72fr) auto;align-items:end;gap:8px;margin-top:9px;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--surface);text-align:left}.lmnb-history-custom label>span{display:block;margin:0 0 4px;color:var(--muted);font-size:.72rem;font-weight:650}.lmnb-history-custom input,.lmnb-history-custom select{width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;padding:7px 8px;background:color-mix(in srgb,var(--surface) 86%,var(--border));color:var(--text);font:inherit;font-size:.8rem}.lmnb-history-custom-date{display:grid;grid-template-columns:minmax(128px,1fr) 78px;gap:5px}.lmnb-history-custom-apply{appearance:none;border:1px solid var(--accent);border-radius:8px;padding:8px 11px;background:var(--accent);color:#fff;font:inherit;font-size:.8rem;font-weight:700;white-space:nowrap;cursor:pointer}.lmnb-history-custom-hint{grid-column:1/-1;margin:0;color:var(--muted);font-size:.7rem;font-weight:500;line-height:1.35}.lmnb-history-notice{margin:-4px 0 12px;padding:9px 11px;border:1px solid var(--notice-border);border-radius:10px;background:var(--notice-bg);font-size:.84rem}.lmnb-history-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:14px}.lmnb-history-card{min-width:0;border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--surface);box-shadow:0 5px 18px rgba(0,0,0,.05)}.lmnb-history-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.lmnb-history-card-head h2{font-size:1rem;margin:0}.lmnb-history-card-head>span{color:var(--muted);white-space:nowrap}.lmnb-history-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.lmnb-history-stats div{padding:7px 8px;border-radius:9px;background:color-mix(in srgb,var(--surface) 70%,var(--border))}.lmnb-history-stats span{display:block;color:var(--muted);font-size:.73rem}.lmnb-history-stats strong{display:block;margin-top:2px;font-size:.94rem}.lmnb-history-stats small{font-weight:500;color:var(--muted)}.lmnb-history-chart{width:100%;overflow:hidden;border-radius:10px;background:color-mix(in srgb,var(--surface) 82%,var(--border));margin-top:4px}.lmnb-history-chart svg{display:block;width:100%;height:auto;aspect-ratio:80/27}.lmnb-history-gridline{stroke:var(--grid);stroke-width:1}.lmnb-history-gridline-vertical{opacity:.55}.lmnb-history-axis-label{fill:var(--muted);font-size:12px}.lmnb-history-axis-y{text-anchor:end}.lmnb-history-axis-x{text-anchor:middle}.lmnb-history-axis-x.start{text-anchor:start!important}.lmnb-history-axis-x.end{text-anchor:end!important}.lmnb-history-series-line{fill:none!important;stroke:var(--accent)!important;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.lmnb-history-latest-point{fill:var(--accent)!important;stroke:var(--surface)!important;stroke-width:3;vector-effect:non-scaling-stroke}.lmnb-history-card footer{color:var(--muted);font-size:.76rem;margin-top:4px}.lmnb-history-empty{display:grid;place-items:center;min-height:120px;text-align:center;color:var(--muted)}
+@media(max-width:980px){.lmnb-history-custom{grid-template-columns:repeat(2,minmax(0,1fr))}.lmnb-history-custom-apply{align-self:end}.lmnb-history-custom-hint{grid-column:1/-1}}@media(max-width:760px){.lmnb-history-period-buttons{display:none}.lmnb-history-period-select{display:block}.lmnb-history-period-interactive{min-width:220px}.lmnb-history-custom{grid-template-columns:1fr}.lmnb-history-custom-hint{grid-column:auto}}
 @media(max-width:560px){.lmnb-history{padding:8px}.lmnb-history-grid{grid-template-columns:1fr}.lmnb-history-header{display:block}.lmnb-history-period{text-align:left;margin-top:8px}.lmnb-history-period-select{max-width:none}.lmnb-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lmnb-history-card{padding:11px}}
 @media(prefers-color-scheme:dark){:root{--text:#edf2f7;--muted:#aeb9c5;--border:rgba(237,242,247,.17);--surface:rgba(20,27,35,.56);--accent:#74b9ff;--accent-soft:rgba(116,185,255,.16);--grid:rgba(237,242,247,.13);--notice-bg:rgba(255,181,71,.13);--notice-border:rgba(255,181,71,.34)}.lmnb-history-card{box-shadow:0 5px 18px rgba(0,0,0,.18)}}
 CSS;

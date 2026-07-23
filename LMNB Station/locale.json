@@ -189,7 +189,20 @@
             "Missing": "Fehlend",
             "API error": "API-Fehler",
             "8-hour values": "8-Stunden-Werte",
-            "12-month values": "12-Monats-Werte"
+            "12-month values": "12-Monats-Werte",
+            "Custom period": "Eigener Zeitraum",
+            "Custom": "Frei",
+            "The selected custom period could not be loaded. The last available data remains displayed.": "Der ausgewählte eigene Zeitraum konnte nicht geladen werden. Die zuletzt verfügbaren Daten werden weiterhin angezeigt.",
+            "The custom history selection is invalid.": "Die Auswahl des eigenen Verlaufszeitraums ist ungültig.",
+            "The start of the custom period must not be after its end.": "Der Beginn des eigenen Zeitraums darf nicht nach dessen Ende liegen.",
+            "Hourly values can be loaded for a maximum of %d days per request.": "Stundenwerte können pro Abruf für höchstens %d Tage geladen werden.",
+            "From": "Von",
+            "To": "Bis",
+            "Start hour": "Startstunde",
+            "End hour": "Endstunde",
+            "Aggregation": "Messperiode",
+            "Apply period": "Zeitraum anwenden",
+            "For performance reasons, hourly values are limited to %d days per request.": "Aus Leistungsgründen sind Stundenwerte pro Abruf auf %d Tage begrenzt."
         }
     }
 }

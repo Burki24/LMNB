@@ -16,6 +16,7 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 - Manueller Messwertabruf
 - Optionale historische Messwertverläufe als responsive HTML-Grafiken
 - Interaktive HTML-SDK-Kachel mit direkter Auswahl des dargestellten Zeitraums
+- Frei wählbarer Start- und Endzeitpunkt mit Stunden-, Tages-, Monats- oder Jahresaggregation
 - Stunden-, Tages-, Monats- und Jahresverläufe mit eigener Komponentenauswahl
 - Abgewählte Messwertvariablen bleiben erhalten und werden nicht mehr aktualisiert
 - Einzelnes Löschen erhaltener Variablen nach ausdrücklicher Bestätigung
@@ -160,7 +161,9 @@ Verfügbare Voreinstellungen:
 - Monatswerte seit Aufzeichnungsbeginn
 - Jahreswerte seit Aufzeichnungsbeginn
 
-In der interaktiven Kachel stehen Schaltflächen für **24 Stunden**, **7 Tage**, **31 Tage**, **aktueller Monat**, **Monatswerte** und **Jahreswerte** zur Verfügung. Auf schmalen Kacheln wechselt die Bedienung automatisch zu einem Auswahlfeld. Während des API-Abrufs wird ein Ladezustand angezeigt. Die Auswahl wird instanzbezogen gespeichert und bei den folgenden automatischen Verlaufsaktualisierungen beibehalten. Die Eigenschaft `HistoryPreset` definiert weiterhin den Standardzeitraum und setzt die Laufzeitauswahl auf diesen Wert zurück, sobald die Konfiguration geändert und übernommen wird.
+In der interaktiven Kachel stehen Schaltflächen für **24 Stunden**, **7 Tage**, **31 Tage**, **aktueller Monat**, **Monatswerte**, **Jahreswerte** und **Frei** zur Verfügung. Auf schmalen Kacheln wechselt die Bedienung automatisch zu einem Auswahlfeld. Über **Frei** lassen sich Anfangs- und Enddatum, bei Stundenwerten zusätzlich die jeweilige Stunde, sowie die Messperiode **Stundenwerte**, **Tageswerte**, **Monatswerte** oder **Jahreswerte** festlegen. Die API-Anfrage verwendet dafür `timespan=custom` und die Parameter `start[date]`, `start[hour]`, `end[date]` und `end[hour]`.
+
+Aus Leistungsgründen begrenzt das Modul einen einzelnen freien Abruf von Stundenwerten auf 366 Tage. Tages-, Monats- und Jahreswerte können über den gesamten verfügbaren Stationszeitraum abgefragt werden. Während des API-Abrufs wird ein Ladezustand angezeigt. Die zuletzt gewählte Voreinstellung oder der freie Zeitraum wird instanzbezogen gespeichert und bei den folgenden automatischen Verlaufsaktualisierungen beibehalten. Die Eigenschaft `HistoryPreset` definiert weiterhin den Standardzeitraum und setzt die Laufzeitauswahl auf diesen Wert zurück, sobald die Konfiguration geändert und übernommen wird.
 
 Die Variable `HistoryHtml` bleibt als statische Darstellung für bestehende Visualisierungen erhalten. Bei aktivierter Verlaufsfunktion wird sie bereits während `ApplyChanges()` angelegt, auch wenn die Stationsmetadaten zu diesem Zeitpunkt noch nicht geladen wurden. Für die interaktive Zeitraumwahl muss in der Kachelvisualisierung die **Instanz LMNB Station** anstelle der Variablen `HistoryHtml` verwendet werden.
 

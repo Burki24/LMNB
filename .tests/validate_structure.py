@@ -30,10 +30,13 @@ REQUIRED_FEATURE_MARKERS = {
         'module.php': [
             "'StationInfoHtml'",
             '$this->maintainVariables([]);',
+            "case 'ApplyCustomHistoryRange':",
+            "'timespan' => 'custom'",
         ],
         'README.md': [
             '`StationInfoHtml`',
             'Stationsinformationskarte',
+            'Frei wählbarer Start- und Endzeitpunkt',
         ],
     },
 }

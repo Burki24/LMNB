@@ -5,6 +5,29 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.27] - 2026-07-23
+
+### Hinzugefügt
+
+- Frei wählbarer historischer Zeitraum in der interaktiven Kachel der LMNB-Station.
+- Eingabefelder für Start- und Enddatum sowie die jeweilige Stunde.
+- Wählbare Aggregation als Stunden-, Tages-, Monats- oder Jahreswerte.
+- Persistente Speicherung des zuletzt verwendeten freien Zeitraums je Stationsinstanz; automatische Verlaufsaktualisierungen verwenden diese Auswahl weiter.
+- API-Abfrage über `timespan=custom` mit den verschachtelten Parametern `start[date]`, `start[hour]`, `end[date]` und `end[hour]`.
+
+### Geändert
+
+- Die Zeitraumwahl enthält zusätzlich die Schaltfläche **Frei** und zeigt bei deren Auswahl ein responsives Eingabeformular.
+- Stundenwerte sind pro freiem Abruf auf 366 Tage begrenzt, um übermäßig große API-Antworten zu vermeiden. Tages-, Monats- und Jahreswerte bleiben über den verfügbaren Stationszeitraum abrufbar.
+- Der Verlaufscache speichert die verwendete Periodendefinition; vorhandene ältere Cache-Daten bleiben abwärtskompatibel lesbar.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README und README der LMNB-Station wurden um Bedienung, API-Parameter, Persistenz und Abrufgrenzen des freien Zeitraums ergänzt.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ändert sich durch die Stationskachel nicht.
+- Die Strukturprüfung kontrolliert zusätzlich die Aktionsverarbeitung und Dokumentation des frei wählbaren Zeitraums.
+
+
 ## [1.26] - 2026-07-23
 
 ### Behoben
