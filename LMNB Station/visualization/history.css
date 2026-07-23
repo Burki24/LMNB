@@ -1,5 +1,5 @@
 :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --text: #18212b;
     --muted: #5f6b78;
     --border: rgba(24, 33, 43, .16);
@@ -585,8 +585,26 @@ body {
     }
 }
 
+:root.lmnb-theme-dark {
+    color-scheme: dark;
+    --text: #edf2f7;
+    --muted: #aeb9c5;
+    --border: rgba(237, 242, 247, .17);
+    --surface: rgba(20, 27, 35, .56);
+    --accent: #74b9ff;
+    --accent-soft: rgba(116, 185, 255, .16);
+    --grid: rgba(237, 242, 247, .13);
+    --notice-bg: rgba(255, 181, 71, .13);
+    --notice-border: rgba(255, 181, 71, .34);
+}
+
+:root.lmnb-theme-dark .lmnb-history-card {
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .18);
+}
+
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not(.lmnb-theme-light):not(.lmnb-theme-dark) {
+        color-scheme: dark;
         --text: #edf2f7;
         --muted: #aeb9c5;
         --border: rgba(237, 242, 247, .17);
@@ -598,7 +616,7 @@ body {
         --notice-border: rgba(255, 181, 71, .34);
     }
 
-    .lmnb-history-card {
+    :root:not(.lmnb-theme-light):not(.lmnb-theme-dark) .lmnb-history-card {
         box-shadow: 0 5px 18px rgba(0, 0, 0, .18);
     }
 }

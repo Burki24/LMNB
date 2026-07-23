@@ -5,6 +5,23 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.32] - 2026-07-23
+
+### Behoben
+
+- Die Verlaufsdarstellungen übernehmen nun das tatsächlich in der Symcon-Kachelvisualisierung gewählte helle oder dunkle Design, auch wenn das Betriebssystem oder der Browser ein abweichendes Farbschema bevorzugt.
+- Eine gemeinsame Theme-Erkennung wertet zuerst die umgebende Symcon-Kachel anhand expliziter Theme-Klassen, Hintergrund- und Textfarben aus und verwendet `prefers-color-scheme` nur noch als Rückfalllösung.
+- `color-scheme` wird passend auf `light` oder `dark` gesetzt. Dadurch bleiben auch native Datums- und Auswahlfelder sowie die transparente Frame-Fläche im gewählten Symcon-Design lesbar.
+- Theme-Wechsel werden über `MutationObserver`, Media-Query-Änderungen und verzögerte Nachprüfungen erkannt, ohne die Visualisierung neu erzeugen zu müssen.
+- Die gemeinsame Theme-Logik wird sowohl von der interaktiven Verlaufskachel und `HistoryHtml` als auch von der Stationsinformationskarte verwendet.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README und README der LMNB-Station beschreiben die Kopplung an das tatsächliche Symcon-Kacheldesign und die Browser-Fallbacklogik.
+- Die Strukturprüfung kontrolliert das gemeinsame Theme-Asset, dessen Einbindung in alle Stationsdarstellungen sowie die expliziten Hell-/Dunkel-CSS-Zustände.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+
+
 ## [1.31] - 2026-07-23
 
 ### Behoben

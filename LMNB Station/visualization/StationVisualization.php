@@ -18,6 +18,7 @@ trait LMNBStationVisualization
         }
 
         return strtr($this->visualizationAsset('history-tile.html'), [
+            '{{THEME_SCRIPT}}'  => $this->visualizationThemeScript(),
             '{{HISTORY_CSS}}'    => $this->historyCss(),
             '{{HISTORY_SCRIPT}}' => $this->historyVisualizationScript(),
             '{{INITIAL_MESSAGE}}' => $encodedMessage
@@ -57,6 +58,7 @@ trait LMNBStationVisualization
     private function buildStationInformationPlaceholderHtml(string $message): string
     {
         return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<script>' . $this->visualizationThemeScript() . '</script>'
             . '<style>' . $this->stationInformationCss() . '</style></head><body>'
             . '<main class="lmnb-station-info"><section class="lmnb-info-card lmnb-info-empty">'
             . '<h1>' . $this->escapeHtml($this->Translate('Station information')) . '</h1>'
@@ -158,6 +160,7 @@ trait LMNBStationVisualization
         $selectedStatusCards = $this->buildSelectedComponentStatusCards($station, $componentDefinitions);
 
         return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<script>' . $this->visualizationThemeScript() . '</script>'
             . '<style>' . $this->stationInformationCss() . '</style></head><body>'
             . '<main class="lmnb-station-info">'
             . '<header class="lmnb-info-hero"><div class="lmnb-info-title"><span class="lmnb-info-eyebrow">'
@@ -854,6 +857,11 @@ trait LMNBStationVisualization
         return $this->visualizationAsset('history.js');
     }
 
+    private function visualizationThemeScript(): string
+    {
+        return $this->visualizationAsset('theme.js');
+    }
+
     /**
      * @param array<string, mixed>                    $definition
      * @param list<array{timestamp: int, value: float}> $points
@@ -1064,6 +1072,7 @@ trait LMNBStationVisualization
     private function buildHistoryWebContentDocument(string $content): string
     {
         return strtr($this->visualizationAsset('history-web-content.html'), [
+            '{{THEME_SCRIPT}}'    => $this->visualizationThemeScript(),
             '{{HISTORY_CSS}}'       => $this->historyCss(),
             '{{HISTORY_SCRIPT}}'    => $this->historyVisualizationScript(),
             '{{INITIAL_CONTENT}}'   => $content,
