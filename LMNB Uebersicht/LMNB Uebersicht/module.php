@@ -94,8 +94,9 @@ class LMNBUebersicht extends IPSModuleStrict
     private const WARNING_TEXT_MAX_LENGTH = 256;
 
     private const EXCEEDANCE_SEVERITY_APPROACHING = 1;
-    private const EXCEEDANCE_SEVERITY_REACHED = 2;
-    private const EXCEEDANCE_SEVERITY_EXCEEDED = 3;
+    private const EXCEEDANCE_SEVERITY_CRITICAL = 2;
+    private const EXCEEDANCE_SEVERITY_REACHED = 3;
+    private const EXCEEDANCE_SEVERITY_EXCEEDED = 4;
 
     public function Create(): void
     {
@@ -110,6 +111,7 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->RegisterPropertyBoolean('LQIOnlyOnDeterioration', true);
         $this->RegisterPropertyBoolean('WarnOnExceedanceApproach', true);
         $this->RegisterPropertyInteger('ExceedanceWarningPercent', 80);
+        $this->RegisterPropertyInteger('ExceedanceCriticalPercent', 90);
         $this->RegisterPropertyInteger('ExceedanceWarningRemainingCount', 3);
         $this->RegisterPropertyBoolean('WarnOnExceedanceLimitReached', true);
         $this->RegisterPropertyBoolean('WarnOnExceedanceLimitExceeded', true);
@@ -4105,6 +4107,7 @@ HTML;
         $warnReached = $this->ReadPropertyBoolean('WarnOnExceedanceLimitReached');
         $warnExceeded = $this->ReadPropertyBoolean('WarnOnExceedanceLimitExceeded');
         $percentThreshold = max(0, min(100, $this->ReadPropertyInteger('ExceedanceWarningPercent')));
+        $criticalPercentThreshold = max(0, min(100, $this->ReadPropertyInteger('ExceedanceCriticalPercent')));
         $remainingThreshold = max(0, min(1000, $this->ReadPropertyInteger('ExceedanceWarningRemainingCount')));
 
         foreach ($records as $record) {
@@ -4122,8 +4125,11 @@ HTML;
             $percentage = $maxCount > 0
                 ? (int) floor(($count / $maxCount) * 100)
                 : ($count > 0 ? 100 : 0);
-            $approaching = $warnApproach && (
-                ($percentThreshold > 0 && $percentage >= $percentThreshold)
+            $approaching = $warnApproach
+                && $percentThreshold > 0
+                && $percentage >= $percentThreshold;
+            $critical = $warnApproach && (
+                ($criticalPercentThreshold > 0 && $percentage >= $criticalPercentThreshold)
                 || ($remainingThreshold > 0 && $remaining <= $remainingThreshold)
             );
 
@@ -4132,6 +4138,8 @@ HTML;
                 $severity = self::EXCEEDANCE_SEVERITY_EXCEEDED;
             } elseif ($count >= $maxCount && $warnReached) {
                 $severity = self::EXCEEDANCE_SEVERITY_REACHED;
+            } elseif ($critical) {
+                $severity = self::EXCEEDANCE_SEVERITY_CRITICAL;
             } elseif ($approaching) {
                 $severity = self::EXCEEDANCE_SEVERITY_APPROACHING;
             }
@@ -4170,8 +4178,18 @@ HTML;
                     $maxCount,
                     $unit
                 ),
+                self::EXCEEDANCE_SEVERITY_CRITICAL => sprintf(
+                    $this->Translate('%s at %s: critical annual allowance level (%d of %d %s, %d%%, %d remaining).'),
+                    $subject,
+                    $station,
+                    $count,
+                    $maxCount,
+                    $unit,
+                    $percentage,
+                    max(0, $remaining)
+                ),
                 default => sprintf(
-                    $this->Translate('%s at %s: %d of %d permitted %s (%d%%, %d remaining).'),
+                    $this->Translate('%s at %s: annual allowance warning level (%d of %d %s, %d%%, %d remaining).'),
                     $subject,
                     $station,
                     $count,
@@ -4190,7 +4208,9 @@ HTML;
                 'type'       => 'exceedance',
                 'severity'   => $severity,
                 'count'      => $count,
-                'maxCount'   => $maxCount
+                'maxCount'   => $maxCount,
+                'percentage' => $percentage,
+                'remaining'  => max(0, $remaining)
             ];
         }
 

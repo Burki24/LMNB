@@ -210,7 +210,12 @@
             "3 – Satisfactory": "3 – Befriedigend",
             "4 – Sufficient": "4 – Ausreichend",
             "5 – Poor": "5 – Mangelhaft",
-            "6 – Very poor": "6 – Ungenügend"
+            "6 – Very poor": "6 – Ungenügend",
+            "First warning from utilization": "Erste Warnung ab Ausschöpfung",
+            "Escalate from utilization": "Höhere Warnstufe ab Ausschöpfung",
+            "The first utilization threshold creates an approach warning. The second threshold or the remaining-count criterion escalates it. A value of 0 disables the respective criterion.": "Die erste Prozentgrenze erzeugt eine Annäherungswarnung. Die zweite Prozentgrenze oder die verbleibende Restanzahl erhöht die Warnstufe. Der Wert 0 deaktiviert das jeweilige Kriterium.",
+            "%s at %s: critical annual allowance level (%d of %d %s, %d%%, %d remaining).": "%s an %s: kritische Ausschöpfung des Jahreskontingents (%d von %d %s, %d%%, noch %d).",
+            "%s at %s: annual allowance warning level (%d of %d %s, %d%%, %d remaining).": "%s an %s: Warnstufe des Jahreskontingents erreicht (%d von %d %s, %d%%, noch %d)."
         }
     }
 }

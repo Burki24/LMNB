@@ -67,7 +67,7 @@ Unterstützt werden abhängig von der Station unter anderem:
 - Benzol und Toluol
 - elementarer Kohlenstoff
 
-Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröffentlichte Meldungen sowie die kumulierten Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte des laufenden Kalenderjahres. Meldungen und Überschreitungszahlen werden zusätzlich als responsive Webinhalt-Variablen mit transparentem Hintergrund und automatischer Anpassung an helle und dunkle Visualisierungen bereitgestellt. Die Überschreitungsansicht gruppiert die Werte nach Schadstoff und Regelwerk, erläutert die Zählweise und zeigt Schwellenwerte einschließlich Einheit. Ein weiterer responsiver Webinhalt vergleicht die jüngsten Stundenwerte ausgewählter Schadstoffe über alle aktiven Stationen und erstellt je Schadstoff eine absteigende Rangliste mit höchstem Wert, Berliner Mittelwert und niedrigstem Wert. Zusätzlich kombiniert ein Komponenten- und Schadstoffkatalog die Beschreibungen der Kernkomponenten aus `/api/cores` mit Einheiten, Messperioden und verfügbaren Messreihen aus `/api/components`. Zustandsorientierte Warnungen können auf einen konfigurierbaren Berliner LQI sowie auf die Annäherung, vollständige Ausschöpfung oder Überschreitung zulässiger Jahreskontingente reagieren und optional Push-Benachrichtigungen senden.
+Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröffentlichte Meldungen sowie die kumulierten Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte des laufenden Kalenderjahres. Meldungen und Überschreitungszahlen werden zusätzlich als responsive Webinhalt-Variablen mit transparentem Hintergrund und automatischer Anpassung an helle und dunkle Visualisierungen bereitgestellt. Die Überschreitungsansicht gruppiert die Werte nach Schadstoff und Regelwerk, erläutert die Zählweise und zeigt Schwellenwerte einschließlich Einheit. Ein weiterer responsiver Webinhalt vergleicht die jüngsten Stundenwerte ausgewählter Schadstoffe über alle aktiven Stationen und erstellt je Schadstoff eine absteigende Rangliste mit höchstem Wert, Berliner Mittelwert und niedrigstem Wert. Zusätzlich kombiniert ein Komponenten- und Schadstoffkatalog die Beschreibungen der Kernkomponenten aus `/api/cores` mit Einheiten, Messperioden und verfügbaren Messreihen aus `/api/components`. Zustandsorientierte Warnungen können auf einen konfigurierbaren Berliner LQI sowie gestuft auf die Annäherung, kritische Ausschöpfung, vollständige Ausschöpfung oder Überschreitung zulässiger Jahreskontingente reagieren und optional Push-Benachrichtigungen senden. Standardmäßig werden die Prozentstufen bei 80 und 90 Prozent sowie eine Restanzahl von drei zulässigen Fällen ausgewertet.
 
 ## Technische Grundsätze
 
@@ -85,7 +85,7 @@ Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröff
 - Komponentenbezogene Aktualitäts- und Störungsbewertung mit eigenem Minutentimer
 - Benutzerdefinierte Datenstatus- und Schadstoffgrenzwertwarnungen mit Hysterese, Wiederholung und Entwarnung
 - Responsiver Komponenten- und Schadstoffkatalog aus Kernkomponenten- und Messreihenmetadaten der API
-- LQI- und Überschreitungswarnungen mit Warnstufen, Annäherungskriterien, Wiederholung und Entwarnung
+- LQI- und gestufte Überschreitungswarnungen mit 80-/90-Prozentstufen, Restanzahl, vollständiger Ausschöpfung, Überschreitung, Wiederholung und Entwarnung
 
 ## Dokumentation
 

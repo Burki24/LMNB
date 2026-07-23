@@ -5,6 +5,21 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.20] - 2026-07-22
+
+### Hinzugefügt
+
+- Zweite konfigurierbare prozentuale Warnstufe für zulässige jährliche Überschreitungszahlen; Standardwert 90 Prozent.
+- Eigene Eskalationsstufe, wenn nur noch die konfigurierte Zahl zulässiger Überschreitungen verbleibt; Standardwert drei Fälle.
+- Vier klar getrennte Warnstufen: Annäherung, kritische Annäherung, vollständig ausgeschöpft und überschritten.
+
+### Geändert
+
+- Die bisherige Prozentgrenze bleibt als erste Annäherungsstufe erhalten und liegt standardmäßig bei 80 Prozent.
+- Beim Erreichen der zweiten Prozentgrenze oder der Restanzahl wird erneut benachrichtigt, bevor das Jahreskontingent vollständig ausgeschöpft ist.
+- Haupt-README und README der LMNB-Übersicht wurden um die gestufte Überschreitungswarnung und die neue Eigenschaft `ExceedanceCriticalPercent` ergänzt.
+
+
 ## [1.19] - 2026-07-22
 
 ### Dokumentation

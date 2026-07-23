@@ -137,7 +137,15 @@
                         {
                             "type": "NumberSpinner",
                             "name": "ExceedanceWarningPercent",
-                            "caption": "Warn from utilization",
+                            "caption": "First warning from utilization",
+                            "suffix": " %",
+                            "minimum": 0,
+                            "maximum": 100
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "ExceedanceCriticalPercent",
+                            "caption": "Escalate from utilization",
                             "suffix": " %",
                             "minimum": 0,
                             "maximum": 100
@@ -152,7 +160,7 @@
                         },
                         {
                             "type": "Label",
-                            "caption": "The approach warning becomes active as soon as either the percentage or the remaining-count criterion is met. A value of 0 disables the respective criterion."
+                            "caption": "The first utilization threshold creates an approach warning. The second threshold or the remaining-count criterion escalates it. A value of 0 disables the respective criterion."
                         },
                         {
                             "type": "CheckBox",
