@@ -28,6 +28,9 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Validate Symcon module structure
+        run: python3 .tests/validate_structure.py
+
       - name: Determine source commit metadata
         id: source
         shell: bash

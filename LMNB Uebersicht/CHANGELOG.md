@@ -5,6 +5,36 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.24] - 2026-07-23
+
+### Behoben
+
+- Der Ordner für die automatische Strukturprüfung wurde von `tests` in `.tests` umbenannt. Symcon interpretiert den ausgeblendeten Hilfsordner dadurch nicht mehr als vermeintlichen Modulordner.
+- Die GitHub Action ruft die Strukturprüfung nun unter `.tests/validate_structure.py` auf.
+
+### Dokumentation
+
+- Die Haupt-README beschreibt den ausgeblendeten Prüfordner und dessen Zweck.
+- Alle vier Modul-READMEs wurden auf notwendige Folgeänderungen geprüft; dort waren keine inhaltlichen Anpassungen erforderlich.
+
+
+## [1.23] - 2026-07-23
+
+### Behoben
+
+- Alle vier Moduldeskriptoren `module.json` wurden ausdrücklich neu geschrieben und mit einer gültigen Dokumentations-URL versehen. Dadurch werden sie beim nächsten Commit sicher erneut in das Repository übernommen.
+- Die fehlerhafte Ignore-Regel für `LMNB Uebersicht/README.md` wurde entfernt.
+
+### Qualitätssicherung
+
+- Eine automatische Strukturprüfung kontrolliert `library.json`, das Vorhandensein von `module.php` und `module.json` in jedem Modulordner, gültige und eindeutige GUIDs sowie unerlaubte Moduldateien im Hauptverzeichnis.
+- Die bestehende GitHub Action führt diese Prüfung vor der Aktualisierung der Bibliotheksmetadaten aus.
+
+### Dokumentation
+
+- Haupt-README und README der LMNB-Übersicht wurden um Hinweise zur validierten Repository-Struktur ergänzt.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Station wurden gegen den unveränderten Funktionsumfang geprüft.
+
 ## [1.22] - 2026-07-23
 
 ### Behoben

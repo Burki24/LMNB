@@ -103,3 +103,7 @@ Jedes Modul enthält eine eigene, auf seinen Funktionsumfang abgestimmte README-
 ## Lizenz
 
 Siehe [MIT-LICENSE](LICENSE).
+
+## Repository-Prüfung
+
+Vor der automatischen Aktualisierung der Bibliotheksmetadaten prüft `.tests/validate_structure.py`, ob alle Modulordner eine gültige `module.json` und `module.php` besitzen, die GUIDs eindeutig sind und keine veralteten Moduldateien im Hauptverzeichnis liegen. Der ausgeblendete Ordnername `.tests` verhindert, dass Symcon den Prüfordner als Modul interpretiert.
