@@ -19,6 +19,37 @@
         },
         {
             "type": "ExpansionPanel",
+            "name": "VisualizationSettings",
+            "caption": "Visualization",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Automatic theme detection follows the surrounding Symcon tile. Select a fixed theme only if a client isolates the Web Content frame and automatic detection is not possible."
+                },
+                {
+                    "type": "Select",
+                    "name": "VisualizationTheme",
+                    "caption": "Visualization theme",
+                    "options": [
+                        {
+                            "caption": "Automatic (Symcon)",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Light",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Dark",
+                            "value": 2
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "name": "FreshnessSettings",
             "caption": "Measurement freshness and fault detection",
             "expanded": false,

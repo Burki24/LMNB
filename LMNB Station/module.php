@@ -234,6 +234,7 @@ class LMNBStation extends IPSModuleStrict
         $this->RegisterPropertyString('HistoryPreset', 'lastweek');
         $this->RegisterPropertyInteger('HistoryUpdateInterval', 60);
         $this->RegisterPropertyString('HistoryComponents', '[]');
+        $this->RegisterPropertyInteger('VisualizationTheme', 0);
 
         $this->RegisterAttributeString('StationMetadata', '{}');
         $this->RegisterAttributeString('ComponentMetadata', '[]');
@@ -571,6 +572,7 @@ class LMNBStation extends IPSModuleStrict
         // station metadata is available.
         $this->maintainVariables([]);
         $this->maintainHistoryVariables();
+        $this->refreshHistoryHtmlDocument();
 
         $stationCode = trim($this->ReadPropertyString('StationCode'));
         if (!$this->isValidCode($stationCode)) {

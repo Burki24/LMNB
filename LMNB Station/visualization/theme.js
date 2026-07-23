@@ -5,6 +5,19 @@
     const DARK_CLASS = 'lmnb-theme-dark';
     const THEME_ATTRIBUTES = ['class', 'style', 'data-theme', 'data-color-scheme', 'data-mode'];
 
+    function lmnbNormalizedTheme(value) {
+        if (typeof value !== 'string') {
+            return null;
+        }
+
+        const normalized = value.trim().toLowerCase();
+        return normalized === 'light' || normalized === 'dark' ? normalized : null;
+    }
+
+    function lmnbConfiguredTheme() {
+        return lmnbNormalizedTheme(window.LMNB_THEME_MODE);
+    }
+
     function lmnbParseCssColor(value) {
         if (typeof value !== 'string') {
             return null;
@@ -52,55 +65,62 @@
         return null;
     }
 
-    function lmnbThemeFromComputedStyle(style) {
-        if (!style) {
-            return null;
-        }
-
-        const background = lmnbParseCssColor(style.backgroundColor);
-        if (background !== null && background.alpha >= 0.18) {
-            const luminance = lmnbRelativeLuminance(background);
-            if (luminance >= 0.58) {
-                return 'light';
-            }
-            if (luminance <= 0.42) {
-                return 'dark';
-            }
-        }
-
-        const foreground = lmnbParseCssColor(style.color);
-        if (foreground !== null && foreground.alpha >= 0.5) {
-            const luminance = lmnbRelativeLuminance(foreground);
-            if (luminance <= 0.35) {
-                return 'light';
-            }
-            if (luminance >= 0.65) {
-                return 'dark';
-            }
-        }
-
-        const explicitScheme = lmnbThemeFromToken(style.colorScheme);
-        if (explicitScheme !== null && style.colorScheme.trim().split(/\s+/).length === 1) {
-            return explicitScheme;
-        }
-
-        return null;
-    }
-
-    function lmnbThemeFromElement(element, view) {
-        if (!element || !view) {
+    function lmnbExplicitThemeFromElement(element) {
+        if (!element || typeof element.getAttribute !== 'function') {
             return null;
         }
 
         for (const attribute of ['data-theme', 'data-color-scheme', 'data-mode', 'class']) {
-            const theme = lmnbThemeFromToken(element.getAttribute && element.getAttribute(attribute));
+            const theme = lmnbThemeFromToken(element.getAttribute(attribute));
             if (theme !== null) {
                 return theme;
             }
         }
 
+        return null;
+    }
+
+    function lmnbThemeFromBackground(style) {
+        if (!style) {
+            return null;
+        }
+
+        const background = lmnbParseCssColor(style.backgroundColor);
+        if (background === null || background.alpha < 0.18) {
+            return null;
+        }
+
+        return lmnbRelativeLuminance(background) >= 0.5 ? 'light' : 'dark';
+    }
+
+    function lmnbThemeFromForeground(style) {
+        if (!style) {
+            return null;
+        }
+
+        const foreground = lmnbParseCssColor(style.color);
+        if (foreground === null || foreground.alpha < 0.5) {
+            return null;
+        }
+
+        const luminance = lmnbRelativeLuminance(foreground);
+        if (luminance <= 0.35) {
+            return 'light';
+        }
+        if (luminance >= 0.65) {
+            return 'dark';
+        }
+
+        return null;
+    }
+
+    function lmnbComputedStyle(element, view) {
+        if (!element || !view) {
+            return null;
+        }
+
         try {
-            return lmnbThemeFromComputedStyle(view.getComputedStyle(element));
+            return view.getComputedStyle(element);
         } catch (error) {
             return null;
         }
@@ -115,68 +135,114 @@
 
             const parentDocument = frame.ownerDocument;
             const parentView = parentDocument.defaultView || window.parent;
-            const elements = [];
+            const ancestors = [];
             let current = frame.parentElement;
 
-            for (let depth = 0; current && depth < 10; depth += 1) {
-                elements.push(current);
+            for (let depth = 0; current && depth < 14; depth += 1) {
+                ancestors.push(current);
                 current = current.parentElement;
             }
 
-            if (parentDocument.body) {
-                elements.push(parentDocument.body);
-            }
-            if (parentDocument.documentElement) {
-                elements.push(parentDocument.documentElement);
-            }
-
-            return {document: parentDocument, view: parentView, elements};
+            return {
+                document: parentDocument,
+                view: parentView,
+                ancestors
+            };
         } catch (error) {
             return null;
         }
     }
 
-    function lmnbDetectSymconTheme() {
-        const context = lmnbParentThemeContext();
-        if (context !== null) {
-            for (const element of context.elements) {
-                const theme = lmnbThemeFromElement(element, context.view);
-                if (theme !== null) {
-                    return theme;
-                }
-            }
-        } else if (window.frameElement === null) {
-            const currentElements = [];
-            const visualizationRoot = document.getElementById('lmnb-history-container')
-                || document.querySelector('.lmnb-station-info');
-            let current = visualizationRoot ? visualizationRoot.parentElement : null;
+    function lmnbThemeFromParentRoot(context) {
+        const roots = [context.document.documentElement, context.document.body].filter(Boolean);
 
-            for (let depth = 0; current && depth < 10; depth += 1) {
-                currentElements.push(current);
-                current = current.parentElement;
-            }
-
-            currentElements.push(document.body, document.documentElement);
-            for (const element of currentElements) {
-                const theme = lmnbThemeFromElement(element, window);
-                if (theme !== null) {
-                    return theme;
-                }
+        // A global theme marker is more reliable than classes or colors on an
+        // individual WebContent wrapper. The latter may describe the embedded
+        // content and not the selected Symcon design.
+        for (const root of roots) {
+            const explicit = lmnbExplicitThemeFromElement(root);
+            if (explicit !== null) {
+                return {theme: explicit, source: 'parent-root-marker'};
             }
         }
 
-        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light';
+        // The page canvas is the most stable visual indicator of the selected
+        // Symcon design. Check it before nearby tile wrappers whose foreground
+        // color can be optimized independently from the global design.
+        for (const root of [context.document.body, context.document.documentElement].filter(Boolean)) {
+            const style = lmnbComputedStyle(root, context.view);
+            const background = lmnbThemeFromBackground(style);
+            if (background !== null) {
+                return {theme: background, source: 'parent-root-background'};
+            }
+        }
+
+        for (const root of roots) {
+            const style = lmnbComputedStyle(root, context.view);
+            const foreground = lmnbThemeFromForeground(style);
+            if (foreground !== null) {
+                return {theme: foreground, source: 'parent-root-foreground'};
+            }
+        }
+
+        return null;
     }
 
-    function lmnbApplySymconTheme(theme) {
+    function lmnbThemeFromTileAncestors(context) {
+        for (const element of context.ancestors) {
+            const explicit = lmnbExplicitThemeFromElement(element);
+            if (explicit !== null) {
+                return {theme: explicit, source: 'tile-marker'};
+            }
+        }
+
+        for (const element of context.ancestors) {
+            const background = lmnbThemeFromBackground(lmnbComputedStyle(element, context.view));
+            if (background !== null) {
+                return {theme: background, source: 'tile-background'};
+            }
+        }
+
+        return null;
+    }
+
+    function lmnbDetectSymconTheme() {
+        const configured = lmnbConfiguredTheme();
+        if (configured !== null) {
+            return {theme: configured, source: 'configuration'};
+        }
+
+        const context = lmnbParentThemeContext();
+        if (context !== null) {
+            const rootTheme = lmnbThemeFromParentRoot(context);
+            if (rootTheme !== null) {
+                return rootTheme;
+            }
+
+            const tileTheme = lmnbThemeFromTileAncestors(context);
+            if (tileTheme !== null) {
+                return tileTheme;
+            }
+        }
+
+        // Symcon's tile design is independent from the operating-system or
+        // browser color preference. Falling back to prefers-color-scheme can
+        // therefore select dark while Symcon itself is configured as light.
+        // Use the light design as deterministic fallback; the module setting
+        // can explicitly force dark if a client isolates the parent context.
+        return {theme: 'light', source: 'safe-fallback'};
+    }
+
+    function lmnbApplySymconTheme(result) {
         const root = document.documentElement;
-        const normalized = theme === 'dark' ? 'dark' : 'light';
+        const normalized = result && result.theme === 'dark' ? 'dark' : 'light';
 
         root.classList.toggle(DARK_CLASS, normalized === 'dark');
         root.classList.toggle(LIGHT_CLASS, normalized === 'light');
         root.dataset.lmnbTheme = normalized;
+        root.dataset.lmnbThemeSource = result && typeof result.source === 'string'
+            ? result.source
+            : 'unknown';
     }
 
     function lmnbSynchronizeSymconTheme() {
@@ -191,7 +257,8 @@
             });
 
             const observed = new Set();
-            for (const element of context.elements) {
+            const elements = [context.document.documentElement, context.document.body, ...context.ancestors];
+            for (const element of elements) {
                 if (!element || observed.has(element)) {
                     continue;
                 }
@@ -199,17 +266,6 @@
                 observer.observe(element, {attributes: true, attributeFilter: THEME_ATTRIBUTES});
             }
             window.lmnbThemeObserver = observer;
-        }
-
-        if (window.matchMedia) {
-            const media = window.matchMedia('(prefers-color-scheme: dark)');
-            const listener = () => lmnbSynchronizeSymconTheme();
-            if (typeof media.addEventListener === 'function') {
-                media.addEventListener('change', listener);
-            } else if (typeof media.addListener === 'function') {
-                media.addListener(listener);
-            }
-            window.lmnbThemeMedia = media;
         }
 
         for (const delay of [0, 100, 500, 1500]) {

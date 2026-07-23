@@ -5,6 +5,24 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.33] - 2026-07-23
+
+### Behoben
+
+- Die automatische Theme-Erkennung priorisiert nun die globalen Symcon-Theme-Merkmale und die tatsächliche Hintergrundfarbe der Visualisierungsseite, bevor einzelne Webinhalt- oder Kachel-Wrapper ausgewertet werden.
+- Das vom Symcon-Design unabhängige Browser- beziehungsweise Betriebssystemschema wird nicht mehr über `prefers-color-scheme` als Rückfall verwendet. Dadurch bleibt eine helle Symcon-Kachel auch bei dunkel konfiguriertem Browser hell.
+- Kann ein Client den Elternkontext des Webinhalt-Frames nicht freigeben, wird deterministisch das helle Design verwendet. Über die neue Einstellung **Visualisierung → Visualisierungsdesign** kann alternativ Hell oder Dunkel fest vorgegeben werden.
+- `HistoryHtml`, die HTML-SDK-Verlaufskachel und `StationInfoHtml` erhalten passend zum erkannten Design einen eigenen Dokumenthintergrund. Eine dunkle Browser-Canvas kann dadurch nicht mehr durch transparente HTML-Flächen sichtbar werden.
+- Die erkannte Quelle wird als `data-lmnb-theme-source` am Dokument hinterlegt und erleichtert die Diagnose in den Browser-Entwicklerwerkzeugen.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README und README der LMNB-Station beschreiben die korrigierte Priorisierung sowie die feste Theme-Auswahl für isolierte Clients.
+- Formular und deutsche Übersetzungen wurden um die Visualisierungseinstellung ergänzt.
+- Die Strukturprüfung kontrolliert die neue Eigenschaft, den sicheren hellen Fallback, die expliziten Dokumenthintergründe und das Entfernen des Browser-Farbschema-Fallbacks.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+
+
 ## [1.32] - 2026-07-23
 
 ### Behoben

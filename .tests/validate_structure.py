@@ -29,7 +29,9 @@ REQUIRED_FEATURE_MARKERS = {
     'LMNB Station': {
         'module.php': [
             "'StationInfoHtml'",
+            "'VisualizationTheme'",
             '$this->maintainVariables([]);',
+            '$this->refreshHistoryHtmlDocument();',
             "case 'ApplyCustomHistoryRange':",
             "'timespan' => 'custom'",
             "$this->RegisterHook($this->historyHookAddress())",
@@ -51,6 +53,8 @@ REQUIRED_FEATURE_MARKERS = {
             "visualizationAsset('theme.js')",
             "visualizationAsset('station-info.css')",
             "visualizationAsset('history-web-content.html')",
+            'private function refreshHistoryHtmlDocument(): void',
+            "ReadPropertyInteger('VisualizationTheme')",
         ],
         'visualization/history-tile.html': ['{{THEME_SCRIPT}}', '{{HISTORY_CSS}}', '{{HISTORY_SCRIPT}}', '{{INITIAL_MESSAGE}}'],
         'visualization/history-web-content.html': ['{{THEME_SCRIPT}}', '{{HOOK_URL}}', '{{REQUEST_ERROR}}', '{{INITIAL_CONTENT}}'],
@@ -60,7 +64,8 @@ REQUIRED_FEATURE_MARKERS = {
             '.lmnb-history-scroll.lmnb-height-compact',
             'minmax(min(100%, 420px), 1fr)',
             ':root.lmnb-theme-dark',
-            ':root:not(.lmnb-theme-light):not(.lmnb-theme-dark)',
+            '--page-background: #ffffff',
+            '--page-background: #101317',
         ],
         'visualization/history.js': [
             'function handleMessage',
@@ -81,12 +86,15 @@ REQUIRED_FEATURE_MARKERS = {
             'lmnbRelativeLuminance',
             'MutationObserver',
             "root.classList.toggle(DARK_CLASS",
-            "matchMedia('(prefers-color-scheme: dark)')",
+            "source: 'safe-fallback'",
+            'lmnbThemeFromParentRoot',
+            'window.LMNB_THEME_MODE',
         ],
         'visualization/station-info.css': [
             '.lmnb-station-info',
             ':root.lmnb-theme-dark',
-            ':root:not(.lmnb-theme-light):not(.lmnb-theme-dark)',
+            '--lmnb-page-background:#fff',
+            '--lmnb-page-background:#101317',
         ],
     },
     'LMNB Uebersicht': {
@@ -222,6 +230,11 @@ def main() -> None:
         for marker in markers:
             if marker not in content:
                 fail(f'{filename} is missing required marker {marker!r}')
+        forbidden_theme_fallbacks = ["matchMedia('(prefers-color-scheme", '@media (prefers-color-scheme', '@media(prefers-color-scheme']
+        if filename in {'visualization/theme.js', 'visualization/history.css', 'visualization/station-info.css'}:
+            for forbidden in forbidden_theme_fallbacks:
+                if forbidden in content:
+                    fail(f'{filename} must not derive the Symcon design from prefers-color-scheme')
 
     print(f'Validated library {library_id}: {len(module_ids)} unique modules')
 

@@ -531,6 +531,18 @@ trait LMNBStationVisualization
         );
     }
 
+    private function refreshHistoryHtmlDocument(): void
+    {
+        if (!$this->variableExists('HistoryHtml')) {
+            return;
+        }
+
+        $html = $this->buildHistoryWebContentDocument($this->buildHistoryVisualizationContent());
+        if ($this->stringVariableValue('HistoryHtml') !== $html) {
+            $this->SetValue('HistoryHtml', $html);
+        }
+    }
+
     /**
      * @param array<string, mixed>                                  $station
      * @param array<string, array<string, mixed>>                    $components
@@ -859,7 +871,16 @@ trait LMNBStationVisualization
 
     private function visualizationThemeScript(): string
     {
-        return $this->visualizationAsset('theme.js');
+        $mode = match ($this->ReadPropertyInteger('VisualizationTheme')) {
+            1       => 'light',
+            2       => 'dark',
+            default => 'auto'
+        };
+
+        return 'window.LMNB_THEME_MODE=' . json_encode(
+            $mode,
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES
+        ) . ";\n" . $this->visualizationAsset('theme.js');
     }
 
     /**
