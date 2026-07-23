@@ -1,6 +1,6 @@
 # LMNB Übersicht
 
-Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlichte Meldungen, die Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte sowie einen berlinweiten Schadstoffvergleich zusammen und stellt einen Komponenten- und Schadstoffkatalog bereit.
+Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlichte Meldungen, die Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte sowie einen berlinweiten Schadstoffvergleich zusammen. Zusätzlich stellt sie einen Komponenten- und Schadstoffkatalog sowie automatisch erzeugte Tages- und Monatsberichte bereit.
 
 ## Funktionsumfang
 
@@ -19,6 +19,10 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 - Rangliste je Schadstoff mit höchstem Wert, Berliner Mittelwert, niedrigstem Wert und vollständiger Stationsreihenfolge
 - Responsiver Komponenten- und Schadstoffkatalog aus `/api/cores` und `/api/components`
 - Karten je Kernkomponente mit Beschreibung, Einheit, Messperioden, Status und verfügbaren Messreihen
+- Automatischer Tagesbericht für den letzten abgeschlossenen Kalendertag auf Basis der Stundenwerte
+- Automatischer Monatsbericht für den vorherigen abgeschlossenen Kalendermonat auf Basis der Tageswerte
+- Responsive Berichtskarten mit Zeitraummaximum, Zeitraumdurchschnitt, Minimum, höchstem Stationsmittelwert, am häufigsten höchstbelasteter Station und LQI-Verlauf
+- Manuelle Aktualisierung der Berichte unabhängig vom regulären Übersichtsabruf
 - Zyklische und manuelle Aktualisierung
 - Automatische Reaktion auf Verbinden und Trennen des API-Splitters
 - Farbige native Symcon-Darstellung des LQI
@@ -34,6 +38,10 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 | Eigenschaft | Beschreibung | Standard |
 |---|---|---|
 | `UpdateInterval` | Aktualisierungsintervall in Minuten; `0` deaktiviert den Timer | `15` |
+| `ReportsEnabled` | Aktiviert die automatische Erzeugung der Tages- und Monatsberichte | `true` |
+| `DailyReportEnabled` | Erzeugt einen Bericht für den letzten abgeschlossenen Kalendertag | `true` |
+| `MonthlyReportEnabled` | Erzeugt einen Bericht für den vorherigen abgeschlossenen Kalendermonat | `true` |
+| `ReportUpdateHour` | Früheste volle Stunde, ab der neue Berichtszeiträume nach einem erfolgreichen Übersichtsabruf erzeugt werden | `6` |
 | `ComparePM10`, `ComparePM2`, `CompareNO2`, `CompareO3` | Aufnahme der vier standardmäßig aktivierten Schadstoffe in den berlinweiten Vergleich | `true` |
 | `CompareCO`, `CompareNO`, `CompareNOX`, `CompareSO2`, `CompareCHB`, `CompareCHT`, `CompareEBC` | Weitere optional auswählbare Schadstoffe | `false` |
 | `WarningsEnabled` | Aktiviert LQI- und Überschreitungswarnungen | `false` |
@@ -55,9 +63,10 @@ Beim Anlegen einer neuen Instanz wird die Verbindung zum API-Splitter nach Absch
 ## Bereiche des Konfigurationsformulars
 
 - **Aktualisierung:** Zyklus für den gemeinsamen Abruf aller Übersichtsbereiche.
+- **Tages- und Monatsberichte:** Aktivierung, Berichtsarten und früheste Erzeugungsstunde.
 - **Berlinweiter Schadstoffvergleich:** Auswahl der Schadstoffe, die in Ranglisten und Kennzahlen einbezogen werden.
 - **LQI- und Überschreitungswarnungen:** Push-Ziel, LQI-Warnstufe, erste und zweite Ausschöpfungsstufe, Restanzahl, vollständige Ausschöpfung, Überschreitung, Erinnerungen und Entwarnung.
-- **Aktionen:** Sofortige Aktualisierung aller Daten und Versand einer Testwarnung.
+- **Aktionen:** Sofortige Aktualisierung aller Übersichtsdaten, getrennte Aktualisierung der Berichte und Versand einer Testwarnung.
 
 Der Komponenten- und Schadstoffkatalog wird automatisch aus `/api/cores` und `/api/components` erzeugt und benötigt keine gesonderte Aktivierung.
 
@@ -69,6 +78,8 @@ Der Komponenten- und Schadstoffkatalog wird automatisch aus `/api/cores` und `/a
 | `ExceedanceHtml` | Jahresstände der Kurzzeit-Ziel- und Grenzwertüberschreitungen |
 | `PollutantComparisonHtml` | Berlinweiter Vergleich der ausgewählten Schadstoffe |
 | `ComponentCatalogHtml` | Komponenten- und Schadstoffkatalog mit Messperioden und Messreihen |
+| `DailyReportHtml` | Bericht für den letzten abgeschlossenen Kalendertag |
+| `MonthlyReportHtml` | Bericht für den vorherigen abgeschlossenen Kalendermonat |
 
 Diese Variablen können unabhängig voneinander als Webinhalt in die Symcon-Visualisierung aufgenommen werden.
 
@@ -84,6 +95,8 @@ Die Übersicht lädt:
 - berlinweite Stundenwerte der ausgewählten Schadstoffe über `GetCoreData` mit `period=1h`, `timespan=lastday` und `stationgroup=all`
 - Kernkomponenten über `GetCores`
 - Messkomponenten und verfügbare Messreihen über `GetComponents`
+- historische Stunden- und Tageswerte der für den berlinweiten Vergleich ausgewählten Schadstoffe über `GetCoreData` mit frei definiertem Start- und Endzeitpunkt
+- historische LQI-Daten über `GetLQIData` für den LQI-Verlauf der Berichte, sofern der API-Endpunkt für den Zeitraum auswertbare Daten liefert
 
 ### Luftqualitätsindex
 
@@ -147,6 +160,29 @@ Die responsive Webinhalt-Ansicht trennt die vom Stations- und Vergleichsmodul un
 
 Fehlen einzelne Metadaten in der API, bleibt die Komponente sichtbar und der fehlende Wert wird entsprechend gekennzeichnet. Dadurch ist der Katalog auch gegenüber neuen oder bislang unbekannten Komponenten robust.
 
+### Tages- und Monatsberichte
+
+Die Berichte beziehen sich bewusst auf **abgeschlossene Zeiträume**, damit sich die Kennzahlen nach der Erzeugung nicht mehr verändern:
+
+- Der Tagesbericht umfasst den vollständigen Vortag von 00:00 bis 23:59 Uhr und verwendet Stundenwerte (`period=1h`).
+- Der Monatsbericht umfasst den vollständigen vorherigen Kalendermonat und verwendet Tageswerte (`period=24h`).
+
+Für die Schadstoffauswahl werden dieselben Einstellungen verwendet wie beim berlinweiten Schadstoffvergleich. Dadurch müssen die gewünschten Komponenten nur an einer Stelle gepflegt werden. Pro Schadstoff enthält der Bericht:
+
+- Zeitraummaximum mit Station und Messzeitpunkt
+- Mittelwert aller auswertbaren Stations-/Zeitwerte
+- Zeitraumminimum
+- höchsten Stationsmittelwert und die zugehörige Station beziehungsweise Stationen
+- Anzahl einbezogener Stationen und Messwerte
+
+Die übergreifende Kennzahl **Am häufigsten höchstbelastete Station** zählt, bei wie vielen ausgewählten Schadstoffen eine Station den höchsten Stationsmittelwert aufweist. Konzentrationen unterschiedlicher Einheiten werden dabei nicht mathematisch miteinander verrechnet.
+
+Der LQI-Verlauf zeigt je Stunde im Tagesbericht beziehungsweise je Tag im Monatsbericht den höchsten auswertbaren Berliner LQI. Kann die API für den angefragten historischen Zeitraum keine LQI-Daten liefern, bleibt der Schadstoffbericht dennoch verfügbar und der LQI-Bereich weist transparent auf die fehlenden Verlaufsdaten hin.
+
+Nach jeder erfolgreichen Aktualisierung der Übersicht prüft das Modul ab der konfigurierten vollen Stunde, ob ein neuer abgeschlossener Tages- oder Monatszeitraum vorliegt. Bereits erzeugte Zeiträume werden anhand interner Schlüssel nicht erneut abgerufen. Die Aktion **Tages- und Monatsberichte jetzt aktualisieren** erzwingt einen sofortigen Neuabruf der aktivierten Berichte.
+
+Die Berichte werden als eigenständige responsive Webinhalt-Variablen ausgegeben. Ein CSV-Export ist nicht Bestandteil dieses Entwicklungsschritts und bleibt ein separater Ausbaupunkt.
+
 ## LQI- und Überschreitungswarnungen
 
 Die Übersicht bewertet Warnungen ausschließlich nach einem erfolgreichen Gesamtabruf. Vorübergehende Kommunikationsfehler löschen dadurch keine bestehenden Warnzustände.
@@ -202,6 +238,12 @@ Auch ohne ausgewählte Kachelvisualisierung werden Warnungen in den Statusvariab
 | `PollutantComparisonDataTime` | Integer | Jüngster Zeitstempel der verwendeten Vergleichsdaten |
 | `ComponentCatalogHtml` | String | Responsiver Komponenten- und Schadstoffkatalog |
 | `ComponentCatalogDataTime` | Integer | Zeitpunkt der letzten erfolgreichen Katalogaufbereitung |
+| `DailyReportHtml` | String | Responsiver Tagesbericht als Webinhalt |
+| `DailyReportPeriodStart` | Integer | Beginn des im Tagesbericht ausgewerteten Kalendertags |
+| `DailyReportGeneratedAt` | Integer | Zeitpunkt der letzten erfolgreichen Erzeugung des Tagesberichts |
+| `MonthlyReportHtml` | String | Responsiver Monatsbericht als Webinhalt |
+| `MonthlyReportPeriodStart` | Integer | Beginn des im Monatsbericht ausgewerteten Kalendermonats |
+| `MonthlyReportGeneratedAt` | Integer | Zeitpunkt der letzten erfolgreichen Erzeugung des Monatsberichts |
 | `WarningActive` | Boolean | Mindestens eine LQI- oder Überschreitungswarnung ist aktiv |
 | `ActiveWarningCount` | Integer | Anzahl aktiver Warnzustände |
 | `WarningDetails` | String | Details aller aktiven Warnzustände |
@@ -222,10 +264,12 @@ Auch ohne ausgewählte Kachelvisualisierung werden Warnungen in den Statusvariab
 ```php
 bool LMNBU_UpdateOverview(int $InstanzID);
 string LMNBU_UpdateOverviewMessage(int $InstanzID);
+bool LMNBU_UpdateReports(int $InstanzID);
+string LMNBU_UpdateReportsMessage(int $InstanzID);
 string LMNBU_SendTestWarning(int $InstanzID);
 ```
 
-`LMNBU_UpdateOverview()` aktualisiert alle Bereiche der Übersicht sofort. `LMNBU_UpdateOverviewMessage()` führt dieselbe Aktualisierung aus und gibt eine lokalisierte Ergebnismeldung für das Konfigurationsformular zurück.
+`LMNBU_UpdateOverview()` aktualisiert alle Bereiche der Übersicht sofort. `LMNBU_UpdateOverviewMessage()` führt dieselbe Aktualisierung aus und gibt eine lokalisierte Ergebnismeldung für das Konfigurationsformular zurück. `LMNBU_UpdateReports()` erzeugt die aktivierten Tages- und Monatsberichte unabhängig von deren internem Aktualitätsschlüssel neu; `LMNBU_UpdateReportsMessage()` ergänzt die lokalisierte Rückmeldung für das Konfigurationsformular.
 
 `LMNBU_SendTestWarning()` prüft die ausgewählte Kachelvisualisierung und sendet eine Testbenachrichtigung.
 
@@ -241,7 +285,7 @@ Der Modulordner enthält ausschließlich die Dateien der LMNB-Übersicht, darunt
 
 ## Interne Visualisierungsstruktur
 
-Die HTML-Ausgabe der Meldungs-, Überschreitungs-, Schadstoffvergleichs- und Katalogansichten liegt unter `visualization/`:
+Die HTML-Ausgabe der Meldungs-, Überschreitungs-, Schadstoffvergleichs-, Katalog- sowie Tages- und Monatsberichtsansichten liegt unter `visualization/`:
 
 - `visualization/OverviewVisualization.php` enthält die Renderer als Trait.
 - `visualization/web-content.css` enthält die gemeinsame responsive Gestaltung aller Webinhalt-Variablen der Übersicht.

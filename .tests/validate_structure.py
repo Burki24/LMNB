@@ -109,12 +109,35 @@ REQUIRED_FEATURE_MARKERS = {
         ],
     },
     'LMNB Uebersicht': {
-        'module.php': ['visualization/OverviewVisualization.php'],
+        'module.php': [
+            'visualization/OverviewVisualization.php',
+            "'ReportsEnabled'",
+            "'DailyReportHtml'",
+            "'MonthlyReportHtml'",
+            'public function UpdateReports(): bool',
+            'private function updateReportsIfDue(',
+            'private function buildAirQualityReportSummary(',
+            "'timespan' => 'custom'",
+        ],
+        'README.md': [
+            '`DailyReportHtml`',
+            '`MonthlyReportHtml`',
+            'Tages- und Monatsberichte',
+            'LMNBU_UpdateReports',
+        ],
         'visualization/OverviewVisualization.php': [
             'trait LMNBOverviewVisualization',
             "visualizationAsset('web-content.css')",
+            'private function buildAirQualityReportHtml(',
+            'private function buildReportLqiChart(',
+            'lmnb-report-lqi-line',
         ],
-        'visualization/web-content.css': ['.lmnb-web'],
+        'visualization/web-content.css': [
+            '.lmnb-web',
+            '.lmnb-report-metrics',
+            '.lmnb-report-grid',
+            '.lmnb-report-lqi-line',
+        ],
     },
 }
 
@@ -223,6 +246,8 @@ def main() -> None:
             '--base-version',
             'base_version=$(git show',
             'node .tests/test_theme_detection.js',
+            'php .tests/test_report_renderer.php',
+            'php .tests/test_report_aggregation.php',
             'python3 .tests/test_update_library_metadata.py',
         ],
         '.github/scripts/update_library_metadata.py': [
@@ -239,6 +264,16 @@ def main() -> None:
             "dataset.lmnbTheme, 'dark'",
             "dataset.lmnbThemeSource, 'safe-fallback'",
             "configuredTheme: 'dark'",
+        ],
+        '.tests/test_report_renderer.php': [
+            'ReportRendererFixture',
+            'lmnb-report-lqi-line',
+            'Report renderer regression test passed.',
+        ],
+        '.tests/test_report_aggregation.php': [
+            'reportRequestParameters',
+            'buildReportPollutantRecords',
+            'Report aggregation regression test passed.',
         ],
     }
     for filename, markers in repository_markers.items():

@@ -94,6 +94,8 @@ class LMNBUebersicht extends IPSModuleStrict
         6 => 0x8B1A1A
     ];
 
+    private const REPORT_TIMEZONE = 'Europe/Berlin';
+
     private const WARNING_KEY_LQI = 'lqi:berlin';
     private const WARNING_TITLE_MAX_LENGTH = 32;
     private const WARNING_TEXT_MAX_LENGTH = 256;
@@ -108,6 +110,10 @@ class LMNBUebersicht extends IPSModuleStrict
         parent::Create();
 
         $this->RegisterPropertyInteger('UpdateInterval', 15);
+        $this->RegisterPropertyBoolean('ReportsEnabled', true);
+        $this->RegisterPropertyBoolean('DailyReportEnabled', true);
+        $this->RegisterPropertyBoolean('MonthlyReportEnabled', true);
+        $this->RegisterPropertyInteger('ReportUpdateHour', 6);
         $this->RegisterPropertyBoolean('WarningsEnabled', false);
         $this->RegisterPropertyInteger('WarningVisualizationID', 0);
         $this->RegisterPropertyInteger('WarningTargetID', 0);
@@ -122,6 +128,10 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->RegisterPropertyBoolean('WarnOnExceedanceLimitExceeded', true);
         $this->RegisterPropertyBoolean('NotifyAllClear', true);
         $this->RegisterPropertyInteger('WarningReminderInterval', 0);
+
+        $this->RegisterAttributeString('DailyReportKey', '');
+        $this->RegisterAttributeString('MonthlyReportKey', '');
+        $this->RegisterAttributeString('ReportConfigurationSignature', '');
 
         $this->RegisterAttributeString('WarningStates', '{}');
         $this->RegisterAttributeInteger('LastWarningNotification', 0);
@@ -196,6 +206,7 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
         $this->SetSummary('Berlin');
         $this->maintainVariables();
+        $this->synchronizeReportConfiguration();
 
         if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
             $this->clearWarningState();
@@ -215,6 +226,42 @@ class LMNBUebersicht extends IPSModuleStrict
         return $this->UpdateOverview()
             ? $this->Translate('Overview updated successfully.')
             : $this->Translate('The overview could not be updated. Please check the module status and debug output.');
+    }
+
+    public function UpdateReportsMessage(): string
+    {
+        if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
+            return $this->Translate('Daily and monthly reports are disabled.');
+        }
+
+        if (!$this->ReadPropertyBoolean('DailyReportEnabled') && !$this->ReadPropertyBoolean('MonthlyReportEnabled')) {
+            return $this->Translate('No report type is enabled.');
+        }
+
+        return $this->UpdateReports()
+            ? $this->Translate('Daily and monthly reports updated successfully.')
+            : $this->Translate('The reports could not be updated completely. Please check the debug output.');
+    }
+
+    public function UpdateReports(): bool
+    {
+        if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
+            return false;
+        }
+
+        if (!$this->hasParent()) {
+            $this->SetStatus(self::STATUS_PARENT_MISSING);
+            return false;
+        }
+
+        try {
+            $stationData = $this->requestApi('GetStations');
+
+            return $this->updateReportsIfDue($stationData, true);
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            return false;
+        }
     }
 
     public function SendTestWarning(): string
@@ -322,6 +369,16 @@ class LMNBUebersicht extends IPSModuleStrict
             $this->writeSummaryValues($summary);
             $this->evaluateWarnings($summary, true);
             $this->SetStatus(IS_ACTIVE);
+
+            try {
+                $this->updateReportsIfDue($stationData, false);
+            } catch (Throwable $reportException) {
+                $this->SendDebug(
+                    'ReportUpdate',
+                    sprintf('%s: %s', $reportException::class, $reportException->getMessage()),
+                    0
+                );
+            }
 
             return true;
         } catch (Throwable $exception) {
@@ -605,6 +662,88 @@ class LMNBUebersicht extends IPSModuleStrict
         }
 
         $created = $this->MaintainVariable(
+            'DailyReportHtml',
+            $this->Translate('Daily air quality report'),
+            VARIABLETYPE_STRING,
+            $this->webContentPresentation(),
+            321,
+            true
+        );
+        if ($created) {
+            $this->SetValue(
+                'DailyReportHtml',
+                $this->buildAirQualityReportHtml('daily', [
+                    'message' => $this->Translate('The daily report has not been generated yet.')
+                ])
+            );
+        }
+
+        $created = $this->MaintainVariable(
+            'DailyReportPeriodStart',
+            $this->Translate('Daily report period'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            322,
+            true
+        );
+        if ($created) {
+            $this->SetValue('DailyReportPeriodStart', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'DailyReportGeneratedAt',
+            $this->Translate('Daily report generated at'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            323,
+            true
+        );
+        if ($created) {
+            $this->SetValue('DailyReportGeneratedAt', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'MonthlyReportHtml',
+            $this->Translate('Monthly air quality report'),
+            VARIABLETYPE_STRING,
+            $this->webContentPresentation(),
+            324,
+            true
+        );
+        if ($created) {
+            $this->SetValue(
+                'MonthlyReportHtml',
+                $this->buildAirQualityReportHtml('monthly', [
+                    'message' => $this->Translate('The monthly report has not been generated yet.')
+                ])
+            );
+        }
+
+        $created = $this->MaintainVariable(
+            'MonthlyReportPeriodStart',
+            $this->Translate('Monthly report period'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            325,
+            true
+        );
+        if ($created) {
+            $this->SetValue('MonthlyReportPeriodStart', 0);
+        }
+
+        $created = $this->MaintainVariable(
+            'MonthlyReportGeneratedAt',
+            $this->Translate('Monthly report generated at'),
+            VARIABLETYPE_INTEGER,
+            $this->dateTimePresentation(),
+            326,
+            true
+        );
+        if ($created) {
+            $this->SetValue('MonthlyReportGeneratedAt', 0);
+        }
+
+        $created = $this->MaintainVariable(
             'WarningActive',
             $this->Translate('Warning active'),
             VARIABLETYPE_BOOLEAN,
@@ -651,6 +790,442 @@ class LMNBUebersicht extends IPSModuleStrict
         if ($created) {
             $this->SetValue('LastWarning', max(0, $this->ReadAttributeInteger('LastWarningNotification')));
         }
+    }
+
+    private function synchronizeReportConfiguration(): void
+    {
+        $signature = sha1($this->encodeJson([
+            'enabled' => $this->ReadPropertyBoolean('ReportsEnabled'),
+            'daily' => $this->ReadPropertyBoolean('DailyReportEnabled'),
+            'monthly' => $this->ReadPropertyBoolean('MonthlyReportEnabled'),
+            'hour' => max(0, min(23, $this->ReadPropertyInteger('ReportUpdateHour'))),
+            'components' => array_keys($this->selectedComparisonComponents())
+        ], '{}'));
+
+        if ($signature !== $this->ReadAttributeString('ReportConfigurationSignature')) {
+            $this->WriteAttributeString('ReportConfigurationSignature', $signature);
+            $this->WriteAttributeString('DailyReportKey', '');
+            $this->WriteAttributeString('MonthlyReportKey', '');
+        }
+
+        if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
+            $message = $this->Translate('Daily and monthly reports are disabled in the instance configuration.');
+            $this->SetValue('DailyReportHtml', $this->buildAirQualityReportHtml('daily', ['message' => $message]));
+            $this->SetValue('DailyReportPeriodStart', 0);
+            $this->SetValue('DailyReportGeneratedAt', 0);
+            $this->SetValue('MonthlyReportHtml', $this->buildAirQualityReportHtml('monthly', ['message' => $message]));
+            $this->SetValue('MonthlyReportPeriodStart', 0);
+            $this->SetValue('MonthlyReportGeneratedAt', 0);
+            $this->WriteAttributeString('DailyReportKey', '');
+            $this->WriteAttributeString('MonthlyReportKey', '');
+        }
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     */
+    private function updateReportsIfDue(array $stationData, bool $force): bool
+    {
+        if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
+            return true;
+        }
+
+        $timezone = new DateTimeZone(self::REPORT_TIMEZONE);
+        $now = new DateTimeImmutable('now', $timezone);
+        $reportHour = max(0, min(23, $this->ReadPropertyInteger('ReportUpdateHour')));
+
+        if (!$force && (int) $now->format('G') < $reportHour) {
+            return true;
+        }
+
+        $success = true;
+        $activeStations = $this->buildActiveStationMap($stationData);
+
+        if ($this->ReadPropertyBoolean('DailyReportEnabled')) {
+            $start = $now->setTime(0, 0)->modify('-1 day');
+            $end = $start->setTime(23, 59, 59);
+            $key = $start->format('Y-m-d');
+
+            if ($force || $this->ReadAttributeString('DailyReportKey') !== $key) {
+                try {
+                    $report = $this->buildAirQualityReportSummary('daily', $start, $end, $activeStations);
+                    $this->SetValue('DailyReportHtml', $this->buildAirQualityReportHtml('daily', $report));
+                    $this->SetValue('DailyReportPeriodStart', $start->getTimestamp());
+                    $this->SetValue('DailyReportGeneratedAt', time());
+                    $this->WriteAttributeString('DailyReportKey', $key);
+                } catch (Throwable $exception) {
+                    $success = false;
+                    $this->SendDebug('DailyReport', sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+                }
+            }
+        } else {
+            $this->SetValue(
+                'DailyReportHtml',
+                $this->buildAirQualityReportHtml('daily', [
+                    'message' => $this->Translate('The daily report is disabled in the instance configuration.')
+                ])
+            );
+            $this->SetValue('DailyReportPeriodStart', 0);
+            $this->SetValue('DailyReportGeneratedAt', 0);
+            $this->WriteAttributeString('DailyReportKey', '');
+        }
+
+        if ($this->ReadPropertyBoolean('MonthlyReportEnabled')) {
+            $start = $now->modify('first day of last month')->setTime(0, 0);
+            $end = $start->modify('last day of this month')->setTime(23, 59, 59);
+            $key = $start->format('Y-m');
+
+            if ($force || $this->ReadAttributeString('MonthlyReportKey') !== $key) {
+                try {
+                    $report = $this->buildAirQualityReportSummary('monthly', $start, $end, $activeStations);
+                    $this->SetValue('MonthlyReportHtml', $this->buildAirQualityReportHtml('monthly', $report));
+                    $this->SetValue('MonthlyReportPeriodStart', $start->getTimestamp());
+                    $this->SetValue('MonthlyReportGeneratedAt', time());
+                    $this->WriteAttributeString('MonthlyReportKey', $key);
+                } catch (Throwable $exception) {
+                    $success = false;
+                    $this->SendDebug('MonthlyReport', sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+                }
+            }
+        } else {
+            $this->SetValue(
+                'MonthlyReportHtml',
+                $this->buildAirQualityReportHtml('monthly', [
+                    'message' => $this->Translate('The monthly report is disabled in the instance configuration.')
+                ])
+            );
+            $this->SetValue('MonthlyReportPeriodStart', 0);
+            $this->SetValue('MonthlyReportGeneratedAt', 0);
+            $this->WriteAttributeString('MonthlyReportKey', '');
+        }
+
+        return $success;
+    }
+
+    /**
+     * @param array<string, string> $activeStations
+     *
+     * @return array<string, mixed>
+     */
+    private function buildAirQualityReportSummary(
+        string $reportType,
+        DateTimeImmutable $start,
+        DateTimeImmutable $end,
+        array $activeStations
+    ): array {
+        $period = $reportType === 'monthly' ? '24h' : '1h';
+        $sections = [];
+        $unavailableComponents = [];
+        $allStations = [];
+        $totalDataPoints = 0;
+        $worstStationScores = [];
+
+        foreach ($this->selectedComparisonComponents() as $core => $definition) {
+            try {
+                $data = $this->requestApi(
+                    'GetCoreData',
+                    $core,
+                    $this->reportRequestParameters($period, $start, $end)
+                );
+                $records = $this->buildReportPollutantRecords(
+                    $data,
+                    $core,
+                    $period,
+                    $activeStations,
+                    $start->getTimestamp(),
+                    $end->getTimestamp()
+                );
+
+                if ($records === []) {
+                    $unavailableComponents[] = $this->Translate($definition['caption']);
+                    continue;
+                }
+
+                $values = array_column($records, 'value');
+                $stationValues = [];
+                foreach ($records as $record) {
+                    $stationValues[$record['station']][] = $record['value'];
+                    $allStations[$record['stationCode']] = true;
+                }
+
+                $stationAverages = [];
+                foreach ($stationValues as $station => $stationMeasurements) {
+                    $stationAverages[$station] = array_sum($stationMeasurements) / count($stationMeasurements);
+                }
+                arsort($stationAverages, SORT_NUMERIC);
+                $highestStationAverage = $stationAverages !== [] ? (float) reset($stationAverages) : 0.0;
+                $worstStations = [];
+                foreach ($stationAverages as $station => $average) {
+                    if (abs($average - $highestStationAverage) > 0.000001) {
+                        break;
+                    }
+                    $worstStations[] = $station;
+                    $worstStationScores[$station] = ($worstStationScores[$station] ?? 0) + 1;
+                }
+
+                $maximum = max($values);
+                $minimum = min($values);
+                $maximumRecords = array_values(array_filter(
+                    $records,
+                    static fn (array $record): bool => abs($record['value'] - $maximum) < 0.000001
+                ));
+                $maximumRecord = $maximumRecords[0];
+
+                $sections[] = [
+                    'core' => $core,
+                    'caption' => $this->Translate($definition['caption']),
+                    'unit' => $definition['unit'],
+                    'digits' => $definition['digits'],
+                    'mean' => array_sum($values) / count($values),
+                    'maximum' => $maximum,
+                    'minimum' => $minimum,
+                    'maximumStation' => $maximumRecord['station'],
+                    'maximumTimestamp' => $maximumRecord['timestamp'],
+                    'worstStations' => $worstStations,
+                    'worstStationAverage' => $highestStationAverage,
+                    'stationCount' => count($stationAverages),
+                    'dataPointCount' => count($records)
+                ];
+                $totalDataPoints += count($records);
+            } catch (Throwable $exception) {
+                $this->SendDebug(
+                    'Report.' . $reportType . '.' . $core,
+                    sprintf('%s: %s', $exception::class, $exception->getMessage()),
+                    0
+                );
+                $unavailableComponents[] = $this->Translate($definition['caption']);
+            }
+        }
+
+        arsort($worstStationScores, SORT_NUMERIC);
+        $overallWorstStations = [];
+        if ($worstStationScores !== []) {
+            $highestScore = (int) reset($worstStationScores);
+            foreach ($worstStationScores as $station => $score) {
+                if ($score !== $highestScore) {
+                    break;
+                }
+                $overallWorstStations[] = $station;
+            }
+        }
+
+        $lqi = $this->buildReportLqiSummary($reportType, $start, $end, $activeStations);
+
+        if ($sections === [] && ($lqi['available'] ?? false) !== true) {
+            throw new UnexpectedValueException('The API did not provide usable report data for the requested period.');
+        }
+
+        return [
+            'start' => $start->getTimestamp(),
+            'end' => $end->getTimestamp(),
+            'generatedAt' => time(),
+            'period' => $period,
+            'components' => $sections,
+            'unavailableComponents' => array_values(array_unique($unavailableComponents)),
+            'stationCount' => count($allStations),
+            'dataPointCount' => $totalDataPoints,
+            'worstStations' => $overallWorstStations,
+            'lqi' => $lqi
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildReportLqiSummary(
+        string $reportType,
+        DateTimeImmutable $start,
+        DateTimeImmutable $end,
+        array $activeStations
+    ): array {
+        $parameters = $this->reportRequestParameters(null, $start, $end);
+
+        try {
+            $data = $this->requestApi('GetLQIData', null, $parameters);
+        } catch (Throwable $firstException) {
+            unset($parameters['stationgroup']);
+
+            try {
+                $data = $this->requestApi('GetLQIData', null, $parameters);
+            } catch (Throwable $exception) {
+                $this->SendDebug(
+                    'Report.' . $reportType . '.LQI',
+                    sprintf(
+                        '%s: %s | fallback after %s: %s',
+                        $firstException::class,
+                        $firstException->getMessage(),
+                        $exception::class,
+                        $exception->getMessage()
+                    ),
+                    0
+                );
+
+                return ['available' => false, 'points' => []];
+            }
+        }
+
+        $groups = [];
+        $maximum = 0;
+        $worstStations = [];
+        $recordCount = 0;
+
+        foreach ($this->normalizeRows($data) as $row) {
+            $timestamp = $this->extractTimestamp($row);
+            if ($timestamp < $start->getTimestamp() || $timestamp > $end->getTimestamp()) {
+                continue;
+            }
+
+            $stationCode = $this->canonicalStationCode($this->extractStationCode($row));
+            if ($stationCode === '') {
+                continue;
+            }
+            if ($activeStations !== [] && !isset($activeStations[$stationCode])) {
+                continue;
+            }
+
+            $overall = $this->extractOverallLqi($row);
+            $value = $overall['value'];
+            if (!is_int($value)) {
+                $components = $this->extractComponentLqis($row);
+                $value = $components !== [] ? max($components) : null;
+            }
+            if (!is_int($value) || $value < 1 || $value > 6) {
+                continue;
+            }
+
+            $recordCount++;
+            $measurementTime = (new DateTimeImmutable('@' . $timestamp))
+                ->setTimezone(new DateTimeZone(self::REPORT_TIMEZONE));
+            $bucket = $reportType === 'monthly'
+                ? $measurementTime->format('Y-m-d')
+                : $measurementTime->format('Y-m-d H:00');
+            $station = $activeStations[$stationCode] ?? $this->stationLabel($stationCode, '');
+
+            if (!isset($groups[$bucket]) || $value > $groups[$bucket]['value']) {
+                $groups[$bucket] = [
+                    'timestamp' => $timestamp,
+                    'value' => $value,
+                    'stations' => [$station]
+                ];
+            } elseif ($value === $groups[$bucket]['value']) {
+                $groups[$bucket]['stations'][] = $station;
+            }
+
+            if ($value > $maximum) {
+                $maximum = $value;
+                $worstStations = [$station];
+            } elseif ($value === $maximum) {
+                $worstStations[] = $station;
+            }
+        }
+
+        ksort($groups, SORT_STRING);
+        $points = [];
+        foreach ($groups as $group) {
+            $points[] = [
+                'timestamp' => (int) $group['timestamp'],
+                'value' => (int) $group['value'],
+                'stations' => array_values(array_unique($group['stations']))
+            ];
+        }
+
+        return [
+            'available' => $points !== [],
+            'maximum' => $maximum,
+            'worstStations' => array_values(array_unique($worstStations)),
+            'points' => $points,
+            'recordCount' => $recordCount
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function reportRequestParameters(
+        ?string $period,
+        DateTimeImmutable $start,
+        DateTimeImmutable $end
+    ): array {
+        $parameters = [
+            'timespan' => 'custom',
+            'stationgroup' => 'all',
+            'start' => [
+                'date' => $start->format('d.m.Y'),
+                'hour' => $start->format('H')
+            ],
+            'end' => [
+                'date' => $end->format('d.m.Y'),
+                'hour' => $end->format('H')
+            ]
+        ];
+
+        if ($period !== null) {
+            $parameters['period'] = $period;
+        }
+
+        return $parameters;
+    }
+
+    /**
+     * @param array<string, mixed>|list<array<string, mixed>> $data
+     * @param array<string, string> $activeStations
+     *
+     * @return list<array{stationCode: string, station: string, value: float, timestamp: int}>
+     */
+    private function buildReportPollutantRecords(
+        array $data,
+        string $core,
+        string $period,
+        array $activeStations,
+        int $startTimestamp,
+        int $endTimestamp
+    ): array {
+        $records = [];
+
+        foreach ($this->normalizeRows($data) as $row) {
+            $stationCode = $this->canonicalStationCode($this->extractStationCode($row));
+            if ($stationCode === '') {
+                continue;
+            }
+            if ($activeStations !== [] && !isset($activeStations[$stationCode])) {
+                continue;
+            }
+
+            $rowCore = $this->normalizeComponentCode(
+                $this->stringValue($row['core'] ?? $row['component'] ?? $row['code'] ?? null)
+            );
+            if ($rowCore !== '' && $rowCore !== $core) {
+                continue;
+            }
+
+            $rowPeriod = $this->stringValue($row['period'] ?? null);
+            if ($rowPeriod !== '' && $rowPeriod !== $period) {
+                continue;
+            }
+
+            $value = $this->measurementNumber($row['value'] ?? null);
+            $timestamp = $this->extractTimestamp($row);
+            if ($value === null || $timestamp < $startTimestamp || $timestamp > $endTimestamp) {
+                continue;
+            }
+
+            $key = $stationCode . '|' . $timestamp;
+            $records[$key] = [
+                'stationCode' => $stationCode,
+                'station' => $activeStations[$stationCode] ?? $this->stationLabel($stationCode, ''),
+                'value' => $value,
+                'timestamp' => $timestamp
+            ];
+        }
+
+        $records = array_values($records);
+        usort(
+            $records,
+            static fn (array $left, array $right): int => $left['timestamp'] <=> $right['timestamp']
+                ?: strnatcasecmp($left['station'], $right['station'])
+        );
+
+        return $records;
     }
 
     /**

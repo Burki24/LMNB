@@ -770,6 +770,311 @@ trait LMNBOverviewVisualization
         };
     }
 
+    /**
+     * @param array<string, mixed> $report
+     */
+    private function buildAirQualityReportHtml(string $reportType, array $report): string
+    {
+        $isMonthly = $reportType === 'monthly';
+        $title = $this->Translate($isMonthly ? 'Monthly report' : 'Daily report');
+        $eyebrow = $this->Translate($isMonthly ? 'Completed calendar month' : 'Completed calendar day');
+        $message = $this->stringValue($report['message'] ?? null);
+
+        $periodLabel = '';
+        $start = is_int($report['start'] ?? null) ? $report['start'] : 0;
+        $end = is_int($report['end'] ?? null) ? $report['end'] : 0;
+        if ($start > 0 && $end > 0) {
+            $periodLabel = $isMonthly
+                ? $this->formatReportDate($start, 'm/Y')
+                : $this->formatReportDate($start, 'd.m.Y');
+        }
+
+        $header = '<header class="lmnb-header lmnb-report-header"><div><div class="lmnb-eyebrow">'
+            . $this->escapeHtml($eyebrow)
+            . '</div><h2>'
+            . $this->escapeHtml($title)
+            . '</h2>'
+            . ($periodLabel !== '' ? '<p class="lmnb-report-period">' . $this->escapeHtml($periodLabel) . '</p>' : '')
+            . '</div></header>';
+
+        if ($message !== '') {
+            $content = '<div class="lmnb-empty"><div class="lmnb-empty-icon">i</div><div><strong>'
+                . $this->escapeHtml($this->Translate('No report data available.'))
+                . '</strong><p>'
+                . $this->escapeHtml($message)
+                . '</p></div></div>';
+
+            return $this->webContentStyles()
+                . '<section class="lmnb-web lmnb-report" aria-label="'
+                . $this->escapeHtml($title)
+                . '">'
+                . $header
+                . $content
+                . '</section>';
+        }
+
+        /** @var list<array<string, mixed>> $components */
+        $components = is_array($report['components'] ?? null) ? $report['components'] : [];
+        /** @var list<string> $worstStations */
+        $worstStations = is_array($report['worstStations'] ?? null) ? $report['worstStations'] : [];
+        $stationCount = is_int($report['stationCount'] ?? null) ? $report['stationCount'] : 0;
+        $dataPointCount = is_int($report['dataPointCount'] ?? null) ? $report['dataPointCount'] : 0;
+        $worstStationText = $worstStations !== []
+            ? implode(', ', $worstStations)
+            : $this->Translate('No common worst station');
+
+        $metrics = '<div class="lmnb-metrics lmnb-report-metrics">'
+            . $this->reportMetric((string) $dataPointCount, $this->Translate('Evaluated data points'))
+            . $this->reportMetric((string) $stationCount, $this->Translate('Covered stations'))
+            . $this->reportMetric((string) count($components), $this->Translate('Evaluated pollutants'))
+            . $this->reportMetric($worstStationText, $this->Translate('Most frequently highest station'), true)
+            . '</div>';
+
+        $lqi = is_array($report['lqi'] ?? null) ? $report['lqi'] : [];
+        $lqiHtml = $this->buildReportLqiHtml($lqi, $isMonthly);
+
+        $cards = [];
+        foreach ($components as $component) {
+            if (!is_array($component)) {
+                continue;
+            }
+
+            $digits = is_int($component['digits'] ?? null) ? $component['digits'] : 0;
+            $unit = $this->stringValue($component['unit'] ?? null);
+            $mean = is_float($component['mean'] ?? null) || is_int($component['mean'] ?? null)
+                ? (float) $component['mean']
+                : 0.0;
+            $maximum = is_float($component['maximum'] ?? null) || is_int($component['maximum'] ?? null)
+                ? (float) $component['maximum']
+                : 0.0;
+            $minimum = is_float($component['minimum'] ?? null) || is_int($component['minimum'] ?? null)
+                ? (float) $component['minimum']
+                : 0.0;
+            $worstStationAverage = is_float($component['worstStationAverage'] ?? null) || is_int($component['worstStationAverage'] ?? null)
+                ? (float) $component['worstStationAverage']
+                : 0.0;
+            $componentWorstStations = is_array($component['worstStations'] ?? null)
+                ? array_values(array_filter($component['worstStations'], 'is_string'))
+                : [];
+            $maximumStation = $this->stringValue($component['maximumStation'] ?? null);
+            $maximumTimestamp = is_int($component['maximumTimestamp'] ?? null) ? $component['maximumTimestamp'] : 0;
+            $componentStationCount = is_int($component['stationCount'] ?? null) ? $component['stationCount'] : 0;
+            $componentDataPointCount = is_int($component['dataPointCount'] ?? null) ? $component['dataPointCount'] : 0;
+
+            $cards[] = '<article class="lmnb-card lmnb-report-card">'
+                . '<div class="lmnb-card-top"><div><span class="lmnb-badge">'
+                . $this->escapeHtml(strtoupper($this->stringValue($component['core'] ?? null)))
+                . '</span><h3>'
+                . $this->escapeHtml($this->stringValue($component['caption'] ?? null))
+                . '</h3></div><span class="lmnb-report-unit">'
+                . $this->escapeHtml($unit)
+                . '</span></div>'
+                . '<div class="lmnb-report-values">'
+                . $this->reportValue($this->Translate('Period maximum'), $maximum, $unit, $digits)
+                . $this->reportValue($this->Translate('Period average'), $mean, $unit, $digits)
+                . $this->reportValue($this->Translate('Period minimum'), $minimum, $unit, $digits)
+                . $this->reportValue($this->Translate('Worst station average'), $worstStationAverage, $unit, $digits)
+                . '</div>'
+                . '<p class="lmnb-report-detail">'
+                . $this->escapeHtml(sprintf(
+                    $this->Translate('Maximum at %s on %s'),
+                    $maximumStation !== '' ? $maximumStation : '–',
+                    $maximumTimestamp > 0 ? $this->formatReportDate($maximumTimestamp, $isMonthly ? 'd.m.Y' : 'd.m.Y H:i') : '–'
+                ))
+                . '</p><p class="lmnb-report-detail">'
+                . $this->escapeHtml(sprintf(
+                    $this->Translate('Highest station mean at: %s'),
+                    $componentWorstStations !== [] ? implode(', ', $componentWorstStations) : '–'
+                ))
+                . '</p><p class="lmnb-muted lmnb-report-count">'
+                . $this->escapeHtml(sprintf(
+                    $this->Translate('%d stations · %d values'),
+                    $componentStationCount,
+                    $componentDataPointCount
+                ))
+                . '</p></article>';
+        }
+
+        $componentsHtml = $cards !== []
+            ? '<div class="lmnb-grid lmnb-report-grid">' . implode('', $cards) . '</div>'
+            : '<div class="lmnb-empty"><div class="lmnb-empty-icon">i</div><div><strong>'
+                . $this->escapeHtml($this->Translate('No report data available.'))
+                . '</strong><p>'
+                . $this->escapeHtml($this->Translate('The report could not yet be generated from usable API data.'))
+                . '</p></div></div>';
+
+        $unavailable = is_array($report['unavailableComponents'] ?? null)
+            ? array_values(array_filter($report['unavailableComponents'], 'is_string'))
+            : [];
+        $unavailableHtml = $unavailable !== []
+            ? '<p class="lmnb-muted lmnb-report-unavailable"><strong>'
+                . $this->escapeHtml($this->Translate('Unavailable pollutants:'))
+                . '</strong> '
+                . $this->escapeHtml(implode(', ', $unavailable))
+                . '</p>'
+            : '';
+
+        $generatedAt = is_int($report['generatedAt'] ?? null) ? $report['generatedAt'] : 0;
+        $footer = $generatedAt > 0
+            ? '<footer class="lmnb-report-footer">'
+                . $this->escapeHtml(sprintf(
+                    $this->Translate('Generated on %s'),
+                    $this->formatReportDate($generatedAt, 'd.m.Y H:i')
+                ))
+                . '</footer>'
+            : '';
+
+        return $this->webContentStyles()
+            . '<section class="lmnb-web lmnb-report" aria-label="'
+            . $this->escapeHtml($title)
+            . '">'
+            . $header
+            . $metrics
+            . $lqiHtml
+            . $unavailableHtml
+            . $componentsHtml
+            . $footer
+            . '</section>';
+    }
+
+    private function reportMetric(string $value, string $caption, bool $wide = false): string
+    {
+        return '<div class="lmnb-metric' . ($wide ? ' lmnb-report-metric-wide' : '') . '"><strong>'
+            . $this->escapeHtml($value)
+            . '</strong><span>'
+            . $this->escapeHtml($caption)
+            . '</span></div>';
+    }
+
+    private function reportValue(string $caption, float $value, string $unit, int $digits): string
+    {
+        return '<div><span>'
+            . $this->escapeHtml($caption)
+            . '</span><strong>'
+            . $this->escapeHtml($this->formatComparisonValue($value, $digits))
+            . ($unit !== '' ? ' <small>' . $this->escapeHtml($unit) . '</small>' : '')
+            . '</strong></div>';
+    }
+
+    /**
+     * @param array<string, mixed> $lqi
+     */
+    private function buildReportLqiHtml(array $lqi, bool $isMonthly): string
+    {
+        if (($lqi['available'] ?? false) !== true) {
+            return '<section class="lmnb-report-lqi"><div class="lmnb-card lmnb-report-lqi-card">'
+                . '<h3>' . $this->escapeHtml($this->Translate('LQI trend')) . '</h3>'
+                . '<p class="lmnb-muted">'
+                . $this->escapeHtml($this->Translate('No historical LQI data available for this period.'))
+                . '</p></div></section>';
+        }
+
+        $maximum = is_int($lqi['maximum'] ?? null) ? $lqi['maximum'] : 0;
+        $worstStations = is_array($lqi['worstStations'] ?? null)
+            ? array_values(array_filter($lqi['worstStations'], 'is_string'))
+            : [];
+        $points = is_array($lqi['points'] ?? null) ? $lqi['points'] : [];
+        $caption = $maximum > 0
+            ? sprintf('%d – %s', $maximum, $this->Translate(self::LQI_CAPTIONS[$maximum] ?? 'Not determinable'))
+            : $this->Translate('Not determinable');
+
+        return '<section class="lmnb-report-lqi"><div class="lmnb-card lmnb-report-lqi-card">'
+            . '<div class="lmnb-card-top"><div><span class="lmnb-badge">LQI</span><h3>'
+            . $this->escapeHtml($this->Translate('LQI trend'))
+            . '</h3></div><div class="lmnb-report-lqi-maximum"><span>'
+            . $this->escapeHtml($this->Translate('Highest LQI'))
+            . '</span><strong>'
+            . $this->escapeHtml($caption)
+            . '</strong></div></div>'
+            . $this->buildReportLqiChart($points, $isMonthly)
+            . '<p class="lmnb-report-detail">'
+            . $this->escapeHtml(sprintf(
+                $this->Translate('Highest LQI at: %s'),
+                $worstStations !== [] ? implode(', ', $worstStations) : '–'
+            ))
+            . '</p></div></section>';
+    }
+
+    /**
+     * @param list<array<string, mixed>> $points
+     */
+    private function buildReportLqiChart(array $points, bool $isMonthly): string
+    {
+        $valid = [];
+        foreach ($points as $point) {
+            if (!is_array($point)) {
+                continue;
+            }
+            $timestamp = is_int($point['timestamp'] ?? null) ? $point['timestamp'] : 0;
+            $value = is_int($point['value'] ?? null) ? $point['value'] : 0;
+            if ($timestamp > 0 && $value >= 1 && $value <= 6) {
+                $valid[] = ['timestamp' => $timestamp, 'value' => $value];
+            }
+        }
+
+        if ($valid === []) {
+            return '';
+        }
+
+        $width = 920;
+        $height = 190;
+        $left = 34;
+        $right = 12;
+        $top = 12;
+        $bottom = 30;
+        $plotWidth = $width - $left - $right;
+        $plotHeight = $height - $top - $bottom;
+        $count = count($valid);
+        $firstTimestamp = $valid[0]['timestamp'];
+        $lastTimestamp = $valid[$count - 1]['timestamp'];
+        $timeSpan = max(1, $lastTimestamp - $firstTimestamp);
+        $polyline = [];
+
+        foreach ($valid as $point) {
+            $x = $count === 1
+                ? $left + ($plotWidth / 2)
+                : $left + ($plotWidth * (($point['timestamp'] - $firstTimestamp) / $timeSpan));
+            $y = $top + (($plotHeight * (6 - $point['value'])) / 5);
+            $polyline[] = number_format($x, 2, '.', '') . ',' . number_format($y, 2, '.', '');
+        }
+
+        $grid = [];
+        for ($value = 1; $value <= 6; $value++) {
+            $y = $top + (($plotHeight * (6 - $value)) / 5);
+            $grid[] = '<line x1="' . $left . '" y1="' . $y . '" x2="' . ($width - $right) . '" y2="' . $y . '" />'
+                . '<text x="' . ($left - 9) . '" y="' . ($y + 4) . '">' . $value . '</text>';
+        }
+
+        $labelIndexes = array_values(array_unique([0, (int) floor(($count - 1) / 2), $count - 1]));
+        $labels = [];
+        foreach ($labelIndexes as $index) {
+            $x = $count === 1
+                ? $left + ($plotWidth / 2)
+                : $left + ($plotWidth * (($valid[$index]['timestamp'] - $firstTimestamp) / $timeSpan));
+            $format = $isMonthly ? 'd.m.' : 'H:i';
+            $labels[] = '<text class="lmnb-report-axis-label" x="' . $x . '" y="' . ($height - 7) . '">'
+                . $this->escapeHtml($this->formatReportDate($valid[$index]['timestamp'], $format))
+                . '</text>';
+        }
+
+        return '<div class="lmnb-report-chart"><svg viewBox="0 0 ' . $width . ' ' . $height . '" role="img" aria-label="'
+            . $this->escapeHtml($this->Translate('LQI trend'))
+            . '"><g class="lmnb-report-grid-lines">'
+            . implode('', $grid)
+            . '</g><polyline class="lmnb-report-lqi-line" points="'
+            . implode(' ', $polyline)
+            . '"/><g class="lmnb-report-axis">'
+            . implode('', $labels)
+            . '</g></svg></div>';
+    }
+
+    private function formatReportDate(int $timestamp, string $format): string
+    {
+        $date = (new DateTimeImmutable('@' . $timestamp))->setTimezone(new DateTimeZone(self::REPORT_TIMEZONE));
+
+        return $date->format($format);
+    }
+
     private function webContentStyles(): string
     {
         return '<style>' . $this->visualizationAsset('web-content.css') . '</style>';

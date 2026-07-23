@@ -30,6 +30,45 @@
         },
         {
             "type": "ExpansionPanel",
+            "name": "ReportSettings",
+            "caption": "Daily and monthly reports",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "ReportsEnabled",
+                    "caption": "Enable automatic reports"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "DailyReportEnabled",
+                    "caption": "Generate a report for the last completed day"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "MonthlyReportEnabled",
+                    "caption": "Generate a report for the last completed month"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ReportUpdateHour",
+                    "caption": "Generate reports after",
+                    "suffix": ":00",
+                    "minimum": 0,
+                    "maximum": 23
+                },
+                {
+                    "type": "Label",
+                    "caption": "Reports are checked after a successful overview update. The pollutants selected for the Berlin-wide comparison are also used for the reports."
+                },
+                {
+                    "type": "Label",
+                    "caption": "The daily report evaluates hourly values from yesterday. The monthly report evaluates daily values from the previous calendar month."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "name": "WarningSettings",
             "caption": "LQI and exceedance warnings",
             "expanded": false,
@@ -253,6 +292,11 @@
             "type": "Button",
             "caption": "Update overview now",
             "onClick": "echo LMNBU_UpdateOverviewMessage($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "Update daily and monthly reports now",
+            "onClick": "echo LMNBU_UpdateReportsMessage($id);"
         },
         {
             "type": "Button",

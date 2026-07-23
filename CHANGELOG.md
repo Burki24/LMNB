@@ -5,6 +5,29 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.35] - 2026-07-23
+
+### Hinzugefügt
+
+- Die LMNB-Übersicht erzeugt automatisch einen Tagesbericht für den letzten abgeschlossenen Kalendertag und einen Monatsbericht für den vorherigen abgeschlossenen Kalendermonat.
+- Der Tagesbericht verwendet historische Stundenwerte, der Monatsbericht historische Tageswerte der bereits für den berlinweiten Vergleich ausgewählten Schadstoffe.
+- Neue responsive Webinhalt-Variablen `DailyReportHtml` und `MonthlyReportHtml` zeigen Zeitraummaximum, Zeitraumdurchschnitt, Minimum, höchsten Stationsmittelwert, am häufigsten höchstbelastete Station sowie Anzahl der Stationen und Messpunkte.
+- Ein historischer LQI-Verlauf fasst im Tagesbericht den höchsten Berliner LQI je Stunde und im Monatsbericht je Tag zusammen. Fehlen historische LQI-Daten, bleiben die Schadstoffauswertungen verfügbar und der Bericht kennzeichnet den fehlenden Verlauf.
+- Neue Zeitvariablen dokumentieren Berichtszeitraum und Erzeugungszeitpunkt. Die öffentliche Funktion `LMNBU_UpdateReports()` und eine Formularaktion ermöglichen den erzwungenen Neuabruf.
+
+### Verhalten und Konfiguration
+
+- Berichte werden nach erfolgreichen Übersichtsaktualisierungen ab einer konfigurierbaren vollen Stunde geprüft. Interne Tages- und Monatsschlüssel verhindern wiederholte API-Abrufe desselben abgeschlossenen Zeitraums.
+- Tagesbericht, Monatsbericht und gesamte Berichtsfunktion können getrennt aktiviert werden. Änderungen der Schadstoffauswahl oder Berichtseinstellungen invalidieren die gespeicherten Berichtszeiträume automatisch.
+- Fehler einzelner Schadstoff- oder LQI-Abfragen werden isoliert behandelt. Ein Bericht kann mit den übrigen verfügbaren Komponenten erzeugt werden, ohne den regulären Übersichtsabruf fehlschlagen zu lassen.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README und README der LMNB-Übersicht dokumentieren Konfiguration, API-Auswertung, Webinhalt-Variablen, Kennzahlen, Aktualisierungslogik und öffentliche Funktionen.
+- Die Visualisierungs- und Strukturprüfung wurde um Berichtscode, Renderer, CSS und einen eigenständigen Renderer-Regressionstest ergänzt.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Station wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+
+
 ## [1.34] - 2026-07-23
 
 ### Behoben

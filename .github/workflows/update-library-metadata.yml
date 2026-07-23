@@ -34,6 +34,12 @@ jobs:
       - name: Test station theme detection
         run: node .tests/test_theme_detection.js
 
+      - name: Test overview report renderer
+        run: php .tests/test_report_renderer.php
+
+      - name: Test overview report aggregation
+        run: php .tests/test_report_aggregation.php
+
       - name: Test metadata updater
         run: python3 .tests/test_update_library_metadata.py
 
