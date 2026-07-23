@@ -22,11 +22,50 @@ function handleMessage(message) {
     if (container) {
         lmnbInitializeHistoryScroll(container);
         container.innerHTML = data.html;
+        window.requestAnimationFrame(() => {
+            lmnbUpdateHistoryResponsiveState(container);
+        });
     }
 }
 
+function lmnbUpdateHistoryResponsiveState(container) {
+    if (!container) {
+        return;
+    }
+
+    const width = Math.max(container.clientWidth, 0);
+    const height = Math.max(container.clientHeight, 0);
+
+    container.classList.toggle('lmnb-width-compact', width <= 760);
+    container.classList.toggle('lmnb-width-narrow', width <= 560);
+    container.classList.toggle('lmnb-width-tiny', width <= 390);
+    container.classList.toggle('lmnb-height-compact', height > 0 && height <= 360);
+}
+
 function lmnbInitializeHistoryScroll(container) {
-    if (!container || container.dataset.lmnbScrollIsolation === 'true') {
+    if (!container) {
+        return;
+    }
+
+    lmnbUpdateHistoryResponsiveState(container);
+
+    if (container.dataset.lmnbResizeObserver !== 'true') {
+        container.dataset.lmnbResizeObserver = 'true';
+
+        if (typeof ResizeObserver === 'function') {
+            const observer = new ResizeObserver(() => {
+                lmnbUpdateHistoryResponsiveState(container);
+            });
+            observer.observe(container);
+            window.lmnbHistoryResizeObserver = observer;
+        } else {
+            window.addEventListener('resize', () => {
+                lmnbUpdateHistoryResponsiveState(container);
+            }, {passive: true});
+        }
+    }
+
+    if (container.dataset.lmnbScrollIsolation === 'true') {
         return;
     }
 

@@ -5,6 +5,22 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.31] - 2026-07-23
+
+### Behoben
+
+- Die interaktive `HistoryHtml`-Darstellung passt sich nun an die tatsächlich von Symcon zugewiesene Kachelbreite und -höhe an, statt sich ausschließlich auf die Browser-Viewportgröße zu verlassen.
+- Ein `ResizeObserver` setzt kompakte Layoutzustände für schmale, sehr schmale und niedrige Kacheln und reagiert auch auf nachträgliche Größenänderungen oder das Aufklappen der Kachel.
+- Kopfbereich, Zeitraumwahl, freies Datumsformular, Statistikfelder und Kartenraster brechen ohne horizontales Überlaufen um.
+- Das Kartenraster verwendet flexible Mindestbreiten; Diagramme, Abstände und Karten werden in niedrigen Kacheln platzsparender dargestellt.
+- Media Queries bleiben als Rückfalllösung erhalten, falls der verwendete Browser keinen `ResizeObserver` unterstützt.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README und README der LMNB-Station beschreiben die containerabhängige responsive Darstellung.
+- Die Strukturprüfung kontrolliert die Größenbeobachtung und die zugehörigen kompakten CSS-Zustände.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+
 ## [1.30] - 2026-07-23
 
 ### Behoben

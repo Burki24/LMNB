@@ -114,7 +114,7 @@ Die Variable `HistoryHtml` enthält dieselben Zeitraum-Schaltflächen und diesel
 
 Die Webinhalt-Variable ruft keine frei wählbaren Modulmethoden auf. Sie sendet ausschließlich die beiden freigegebenen Aktionen `SelectHistoryPreset` und `ApplyCustomHistoryRange` als token-geschützten POST an einen individuellen WebHook der Stationsinstanz. Der Transport verwendet keine Browser-Anmeldedaten und ist für den isolierten Ursprung des Symcon-Webinhalt-Frames CORS-kompatibel; eine einfache `text/plain`-Anfrage vermeidet unnötige Preflight-Abfragen. Der Hook-Pfad enthält ein zufälliges Token, akzeptiert nur begrenzte Anfragegrößen, prüft alle Aktions- und Datumswerte erneut serverseitig und begrenzt unmittelbar aufeinanderfolgende Aufrufe.
 
-Für die Visualisierung kann daher wahlweise die Stationsinstanz oder die Variable **Historische Messwertverläufe** eingebunden werden. Die Instanzkachel behält ihren zusätzlichen Abstand zur Symcon-Titelleiste; die Webinhalt-Variable nutzt die gesamte eigene Inhaltsfläche ohne diesen Abstand.
+Für die Visualisierung kann daher wahlweise die Stationsinstanz oder die Variable **Historische Messwertverläufe** eingebunden werden. Die Instanzkachel behält ihren zusätzlichen Abstand zur Symcon-Titelleiste; die Webinhalt-Variable nutzt die gesamte eigene Inhaltsfläche ohne diesen Abstand. Ein `ResizeObserver` bewertet die tatsächlich zugewiesene Kachelbreite und -höhe. Dadurch werden die Schaltflächen bei schmalen Kacheln durch ein Auswahlfeld ersetzt, Kopfbereich und freie Zeitraumwahl gestapelt, Statistikfelder umgebrochen und Diagramme sowie Abstände für niedrige Kacheln verdichtet. Media Queries dienen als Rückfalllösung für ältere Browser.
 
 
 ## Stationsinformationskarte
@@ -232,8 +232,8 @@ Die Darstellungen sind vom Modulcode getrennt und liegen unter `visualization/`:
 
 - `visualization/StationVisualization.php` bündelt die PHP-Renderer für Stationsinformation, Verlaufskarten und SVG-Diagramme als Trait.
 - `visualization/history-tile.html` bildet die statische HTML-Shell der interaktiven HTML-SDK-Kachel.
-- `visualization/history.css` enthält das responsive Layout der Verlaufskachel und der statischen Verlaufsvariable.
-- `visualization/history.js` übernimmt Nachrichtenverarbeitung, Zeitraumwahl und gekapseltes Scrollverhalten.
+- `visualization/history.css` enthält das containerabhängige responsive Layout der Verlaufskachel und der Webinhalt-Variable.
+- `visualization/history.js` übernimmt Nachrichtenverarbeitung, Zeitraumwahl, Größenbeobachtung per `ResizeObserver` und gekapseltes Scrollverhalten.
 - `visualization/station-info.css` enthält das Layout der Stationsinformationskarte.
 
 `module.php` bleibt für Eigenschaften, Attribute, Timer, API-Abfragen, Datenaufbereitung, Warnlogik und Symcon-Variablen zuständig. Die Auslagerung verändert weder Idents noch die Bedienung der bestehenden Visualisierungen.

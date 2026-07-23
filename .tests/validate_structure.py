@@ -53,9 +53,17 @@ REQUIRED_FEATURE_MARKERS = {
         ],
         'visualization/history-tile.html': ['{{HISTORY_CSS}}', '{{HISTORY_SCRIPT}}', '{{INITIAL_MESSAGE}}'],
         'visualization/history-web-content.html': ['{{HOOK_URL}}', '{{REQUEST_ERROR}}', '{{INITIAL_CONTENT}}'],
-        'visualization/history.css': ['.lmnb-history'],
+        'visualization/history.css': [
+            '.lmnb-history',
+            '.lmnb-history-scroll.lmnb-width-compact',
+            '.lmnb-history-scroll.lmnb-height-compact',
+            'minmax(min(100%, 420px), 1fr)',
+        ],
         'visualization/history.js': [
             'function handleMessage',
+            'function lmnbUpdateHistoryResponsiveState(container)',
+            "typeof ResizeObserver === 'function'",
+            "container.classList.toggle('lmnb-width-compact'",
             'lmnbDispatchHistoryAction',
             'function lmnbResolveHistoryHookUrl(path)',
             'document.referrer',
