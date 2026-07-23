@@ -57,13 +57,16 @@ trait LMNBStationVisualization
 
     private function buildStationInformationPlaceholderHtml(string $message): string
     {
-        return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<script>' . $this->visualizationThemeScript() . '</script>'
-            . '<style>' . $this->stationInformationCss() . '</style></head><body>'
-            . '<main class="lmnb-station-info"><section class="lmnb-info-card lmnb-info-empty">'
+        $content = '<main class="lmnb-station-info"><section class="lmnb-info-card lmnb-info-empty">'
             . '<h1>' . $this->escapeHtml($this->Translate('Station information')) . '</h1>'
             . '<p>' . $this->escapeHtml($message) . '</p>'
-            . '</section></main></body></html>';
+            . '</section></main>';
+
+        return SymconVisualizationHelper::document(
+            $content,
+            $this->visualizationThemeMode(),
+            $this->stationInformationCss()
+        );
     }
 
     /**
@@ -159,10 +162,7 @@ trait LMNBStationVisualization
 
         $selectedStatusCards = $this->buildSelectedComponentStatusCards($station, $componentDefinitions);
 
-        return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<script>' . $this->visualizationThemeScript() . '</script>'
-            . '<style>' . $this->stationInformationCss() . '</style></head><body>'
-            . '<main class="lmnb-station-info">'
+        $content = '<main class="lmnb-station-info">'
             . '<header class="lmnb-info-hero"><div class="lmnb-info-title"><span class="lmnb-info-eyebrow">'
             . $this->escapeHtml($this->Translate('LMNB measuring station'))
             . '</span><h1>' . $this->escapeHtml($stationName) . '</h1>'
@@ -192,7 +192,13 @@ trait LMNBStationVisualization
             . $this->escapeHtml($this->Translate('Monitored hourly values')) . '</h2><p>'
             . $this->escapeHtml($this->Translate('Status of the components selected for regular updates.'))
             . '</p></div></div><div class="lmnb-monitoring-grid">' . $selectedStatusCards . '</div></section>'
-            . '</main></body></html>';
+            . '</main>';
+
+        return SymconVisualizationHelper::document(
+            $content,
+            $this->visualizationThemeMode(),
+            $this->stationInformationCss()
+        );
     }
 
     /**
@@ -871,16 +877,14 @@ trait LMNBStationVisualization
 
     private function visualizationThemeScript(): string
     {
-        $mode = match ($this->ReadPropertyInteger('VisualizationTheme')) {
-            1       => 'light',
-            2       => 'dark',
-            default => 'auto'
-        };
+        return SymconVisualizationHelper::script($this->visualizationThemeMode());
+    }
 
-        return 'window.LMNB_THEME_MODE=' . json_encode(
-            $mode,
-            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES
-        ) . ";\n" . $this->visualizationAsset('theme.js');
+    private function visualizationThemeMode(): string
+    {
+        return SymconVisualizationHelper::themeFromInteger(
+            $this->ReadPropertyInteger('VisualizationTheme')
+        );
     }
 
     /**
@@ -1118,7 +1122,7 @@ trait LMNBStationVisualization
 
     private function historyCss(): string
     {
-        return $this->visualizationAsset('history.css');
+        return SymconVisualizationHelper::stylesheet() . "\n" . $this->visualizationAsset('history.css');
     }
 
     private function historyPeriodCaption(string $period): string

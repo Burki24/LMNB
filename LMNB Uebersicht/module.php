@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 
+require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
 require_once __DIR__ . '/visualization/OverviewVisualization.php';
 
 class LMNBUebersicht extends IPSModuleStrict
@@ -110,6 +111,7 @@ class LMNBUebersicht extends IPSModuleStrict
         parent::Create();
 
         $this->RegisterPropertyInteger('UpdateInterval', 15);
+        $this->RegisterPropertyInteger('VisualizationTheme', 0);
         $this->RegisterPropertyBoolean('ReportsEnabled', true);
         $this->RegisterPropertyBoolean('DailyReportEnabled', true);
         $this->RegisterPropertyBoolean('MonthlyReportEnabled', true);

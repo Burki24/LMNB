@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../LMNB Uebersicht/visualization/OverviewVisualization.php';
 
 final class ReportRendererFixture
@@ -31,6 +32,11 @@ final class ReportRendererFixture
 
     public function SendDebug(string $message, mixed $data, int $format): void
     {
+    }
+
+    public function ReadPropertyInteger(string $name): int
+    {
+        return 0;
     }
 
     private function stringValue(mixed $value, string $default = ''): string
@@ -83,6 +89,8 @@ $markers = [
     'Particulate matter PM10',
     'lmnb-report-lqi-line',
     'lmnb-report-metrics',
+    'window.SYMC_VISUALIZATION_CONFIG',
+    '--sv-page-background',
     '042 Neukölln',
     '22.07.2026'
 ];

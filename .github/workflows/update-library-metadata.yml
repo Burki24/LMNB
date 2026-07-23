@@ -31,7 +31,10 @@ jobs:
       - name: Validate Symcon module structure
         run: python3 .tests/validate_structure.py
 
-      - name: Test station theme detection
+      - name: Test shared visualization helper
+        run: php .tests/test_visualization_helper.php
+
+      - name: Test shared theme detection
         run: node .tests/test_theme_detection.js
 
       - name: Test overview report renderer

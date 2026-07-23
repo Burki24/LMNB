@@ -1077,7 +1077,10 @@ trait LMNBOverviewVisualization
 
     private function webContentStyles(): string
     {
-        return '<style>' . $this->visualizationAsset('web-content.css') . '</style>';
+        return SymconVisualizationHelper::assets(
+            SymconVisualizationHelper::themeFromInteger($this->ReadPropertyInteger('VisualizationTheme')),
+            $this->visualizationAsset('web-content.css')
+        );
     }
 
     private function formatHtmlText(string $text): string

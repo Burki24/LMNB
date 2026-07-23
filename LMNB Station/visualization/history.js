@@ -24,8 +24,8 @@ function handleMessage(message) {
         container.innerHTML = data.html;
         window.requestAnimationFrame(() => {
             lmnbUpdateHistoryResponsiveState(container);
-            if (typeof window.lmnbSynchronizeSymconTheme === 'function') {
-                window.lmnbSynchronizeSymconTheme();
+            if (window.SymconVisualization && typeof window.SymconVisualization.refresh === 'function') {
+                window.SymconVisualization.refresh();
             }
         });
     }

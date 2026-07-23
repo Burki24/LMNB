@@ -1,19 +1,25 @@
-:root { color-scheme: light dark; }
-html, body {
+:root {
+    --lmnb-info: var(--sv-info);
+    --lmnb-warning: var(--sv-warning);
+    --lmnb-danger: var(--sv-danger);
+    --lmnb-ok: var(--sv-success);
+    --lmnb-neutral: var(--sv-neutral);
+}
+html,
+body {
+    width: 100%;
+    min-width: 0;
+    min-height: 100%;
     margin: 0;
     padding: 0;
-    background: transparent !important;
+    background: var(--sv-page-background);
+    color: var(--sv-text);
 }
-* { box-sizing: border-box; }
 .lmnb-web {
-    --lmnb-info: #2563eb;
-    --lmnb-warning: #d97706;
-    --lmnb-danger: #dc2626;
-    --lmnb-ok: #16803c;
-    --lmnb-neutral: #64748b;
-    color: inherit;
-    background: transparent;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100%;
+    color: var(--sv-text);
+    background: var(--sv-page-background);
+    font-family: var(--sv-font-family);
     font-size: 14px;
     line-height: 1.5;
     padding: clamp(10px, 2vw, 18px);
@@ -55,7 +61,7 @@ html, body {
     border-color: color-mix(in srgb, currentColor 18%, transparent);
     border-radius: 999px;
     background: rgba(127, 127, 127, .07);
-    background: color-mix(in srgb, currentColor 6%, transparent);
+    background: var(--sv-surface);
     white-space: nowrap;
 }
 .lmnb-counter strong { font-size: 1.15rem; }
@@ -73,10 +79,10 @@ html, body {
 .lmnb-empty,
 .lmnb-metric {
     border: 1px solid rgba(127, 127, 127, .2);
-    border-color: color-mix(in srgb, currentColor 16%, transparent);
+    border-color: var(--sv-border);
     background: rgba(127, 127, 127, .055);
-    background: color-mix(in srgb, currentColor 5%, transparent);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .05);
+    background: var(--sv-surface);
+    box-shadow: var(--sv-shadow);
 }
 .lmnb-card {
     position: relative;
@@ -176,10 +182,10 @@ html, body {
     gap: 18px;
 }
 .lmnb-limit-group {
-    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border: 1px solid var(--sv-border);
     border-radius: 16px;
     padding: 14px;
-    background: color-mix(in srgb, currentColor 3%, transparent);
+    background: var(--sv-surface);
 }
 .lmnb-limit-header {
     display: flex;
@@ -313,10 +319,10 @@ html, body {
     gap: 18px;
 }
 .lmnb-comparison-group {
-    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border: 1px solid var(--sv-border);
     border-radius: 16px;
     padding: 14px;
-    background: color-mix(in srgb, currentColor 3%, transparent);
+    background: var(--sv-surface);
 }
 .lmnb-comparison-metrics {
     display: grid;
@@ -395,10 +401,10 @@ html, body {
     gap: 18px;
 }
 .lmnb-catalog-group {
-    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border: 1px solid var(--sv-border);
     border-radius: 16px;
     padding: 14px;
-    background: color-mix(in srgb, currentColor 3%, transparent);
+    background: var(--sv-surface);
 }
 .lmnb-catalog-group-head {
     display: flex;
@@ -489,20 +495,7 @@ html, body {
     color: color-mix(in srgb, currentColor 60%, transparent);
     text-align: right;
 }
-@media (prefers-color-scheme: dark) {
-    .lmnb-web {
-        --lmnb-info: #6ea8ff;
-        --lmnb-warning: #fbbf5a;
-        --lmnb-danger: #ff7474;
-        --lmnb-ok: #58d381;
-        --lmnb-neutral: #a8b3c4;
-    }
-    .lmnb-card,
-    .lmnb-empty,
-    .lmnb-metric {
-        box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
-    }
-}
+
 @media (max-width: 520px) {
     .lmnb-header { align-items: stretch; flex-direction: column; }
     .lmnb-counter { align-self: flex-start; }
@@ -548,7 +541,7 @@ html, body {
     margin: 8px 0 10px;
     border-radius: 12px;
     padding: 6px;
-    background: color-mix(in srgb, currentColor 3%, transparent);
+    background: var(--sv-surface);
 }
 .lmnb-report-chart svg {
     display: block;
@@ -593,7 +586,7 @@ html, body {
     min-width: 0;
     border-radius: 10px;
     padding: 9px 10px;
-    background: color-mix(in srgb, currentColor 5%, transparent);
+    background: var(--sv-surface);
 }
 .lmnb-report-values span {
     display: block;

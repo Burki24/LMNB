@@ -13,6 +13,37 @@
             "maximum": 1440
         },
         {
+            "type": "ExpansionPanel",
+            "name": "VisualizationSettings",
+            "caption": "Visualization",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "All Web Content views use the shared Symcon visualization helper. Automatic theme detection evaluates the text color supplied by Symcon; fixed light and dark modes are available as a fallback."
+                },
+                {
+                    "type": "Select",
+                    "name": "VisualizationTheme",
+                    "caption": "Visualization theme",
+                    "options": [
+                        {
+                            "caption": "Automatic (Symcon)",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Light",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Dark",
+                            "value": 2
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "type": "Label",
             "caption": "The Berlin air quality index is calculated hourly. A value of 0 means that no conclusive overall assessment is currently possible."
         },

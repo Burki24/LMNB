@@ -15,19 +15,15 @@ EXPECTED_MODULE_DIRECTORIES = {
 }
 ALLOWED_LIBRARY_DIRECTORIES = {'actions', 'docs', 'imgs', 'libs'}
 FORBIDDEN_MODULE_CHILDREN = {
-    '.github',
-    '.tests',
-    '.gitattributes',
-    '.gitignore',
-    'CHANGELOG.md',
-    'LICENSE',
-    'library.json',
+    '.github', '.tests', '.shared', '.gitattributes', '.gitignore',
+    'CHANGELOG.md', 'LICENSE', 'library.json',
 }
 GUID_PATTERN = re.compile(r'^\{[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}$')
 
-REQUIRED_FEATURE_MARKERS = {
+REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'LMNB Station': {
         'module.php': [
+            "../.shared/visualization/SymconVisualization.php",
             "'StationInfoHtml'",
             "'VisualizationTheme'",
             '$this->maintainVariables([]);',
@@ -45,31 +41,35 @@ REQUIRED_FEATURE_MARKERS = {
             'Frei wählbarer Start- und Endzeitpunkt',
             'visualization/StationVisualization.php',
             'bedienbare Webinhalt-Variable',
+            'SymconVisualizationHelper',
         ],
         'visualization/StationVisualization.php': [
             'trait LMNBStationVisualization',
+            'SymconVisualizationHelper::script(',
+            'SymconVisualizationHelper::stylesheet()',
+            'SymconVisualizationHelper::document(',
+            'SymconVisualizationHelper::themeFromInteger(',
             "visualizationAsset('history.css')",
             "visualizationAsset('history.js')",
-            "visualizationAsset('theme.js')",
             "visualizationAsset('station-info.css')",
             "visualizationAsset('history-web-content.html')",
             'private function refreshHistoryHtmlDocument(): void',
-            "ReadPropertyInteger('VisualizationTheme')",
         ],
-        'visualization/history-tile.html': ['{{THEME_SCRIPT}}', '{{HISTORY_CSS}}', '{{HISTORY_SCRIPT}}', '{{INITIAL_MESSAGE}}'],
-        'visualization/history-web-content.html': ['{{THEME_SCRIPT}}', '{{HOOK_URL}}', '{{REQUEST_ERROR}}', '{{INITIAL_CONTENT}}'],
+        'visualization/history-tile.html': [
+            '{{THEME_SCRIPT}}', '{{HISTORY_CSS}}', '{{HISTORY_SCRIPT}}', '{{INITIAL_MESSAGE}}'
+        ],
+        'visualization/history-web-content.html': [
+            '{{THEME_SCRIPT}}', '{{HOOK_URL}}', '{{REQUEST_ERROR}}', '{{INITIAL_CONTENT}}'
+        ],
         'visualization/history.css': [
             '.lmnb-history',
             '.lmnb-history-scroll.lmnb-width-compact',
             '.lmnb-history-scroll.lmnb-height-compact',
             'minmax(min(100%, 420px), 1fr)',
-            ':root.lmnb-theme-dark',
-            ':root.lmnb-theme-auto.lmnb-theme-light',
-            "var(--card-color, #ffffff)",
-            "var(--content-color, #18212b)",
-            "var(--accent-color, #1976d2)",
-            '--page-background: #ffffff',
-            '--page-background: #101317',
+            'var(--sv-page-background)',
+            'var(--sv-text)',
+            'var(--sv-accent)',
+            ':root.sv-theme-dark',
         ],
         'visualization/history.js': [
             'function handleMessage',
@@ -82,35 +82,21 @@ REQUIRED_FEATURE_MARKERS = {
             'lmnbResolveHistoryHookUrl(window.LMNB_HISTORY_WEBHOOK)',
             "'Content-Type': 'text/plain;charset=UTF-8'",
             "credentials: 'omit'",
-            'lmnbSynchronizeSymconTheme',
-        ],
-        'visualization/theme.js': [
-            'function lmnbDetectSymconTheme()',
-            'function lmnbThemeFromContentColor()',
-            "getPropertyValue('--content-color')",
-            "probe.style.color = 'var(--content-color)'",
-            'const luminance = (299 *',
-            "source: 'symcon-content-color'",
-            'MutationObserver',
-            "root.classList.toggle(DARK_CLASS",
-            "root.classList.toggle(AUTO_CLASS",
-            "source: 'safe-fallback'",
-            'window.LMNB_THEME_MODE',
+            'window.SymconVisualization.refresh',
         ],
         'visualization/station-info.css': [
             '.lmnb-station-info',
-            ':root.lmnb-theme-dark',
-            ':root.lmnb-theme-auto.lmnb-theme-light',
-            'var(--card-color,#fff)',
-            'var(--content-color,#17212b)',
-            'var(--accent-color,#1976d2)',
-            '--lmnb-page-background:#fff',
-            '--lmnb-page-background:#101317',
+            'var(--sv-page-background)',
+            'var(--sv-text)',
+            'var(--sv-accent)',
+            'var(--sv-success)',
         ],
     },
     'LMNB Uebersicht': {
         'module.php': [
+            "../.shared/visualization/SymconVisualization.php",
             'visualization/OverviewVisualization.php',
+            "'VisualizationTheme'",
             "'ReportsEnabled'",
             "'DailyReportHtml'",
             "'MonthlyReportHtml'",
@@ -119,14 +105,22 @@ REQUIRED_FEATURE_MARKERS = {
             'private function buildAirQualityReportSummary(',
             "'timespan' => 'custom'",
         ],
+        'form.json': [
+            'VisualizationSettings',
+            'VisualizationTheme',
+            'Automatic (Symcon)',
+        ],
         'README.md': [
             '`DailyReportHtml`',
             '`MonthlyReportHtml`',
             'Tages- und Monatsberichte',
             'LMNBU_UpdateReports',
+            'SymconVisualizationHelper',
         ],
         'visualization/OverviewVisualization.php': [
             'trait LMNBOverviewVisualization',
+            'SymconVisualizationHelper::assets(',
+            'SymconVisualizationHelper::themeFromInteger(',
             "visualizationAsset('web-content.css')",
             'private function buildAirQualityReportHtml(',
             'private function buildReportLqiChart(',
@@ -134,11 +128,49 @@ REQUIRED_FEATURE_MARKERS = {
         ],
         'visualization/web-content.css': [
             '.lmnb-web',
+            'var(--sv-page-background)',
+            'var(--sv-text)',
+            'var(--sv-surface)',
             '.lmnb-report-metrics',
             '.lmnb-report-grid',
             '.lmnb-report-lqi-line',
         ],
     },
+}
+
+SHARED_MARKERS = {
+    '.shared/visualization/SymconVisualization.php': [
+        'final class SymconVisualizationHelper',
+        'public static function themeFromInteger(',
+        'public static function assets(',
+        'public static function document(',
+    ],
+    '.shared/visualization/symcon-visualization.js': [
+        "const API_NAME = 'SymconVisualization'",
+        "getPropertyValue('--content-color')",
+        "probe.style.color = 'var(--content-color)'",
+        'const luminance = (299 *',
+        "source: 'symcon-content-color'",
+        "source: 'safe-fallback'",
+        "root.classList.toggle(DARK_CLASS",
+        'window.SYMC_VISUALIZATION_CONFIG',
+    ],
+    '.shared/visualization/symcon-visualization.css': [
+        '--sv-page-background',
+        '--sv-surface',
+        '--sv-text',
+        '--sv-accent',
+        ':root.sv-theme-dark',
+        ':root.sv-theme-auto.sv-theme-light',
+        '.sv-card',
+        '.sv-button',
+    ],
+    '.shared/visualization/README.md': [
+        'repository-unabhängige Basis',
+        '.shared/visualization',
+        'SymconVisualizationHelper::assets',
+        '--sv-page-background',
+    ],
 }
 
 
@@ -159,6 +191,15 @@ def load_json(path: Path) -> dict[str, object]:
     return data
 
 
+def validate_markers(path: Path, markers: list[str]) -> None:
+    if not path.is_file():
+        fail(f'Missing required file: {path.relative_to(ROOT)}')
+    content = path.read_text(encoding='utf-8')
+    for marker in markers:
+        if marker not in content:
+            fail(f'{path.relative_to(ROOT)} is missing required marker {marker!r}')
+
+
 def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> None:
     module_json = directory / 'module.json'
     module_php = directory / 'module.php'
@@ -169,15 +210,9 @@ def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> No
 
     for child in directory.iterdir():
         if child.name in FORBIDDEN_MODULE_CHILDREN:
-            fail(
-                f'Module directory {directory.name!r} contains repository-root entry '
-                f'{child.name!r}'
-            )
+            fail(f'Module directory {directory.name!r} contains repository-root entry {child.name!r}')
         if child.is_dir() and child.name in EXPECTED_MODULE_DIRECTORIES:
-            fail(
-                f'Module directory {directory.name!r} contains nested module directory '
-                f'{child.name!r}'
-            )
+            fail(f'Module directory {directory.name!r} contains nested module directory {child.name!r}')
 
     module = load_json(module_json)
     module_id = module.get('id')
@@ -189,18 +224,8 @@ def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> No
     if module_id in module_ids:
         fail(f'Duplicate module id {module_id}: {module_ids[module_id]} and {directory.name}')
 
-    feature_files = REQUIRED_FEATURE_MARKERS.get(directory.name, {})
-    for filename, markers in feature_files.items():
-        feature_path = directory / filename
-        if not feature_path.is_file():
-            fail(f'Missing required feature file: {directory.name}/{filename}')
-        feature_content = feature_path.read_text(encoding='utf-8')
-        for marker in markers:
-            if marker not in feature_content:
-                fail(
-                    f'{directory.name}/{filename} is missing required feature marker '
-                    f'{marker!r}'
-                )
+    for filename, markers in REQUIRED_FEATURE_MARKERS.get(directory.name, {}).items():
+        validate_markers(directory / filename, markers)
 
     module_ids[module_id] = directory.name
 
@@ -216,81 +241,69 @@ def main() -> None:
             fail(f'Obsolete module file in library root: {filename}')
 
     visible_directories = {
-        path.name
-        for path in ROOT.iterdir()
+        path.name for path in ROOT.iterdir()
         if path.is_dir() and not path.name.startswith('.')
     }
-    unexpected_directories = visible_directories - EXPECTED_MODULE_DIRECTORIES - ALLOWED_LIBRARY_DIRECTORIES
-    if unexpected_directories:
-        fail(
-            'Unexpected visible library directories: '
-            + ', '.join(sorted(unexpected_directories))
-        )
-
-    missing_directories = EXPECTED_MODULE_DIRECTORIES - visible_directories
-    if missing_directories:
-        fail('Missing module directories: ' + ', '.join(sorted(missing_directories)))
+    unexpected = visible_directories - EXPECTED_MODULE_DIRECTORIES - ALLOWED_LIBRARY_DIRECTORIES
+    if unexpected:
+        fail('Unexpected visible library directories: ' + ', '.join(sorted(unexpected)))
+    missing = EXPECTED_MODULE_DIRECTORIES - visible_directories
+    if missing:
+        fail('Missing module directories: ' + ', '.join(sorted(missing)))
 
     module_ids: dict[str, str] = {}
     for module_name in sorted(EXPECTED_MODULE_DIRECTORIES):
         validate_module_directory(ROOT / module_name, module_ids)
 
-    if len(module_ids) != len(EXPECTED_MODULE_DIRECTORIES):
-        fail(
-            f'Expected {len(EXPECTED_MODULE_DIRECTORIES)} modules, '
-            f'validated {len(module_ids)}'
-        )
+    if (ROOT / 'LMNB Station/visualization/theme.js').exists():
+        fail('Obsolete module-specific theme.js must be removed')
+
+    for filename, markers in SHARED_MARKERS.items():
+        validate_markers(ROOT / filename, markers)
 
     repository_markers = {
         '.github/workflows/update-library-metadata.yml': [
             '--base-version',
             'base_version=$(git show',
+            'php .tests/test_visualization_helper.php',
             'node .tests/test_theme_detection.js',
             'php .tests/test_report_renderer.php',
             'php .tests/test_report_aggregation.php',
             'python3 .tests/test_update_library_metadata.py',
         ],
-        '.github/scripts/update_library_metadata.py': [
-            '"--base-version"',
-            'base_version = args.base_version',
-        ],
-        '.tests/test_update_library_metadata.py': [
-            "base_version='1.14'",
-            "updated['version'] != '1.15'",
+        '.github/scripts/update_library_metadata.py': ['"--base-version"', 'base_version = args.base_version'],
+        '.tests/test_visualization_helper.php': [
+            'SymconVisualizationHelper::assets',
+            'Shared visualization helper regression test passed.',
         ],
         '.tests/test_theme_detection.js': [
-            "dataset.lmnbThemeSource, 'symcon-content-color'",
-            "dataset.lmnbTheme, 'light'",
-            "dataset.lmnbTheme, 'dark'",
-            "dataset.lmnbThemeSource, 'safe-fallback'",
+            "dataset.symconThemeSource, 'symcon-content-color'",
+            "dataset.symconTheme, 'light'",
+            "dataset.symconTheme, 'dark'",
+            "dataset.symconThemeSource, 'safe-fallback'",
             "configuredTheme: 'dark'",
         ],
-        '.tests/test_report_renderer.php': [
-            'ReportRendererFixture',
-            'lmnb-report-lqi-line',
-            'Report renderer regression test passed.',
-        ],
-        '.tests/test_report_aggregation.php': [
-            'reportRequestParameters',
-            'buildReportPollutantRecords',
-            'Report aggregation regression test passed.',
-        ],
+        '.tests/test_report_renderer.php': ['ReportRendererFixture', 'lmnb-report-lqi-line', 'Report renderer regression test passed.'],
+        '.tests/test_report_aggregation.php': ['reportRequestParameters', 'buildReportPollutantRecords', 'Report aggregation regression test passed.'],
+        '.tests/test_update_library_metadata.py': ["base_version='1.14'", "updated['version'] != '1.15'"],
     }
     for filename, markers in repository_markers.items():
-        path = ROOT / filename
-        if not path.is_file():
-            fail(f'Missing required repository file: {filename}')
-        content = path.read_text(encoding='utf-8')
-        for marker in markers:
-            if marker not in content:
-                fail(f'{filename} is missing required marker {marker!r}')
-        forbidden_theme_fallbacks = ["matchMedia('(prefers-color-scheme", '@media (prefers-color-scheme', '@media(prefers-color-scheme']
-        if filename in {'visualization/theme.js', 'visualization/history.css', 'visualization/station-info.css'}:
-            for forbidden in forbidden_theme_fallbacks:
-                if forbidden in content:
-                    fail(f'{filename} must not derive the Symcon design from prefers-color-scheme')
+        validate_markers(ROOT / filename, markers)
 
-    print(f'Validated library {library_id}: {len(module_ids)} unique modules')
+    forbidden_fallbacks = ["matchMedia('(prefers-color-scheme", '@media (prefers-color-scheme', '@media(prefers-color-scheme']
+    for relative in [
+        '.shared/visualization/symcon-visualization.js',
+        '.shared/visualization/symcon-visualization.css',
+        'LMNB Station/visualization/history.css',
+        'LMNB Station/visualization/station-info.css',
+        'LMNB Uebersicht/visualization/web-content.css',
+    ]:
+        content = (ROOT / relative).read_text(encoding='utf-8')
+        for forbidden in forbidden_fallbacks:
+            if forbidden in content:
+                fail(f'{relative} must not derive the Symcon design from prefers-color-scheme')
+
+    print(f'Validated library {library_id}: {len(module_ids)} unique modules and shared visualization helper')
 
 
 if __name__ == '__main__':

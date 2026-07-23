@@ -5,6 +5,24 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+
+## [1.36] - 2026-07-23
+
+### Geändert
+
+- Eine repositoryunabhängige Darstellungsbasis wurde unter `.shared/visualization` eingeführt. `SymconVisualizationHelper.php` bindet gemeinsame Assets ein oder erzeugt vollständige HTML-Dokumente und kann zusammen mit dem versteckten Ordner in andere Symcon-Libraries übernommen werden.
+- Die zentrale JavaScript-Logik erkennt das Symcon-Theme weiterhin über die aufgelöste CSS-Schriftfarbe `--content-color`, unterstützt die Modi Automatisch, Hell und Dunkel und setzt einheitliche Dokumentklassen sowie Diagnoseattribute.
+- Das gemeinsame CSS stellt konsistente Variablen für Hintergrund, Flächen, Text, Rahmen, Akzent, Statusfarben, Karten, Raster, Formulare, Buttons, Hinweise und Scrollcontainer bereit.
+- `HistoryHtml`, die HTML-SDK-Verlaufskachel, `StationInfoHtml` und sämtliche Webinhalt-Variablen der LMNB-Übersicht verwenden jetzt dieselbe gemeinsame Theme- und Darstellungsbasis. Die lokalen CSS-Dateien enthalten nur noch fach- und layoutspezifische Regeln.
+- Tages- und Monatsberichte erhalten dadurch erstmals denselben themegerechten Dokumenthintergrund und dieselbe Schriftfarben-Erkennung wie die Stationsdarstellungen. Das zuvor unlesbare dunkle Berichtslayout auf einer hellen Symcon-Kachel ist behoben.
+- Die LMNB-Übersicht bietet zusätzlich dieselbe Theme-Auswahl Automatisch, Hell und Dunkel wie die Stationsinstanz.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README, Stations-README, Übersichts-README und eine eigenständige README des gemeinsamen Helpers dokumentieren Aufbau, CSS-Schnittstelle und Übernahme in andere Repositories wie `IPS_Kalender`.
+- Die GitHub Action prüft den generischen PHP-Helper, die gemeinsame JavaScript-Theme-Erkennung sowie weiterhin Berichtsrenderer, Aggregation, Modulstruktur und Metadatenfortschreibung.
+- Die READMEs von LMNB Api und LMNB Konfigurator wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+
 ## [1.35] - 2026-07-23
 
 ### Hinzugefügt

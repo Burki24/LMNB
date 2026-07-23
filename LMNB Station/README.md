@@ -235,7 +235,7 @@ Die Darstellungen sind vom Modulcode getrennt und liegen unter `visualization/`:
 - `visualization/history-tile.html` bildet die statische HTML-Shell der interaktiven HTML-SDK-Kachel.
 - `visualization/history.css` enthält das containerabhängige responsive Layout der Verlaufskachel und der Webinhalt-Variable.
 - `visualization/history.js` übernimmt Nachrichtenverarbeitung, Zeitraumwahl, Größenbeobachtung per `ResizeObserver` und gekapseltes Scrollverhalten.
-- `visualization/theme.js` wertet im Automatikmodus die von Symcon bereitgestellte CSS-Schriftfarbe `--content-color` aus, übernimmt `--card-color` und `--accent-color` und unterstützt weiterhin die festen Modi Hell und Dunkel.
-- `visualization/station-info.css` enthält das Layout der Stationsinformationskarte.
+- `visualization/station-info.css` enthält ausschließlich das stationsspezifische Layout der Stationsinformationskarte.
+- `../.shared/visualization/SymconVisualization.php` mit `SymconVisualizationHelper`, `symcon-visualization.js` und `symcon-visualization.css` liefern die gemeinsame repositoryübergreifende Theme-Erkennung, Farbvariablen, Typografie, Flächen, Karten, Formulare, Buttons und Scrollgrundlagen.
 
-`module.php` bleibt für Eigenschaften, Attribute, Timer, API-Abfragen, Datenaufbereitung, Warnlogik und Symcon-Variablen zuständig. Die Auslagerung verändert weder Idents noch die Bedienung der bestehenden Visualisierungen.
+Die lokalen Styles verwenden nur noch gemeinsame `--sv-*`-Variablen. Dadurch folgen `HistoryHtml`, die HTML-SDK-Kachel und `StationInfoHtml` derselben Darstellung wie die Webinhalt-Ansichten der LMNB-Übersicht. Der vollständige versteckte Helper-Ordner kann in andere Symcon-Libraries kopiert werden, ohne als Modul erkannt zu werden. `module.php` bleibt für Eigenschaften, Attribute, Timer, API-Abfragen, Datenaufbereitung, Warnlogik und Symcon-Variablen zuständig. Die Auslagerung verändert weder Idents noch die Bedienung der bestehenden Visualisierungen.

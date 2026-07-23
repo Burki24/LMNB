@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 
+require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
 require_once __DIR__ . '/visualization/StationVisualization.php';
 
 class LMNBStation extends IPSModuleStrict

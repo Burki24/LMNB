@@ -1,15 +1,14 @@
 :root {
-    color-scheme: light;
-    --page-background: #ffffff;
-    --text: #18212b;
-    --muted: #5f6b78;
-    --border: rgba(24, 33, 43, .16);
-    --surface: rgba(255, 255, 255, .62);
-    --accent: #1976d2;
-    --accent-soft: rgba(25, 118, 210, .14);
-    --grid: rgba(24, 33, 43, .12);
-    --notice-bg: rgba(255, 170, 0, .14);
-    --notice-border: rgba(255, 170, 0, .38);
+    --page-background: var(--sv-page-background);
+    --text: var(--sv-text);
+    --muted: var(--sv-muted);
+    --border: var(--sv-border);
+    --surface: var(--sv-surface);
+    --accent: var(--sv-accent);
+    --accent-soft: var(--sv-accent-soft);
+    --grid: var(--sv-grid);
+    --notice-bg: var(--sv-notice-background);
+    --notice-border: var(--sv-notice-border);
 }
 
 * {
@@ -586,35 +585,7 @@ body {
     }
 }
 
-:root.lmnb-theme-dark {
-    color-scheme: dark;
-    --page-background: #101317;
-    --text: #edf2f7;
-    --muted: #aeb9c5;
-    --border: rgba(237, 242, 247, .17);
-    --surface: rgba(20, 27, 35, .56);
-    --accent: #74b9ff;
-    --accent-soft: rgba(116, 185, 255, .16);
-    --grid: rgba(237, 242, 247, .13);
-    --notice-bg: rgba(255, 181, 71, .13);
-    --notice-border: rgba(255, 181, 71, .34);
-}
 
-:root.lmnb-theme-dark .lmnb-history-card {
-    box-shadow: 0 5px 18px rgba(0, 0, 0, .18);
-}
-
-/* In automatic mode Symcon's own tile variables define the exact foreground,
-   card background and accent color. The light/dark class still controls all
-   derived surfaces, borders and chart colors. */
-:root.lmnb-theme-auto.lmnb-theme-light {
-    --page-background: var(--card-color, #ffffff);
-    --text: var(--content-color, #18212b);
-    --accent: var(--accent-color, #1976d2);
-}
-
-:root.lmnb-theme-auto.lmnb-theme-dark {
-    --page-background: var(--card-color, #101317);
-    --text: var(--content-color, #edf2f7);
-    --accent: var(--accent-color, #74b9ff);
+:root.sv-theme-dark .lmnb-history-card {
+    box-shadow: var(--sv-shadow);
 }

@@ -11,7 +11,7 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 - Anzahl ausgewerteter und nicht abschließend bewertbarer Stationen
 - Verteilung der Stationen auf die LQI-Stufen 1 bis 6
 - Übernahme der aktuell veröffentlichten Meldungen aus der API
-- Responsive HTML-Übersicht der Meldungen mit transparentem Hintergrund und automatischer Hell-/Dunkel-Anpassung
+- Responsive HTML-Übersicht der Meldungen mit themegerechtem Hintergrund und gemeinsamer automatischer Hell-/Dunkel-Anpassung
 - Auswertung der kumulierten Überschreitungszahlen des laufenden Kalenderjahres
 - Responsive HTML-Übersicht der Überschreitungszahlen mit Erläuterung, Gruppierung nach Schadstoff/Grenzwert, Schwellenwerten, Einheiten und Fortschrittsanzeige
 - Vergleich der Überschreitungszahlen mit der jeweils zulässigen Anzahl
@@ -38,6 +38,7 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 | Eigenschaft | Beschreibung | Standard |
 |---|---|---|
 | `UpdateInterval` | Aktualisierungsintervall in Minuten; `0` deaktiviert den Timer | `15` |
+| `VisualizationTheme` | Gemeinsames Design aller Webinhalt-Darstellungen: automatisch anhand der Symcon-Schriftfarbe oder fest Hell/Dunkel | `0` (automatisch) |
 | `ReportsEnabled` | Aktiviert die automatische Erzeugung der Tages- und Monatsberichte | `true` |
 | `DailyReportEnabled` | Erzeugt einen Bericht für den letzten abgeschlossenen Kalendertag | `true` |
 | `MonthlyReportEnabled` | Erzeugt einen Bericht für den vorherigen abgeschlossenen Kalendermonat | `true` |
@@ -63,6 +64,7 @@ Beim Anlegen einer neuen Instanz wird die Verbindung zum API-Splitter nach Absch
 ## Bereiche des Konfigurationsformulars
 
 - **Aktualisierung:** Zyklus für den gemeinsamen Abruf aller Übersichtsbereiche.
+- **Visualisierung:** gemeinsame automatische Theme-Erkennung oder feste Auswahl von Hell beziehungsweise Dunkel.
 - **Tages- und Monatsberichte:** Aktivierung, Berichtsarten und früheste Erzeugungsstunde.
 - **Berlinweiter Schadstoffvergleich:** Auswahl der Schadstoffe, die in Ranglisten und Kennzahlen einbezogen werden.
 - **LQI- und Überschreitungswarnungen:** Push-Ziel, LQI-Warnstufe, erste und zweite Ausschöpfungsstufe, Restanzahl, vollständige Ausschöpfung, Überschreitung, Erinnerungen und Entwarnung.
@@ -110,7 +112,7 @@ Die API kann Informations-, Warn- oder Fehlermeldungen mit Titel, Kurztext und H
 
 Eine leere Meldungsliste ist ein gültiger Zustand und wird als **Keine aktuellen Meldungen** dargestellt.
 
-Zusätzlich erzeugt das Modul eine Webinhalt-Variable mit einer responsiven Kartenansicht. Der Hintergrund bleibt transparent; Farben und Kontraste passen sich über CSS automatisch an helle und dunkle Visualisierungen an.
+Zusätzlich erzeugt das Modul eine Webinhalt-Variable mit einer responsiven Kartenansicht. Die Darstellung verwendet einen eigenen, zum Symcon-Theme passenden Hintergrund; Farben und Kontraste folgen der gemeinsamen automatischen Schriftfarbenerkennung.
 
 ### Kurzzeit-Ziel- und Grenzwerte
 
@@ -287,7 +289,8 @@ Der Modulordner enthält ausschließlich die Dateien der LMNB-Übersicht, darunt
 
 Die HTML-Ausgabe der Meldungs-, Überschreitungs-, Schadstoffvergleichs-, Katalog- sowie Tages- und Monatsberichtsansichten liegt unter `visualization/`:
 
-- `visualization/OverviewVisualization.php` enthält die Renderer als Trait.
-- `visualization/web-content.css` enthält die gemeinsame responsive Gestaltung aller Webinhalt-Variablen der Übersicht.
+- `visualization/OverviewVisualization.php` enthält die fachlichen Renderer als Trait.
+- `visualization/web-content.css` enthält nur noch das übersichtsspezifische responsive Layout und baut auf den zentralen `--sv-*`-Variablen auf.
+- `../.shared/visualization/SymconVisualization.php` mit `SymconVisualizationHelper`, `symcon-visualization.js` und `symcon-visualization.css` werden von jeder Webinhalt-Variable eingebunden und liefern Theme-Erkennung, Dokumenthintergrund, Typografie, Flächen, Karten, Raster und semantische Statusfarben.
 
-Die API-Auswertung, Zusammenfassungen, Statusvariablen, Warnungen und Timer verbleiben in `module.php`. Die Auslagerung verändert keine Variablen-Idents und keine Konfigurationsoptionen.
+Damit verwenden Meldungen, Überschreitungen, Schadstoffvergleich, Katalog sowie Tages- und Monatsberichte dieselbe Darstellungsbasis wie die LMNB-Station. Der Helper ist repositoryunabhängig und kann vollständig in andere Symcon-Libraries übernommen werden. Die API-Auswertung, Zusammenfassungen, Statusvariablen, Warnungen und Timer verbleiben in `module.php`. Variablen-Idents bleiben unverändert; ergänzt wurde lediglich die gemeinsame Theme-Auswahl.

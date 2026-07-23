@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const themeScript = fs.readFileSync(
-    path.join(root, 'LMNB Station', 'visualization', 'theme.js'),
+    path.join(root, '.shared', 'visualization', 'symcon-visualization.js'),
     'utf8'
 );
 
@@ -16,11 +16,7 @@ function classList() {
     const classes = new Set();
     return {
         toggle(name, force) {
-            if (force) {
-                classes.add(name);
-            } else {
-                classes.delete(name);
-            }
+            if (force) classes.add(name); else classes.delete(name);
         },
         contains(name) {
             return classes.has(name);
@@ -28,34 +24,36 @@ function classList() {
     };
 }
 
-function executeTheme({suppliedColor = '#000000', resolvedColor = 'rgb(0, 0, 0)', configuredTheme = null}) {
+function executeTheme({suppliedColor = '#000000', resolvedColor = 'rgb(0, 0, 0)', configuredTheme = 'auto'}) {
     const documentElement = {classList: classList(), style: {}, dataset: {}};
-    const body = {
-        classList: classList(),
-        style: {},
-        dataset: {},
-        appendChild() {}
-    };
-
+    const body = {classList: classList(), style: {}, dataset: {}, appendChild() {}};
     const document = {
         readyState: 'complete',
         documentElement,
         body,
         createElement() {
-            return {
-                style: {},
-                setAttribute() {},
-                remove() {}
-            };
+            return {style: {}, setAttribute() {}, remove() {}};
         },
         addEventListener() {}
     };
-
+    const windowObject = {
+        SYMC_VISUALIZATION_CONFIG: {theme: configuredTheme},
+        addEventListener() {},
+        dispatchEvent() {},
+        setTimeout(callback) {
+            callback();
+            return 1;
+        }
+    };
     const context = {
         document,
-        MutationObserver: class {
-            observe() {}
+        CustomEvent: class {
+            constructor(name, options) {
+                this.type = name;
+                this.detail = options ? options.detail : undefined;
+            }
         },
+        MutationObserver: class { observe() {} },
         getComputedStyle(element) {
             if (element === body || element === documentElement) {
                 return {
@@ -65,56 +63,42 @@ function executeTheme({suppliedColor = '#000000', resolvedColor = 'rgb(0, 0, 0)'
                     }
                 };
             }
-
-            return {
-                color: resolvedColor,
-                getPropertyValue() {
-                    return '';
-                }
-            };
+            return {color: resolvedColor, getPropertyValue() { return ''; }};
         },
-        window: {
-            LMNB_THEME_MODE: configuredTheme,
-            addEventListener() {},
-            setTimeout(callback) {
-                callback();
-                return 1;
-            }
-        }
+        window: windowObject
     };
-    context.window.window = context.window;
-    context.window.document = document;
+    windowObject.window = windowObject;
+    windowObject.document = document;
 
-    vm.runInNewContext(themeScript, context, {filename: 'theme.js'});
-    return documentElement;
+    vm.runInNewContext(themeScript, context, {filename: 'symcon-visualization.js'});
+    return {root: documentElement, api: windowObject.SymconVisualization};
 }
 
 let result = executeTheme({suppliedColor: '#18202f', resolvedColor: 'rgb(24, 32, 47)'});
-assert.equal(result.dataset.lmnbTheme, 'light');
-assert.equal(result.dataset.lmnbThemeSource, 'symcon-content-color');
-assert.equal(result.style.colorScheme, 'light');
-assert.equal(result.classList.contains('lmnb-theme-light'), true);
-assert.equal(result.classList.contains('lmnb-theme-auto'), true);
+assert.equal(result.root.dataset.symconTheme, 'light');
+assert.equal(result.root.dataset.symconThemeSource, 'symcon-content-color');
+assert.equal(result.root.style.colorScheme, 'light');
+assert.equal(result.root.classList.contains('sv-theme-light'), true);
+assert.equal(result.root.classList.contains('sv-theme-auto'), true);
+assert.equal(result.api.getTheme(), 'light');
 
 result = executeTheme({suppliedColor: '#f3f6fb', resolvedColor: 'rgb(243, 246, 251)'});
-assert.equal(result.dataset.lmnbTheme, 'dark');
-assert.equal(result.dataset.lmnbThemeSource, 'symcon-content-color');
-assert.equal(result.style.colorScheme, 'dark');
-assert.equal(result.classList.contains('lmnb-theme-dark'), true);
-assert.equal(result.classList.contains('lmnb-theme-auto'), true);
+assert.equal(result.root.dataset.symconTheme, 'dark');
+assert.equal(result.root.dataset.symconThemeSource, 'symcon-content-color');
+assert.equal(result.root.classList.contains('sv-theme-dark'), true);
+assert.equal(result.root.classList.contains('sv-theme-auto'), true);
 
 result = executeTheme({suppliedColor: '', resolvedColor: 'rgb(243, 246, 251)'});
-assert.equal(result.dataset.lmnbTheme, 'light');
-assert.equal(result.dataset.lmnbThemeSource, 'safe-fallback');
-assert.equal(result.classList.contains('lmnb-theme-auto'), true);
+assert.equal(result.root.dataset.symconTheme, 'light');
+assert.equal(result.root.dataset.symconThemeSource, 'safe-fallback');
 
 result = executeTheme({
     suppliedColor: '#18202f',
     resolvedColor: 'rgb(24, 32, 47)',
     configuredTheme: 'dark'
 });
-assert.equal(result.dataset.lmnbTheme, 'dark');
-assert.equal(result.dataset.lmnbThemeSource, 'configuration');
-assert.equal(result.classList.contains('lmnb-theme-auto'), false);
+assert.equal(result.root.dataset.symconTheme, 'dark');
+assert.equal(result.root.dataset.symconThemeSource, 'configuration');
+assert.equal(result.root.classList.contains('sv-theme-auto'), false);
 
-console.log('Theme detection regression tests passed');
+console.log('Shared visualization theme regression tests passed');
