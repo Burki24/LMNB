@@ -104,6 +104,11 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'private function updateReportsIfDue(',
             'private function buildAirQualityReportSummary(',
             "'timespan' => 'custom'",
+            '$this->RegisterMessage(0, IPS_KERNELSTARTED);',
+            '$this->RegisterMessage($this->InstanceID, IM_CONNECT);',
+            'private function isParentReadyForRequests(): bool',
+            "throw new RuntimeException('The LMNB API parent interface is not ready.');",
+            'SymconVisualizationHelper::VERSION',
         ],
         'form.json': [
             'VisualizationSettings',
@@ -141,6 +146,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
 SHARED_MARKERS = {
     '.shared/visualization/SymconVisualization.php': [
         'final class SymconVisualizationHelper',
+        "public const VERSION = '1.1.0';",
         'public static function themeFromInteger(',
         'public static function assets(',
         'public static function document(',
@@ -162,6 +168,8 @@ SHARED_MARKERS = {
         '--sv-accent',
         ':root.sv-theme-dark',
         ':root.sv-theme-auto.sv-theme-light',
+        '--sv-page-background: #ffffff',
+        '--sv-page-background: #101317',
         '.sv-card',
         '.sv-button',
     ],
@@ -269,6 +277,7 @@ def main() -> None:
             'node .tests/test_theme_detection.js',
             'php .tests/test_report_renderer.php',
             'php .tests/test_report_aggregation.php',
+            'python3 .tests/test_overview_parent_lifecycle.py',
             'python3 .tests/test_update_library_metadata.py',
         ],
         '.github/scripts/update_library_metadata.py': ['"--base-version"', 'base_version = args.base_version'],
@@ -285,6 +294,11 @@ def main() -> None:
         ],
         '.tests/test_report_renderer.php': ['ReportRendererFixture', 'lmnb-report-lqi-line', 'Report renderer regression test passed.'],
         '.tests/test_report_aggregation.php': ['reportRequestParameters', 'buildReportPollutantRecords', 'Report aggregation regression test passed.'],
+        '.tests/test_overview_parent_lifecycle.py': [
+            'ApplyChanges must not access the parent interface directly.',
+            'requestApi must verify parent readiness before SendDataToParent.',
+            'Overview parent lifecycle regression test passed.',
+        ],
         '.tests/test_update_library_metadata.py': ["base_version='1.14'", "updated['version'] != '1.15'"],
     }
     for filename, markers in repository_markers.items():
@@ -302,6 +316,10 @@ def main() -> None:
         for forbidden in forbidden_fallbacks:
             if forbidden in content:
                 fail(f'{relative} must not derive the Symcon design from prefers-color-scheme')
+
+    shared_css = (ROOT / '.shared/visualization/symcon-visualization.css').read_text(encoding='utf-8')
+    if '--sv-page-background: var(--card-color' in shared_css:
+        fail('The shared helper must not derive the document background from an inconsistent --card-color')
 
     print(f'Validated library {library_id}: {len(module_ids)} unique modules and shared visualization helper')
 

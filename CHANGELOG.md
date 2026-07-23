@@ -5,6 +5,21 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.37] - 2026-07-23
+
+### Behoben
+
+- Die LMNB-Übersicht greift während `ApplyChanges()` nicht mehr unmittelbar auf die Parent-Schnittstelle zu. Kernelstart sowie `FM_CONNECT`/`IM_CONNECT` lösen eine verzögerte Initialisierung aus; Trennmeldungen stoppen die Timer und setzen den Parent-Status.
+- Vor jedem API-Aufruf prüft die Übersicht nun Kernelzustand, aktive Parent-Verbindung, Instanzstatus und die erwartete Modul-GUID des API-Splitters. Dadurch wird `SendDataToParent()` nicht mehr aufgerufen, solange Symcon die Datenfluss-Schnittstelle während eines Modulupdates noch nicht bereitgestellt hat.
+- Der gemeinsame Visualisierungshelper verwendet `--content-color` weiterhin als zuverlässiges Theme-Signal, übernimmt `--card-color` aber nicht mehr ungeprüft als Dokumenthintergrund. Automatisch erkannte helle und dunkle Ansichten verwenden nun jeweils eine konsistente eigene Flächenpalette; die von Symcon gelieferte Akzent- und Schriftfarbe bleibt erhalten.
+- Tages- und Monatsberichte werden neu erzeugt, sobald sich Theme-Auswahl oder Version des gemeinsamen Visualisierungshelpers ändern. Bereits gespeicherte Berichtsschlüssel können dadurch keine veralteten eingebetteten CSS-/JavaScript-Assets festhalten.
+- Gemeinsame Styles werden vor dem Theme-Skript ausgegeben, um einen sichtbaren Hell-/Dunkel-Wechsel beim Laden zu vermeiden.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README, Stations-README, Übersichts-README und Helper-README dokumentieren die kohärente Theme-Palette und den verzögerten Parent-Lifecycle.
+- Ein neuer Regressionstest stellt sicher, dass `ApplyChanges()` keine Parent-Kommunikation ausführt und `requestApi()` die Schnittstellenbereitschaft vor `SendDataToParent()` prüft. Die Theme-Tests verhindern außerdem eine erneute direkte Verwendung von `--card-color` als Dokumenthintergrund.
+- Die READMEs von LMNB Api und LMNB Konfigurator wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 
 ## [1.36] - 2026-07-23
 

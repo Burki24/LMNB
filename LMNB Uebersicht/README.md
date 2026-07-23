@@ -24,6 +24,7 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 - Responsive Berichtskarten mit Zeitraummaximum, Zeitraumdurchschnitt, Minimum, höchstem Stationsmittelwert, am häufigsten höchstbelasteter Station und LQI-Verlauf
 - Manuelle Aktualisierung der Berichte unabhängig vom regulären Übersichtsabruf
 - Zyklische und manuelle Aktualisierung
+- Verzögerte Initialisierung nach Kernelstart sowie `FM_CONNECT`/`IM_CONNECT`; keine direkte Parent-Kommunikation aus `ApplyChanges()`
 - Automatische Reaktion auf Verbinden und Trennen des API-Splitters
 - Farbige native Symcon-Darstellung des LQI
 - Konfigurierbare LQI- und gestufte Überschreitungswarnungen mit Push-Benachrichtigung, Erinnerungen und Entwarnung
@@ -59,7 +60,7 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 | `NotifyAllClear` | Sendet eine Entwarnung, wenn keine Warnung mehr aktiv ist | `true` |
 | `WarningReminderInterval` | Wiederholungsintervall in Minuten; `0` deaktiviert Erinnerungen | `0` |
 
-Beim Anlegen einer neuen Instanz wird die Verbindung zum API-Splitter nach Abschluss des Verbindungsassistenten automatisch erkannt und die erste Aktualisierung ausgelöst.
+Beim Anlegen einer neuen Instanz wird die Verbindung zum API-Splitter nach Abschluss des Verbindungsassistenten automatisch erkannt und die erste Aktualisierung zeitversetzt ausgelöst. Während eines Repository- oder Modulupdates wartet die Übersicht auf `KR_READY` und die aktive Datenfluss-Schnittstelle. Vor `SendDataToParent()` werden zusätzlich Parent-Verbindung, Instanzstatus und die Modul-GUID von **LMNB Api** geprüft.
 
 ## Bereiche des Konfigurationsformulars
 
@@ -183,7 +184,7 @@ Der LQI-Verlauf zeigt je Stunde im Tagesbericht beziehungsweise je Tag im Monats
 
 Nach jeder erfolgreichen Aktualisierung der Übersicht prüft das Modul ab der konfigurierten vollen Stunde, ob ein neuer abgeschlossener Tages- oder Monatszeitraum vorliegt. Bereits erzeugte Zeiträume werden anhand interner Schlüssel nicht erneut abgerufen. Die Aktion **Tages- und Monatsberichte jetzt aktualisieren** erzwingt einen sofortigen Neuabruf der aktivierten Berichte.
 
-Die Berichte werden als eigenständige responsive Webinhalt-Variablen ausgegeben. Ein CSV-Export ist nicht Bestandteil dieses Entwicklungsschritts und bleibt ein separater Ausbaupunkt.
+Die Berichte werden als eigenständige responsive Webinhalt-Variablen ausgegeben. Die Cache-Signatur enthält neben Berichtseinstellungen und Schadstoffauswahl auch die Theme-Auswahl und `SymconVisualizationHelper::VERSION`. Nach einer Änderung des gemeinsamen Helpers werden vorhandene Berichte dadurch beim nächsten erfolgreichen Übersichtsabruf automatisch mit den aktuellen eingebetteten Assets neu erzeugt. Ein CSV-Export ist nicht Bestandteil dieses Entwicklungsschritts und bleibt ein separater Ausbaupunkt.
 
 ## LQI- und Überschreitungswarnungen
 
@@ -291,6 +292,6 @@ Die HTML-Ausgabe der Meldungs-, Überschreitungs-, Schadstoffvergleichs-, Katalo
 
 - `visualization/OverviewVisualization.php` enthält die fachlichen Renderer als Trait.
 - `visualization/web-content.css` enthält nur noch das übersichtsspezifische responsive Layout und baut auf den zentralen `--sv-*`-Variablen auf.
-- `../.shared/visualization/SymconVisualization.php` mit `SymconVisualizationHelper`, `symcon-visualization.js` und `symcon-visualization.css` werden von jeder Webinhalt-Variable eingebunden und liefern Theme-Erkennung, Dokumenthintergrund, Typografie, Flächen, Karten, Raster und semantische Statusfarben.
+- `../.shared/visualization/SymconVisualization.php` mit `SymconVisualizationHelper`, `symcon-visualization.js` und `symcon-visualization.css` werden von jeder Webinhalt-Variable eingebunden und liefern Theme-Erkennung, Dokumenthintergrund, Typografie, Flächen, Karten, Raster und semantische Statusfarben. `--content-color` bestimmt das Theme und die Schrift, `--accent-color` die Hervorhebung. Der Helper verwendet eine eigene zusammenpassende Flächenpalette und übernimmt `--card-color` nicht ungeprüft als Dokumenthintergrund.
 
-Damit verwenden Meldungen, Überschreitungen, Schadstoffvergleich, Katalog sowie Tages- und Monatsberichte dieselbe Darstellungsbasis wie die LMNB-Station. Der Helper ist repositoryunabhängig und kann vollständig in andere Symcon-Libraries übernommen werden. Die API-Auswertung, Zusammenfassungen, Statusvariablen, Warnungen und Timer verbleiben in `module.php`. Variablen-Idents bleiben unverändert; ergänzt wurde lediglich die gemeinsame Theme-Auswahl.
+Damit verwenden Meldungen, Überschreitungen, Schadstoffvergleich, Katalog sowie Tages- und Monatsberichte dieselbe Darstellungsbasis wie die LMNB-Station. Der Helper ist repositoryunabhängig und kann vollständig in andere Symcon-Libraries übernommen werden. `SymconVisualizationHelper::VERSION` ermöglicht eine gezielte Invalidierung zwischengespeicherter vollständiger HTML-Dokumente. Die API-Auswertung, Zusammenfassungen, Statusvariablen, Warnungen und Timer verbleiben in `module.php`. Variablen-Idents bleiben unverändert; ergänzt wurde lediglich die gemeinsame Theme-Auswahl.

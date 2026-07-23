@@ -11,6 +11,26 @@ if (SymconVisualizationHelper::themeFromInteger(0) !== 'auto'
     exit(1);
 }
 
+
+if (SymconVisualizationHelper::VERSION !== '1.1.0') {
+    fwrite(STDERR, "Unexpected visualization helper version.
+");
+    exit(1);
+}
+
+$stylesheet = SymconVisualizationHelper::stylesheet();
+if (str_contains($stylesheet, '--sv-page-background: var(--card-color')) {
+    fwrite(STDERR, "Automatic document backgrounds must not inherit an inconsistent --card-color.
+");
+    exit(1);
+}
+if (!str_contains($stylesheet, '--sv-page-background: #ffffff')
+    || !str_contains($stylesheet, '--sv-page-background: #101317')) {
+    fwrite(STDERR, "Stable automatic light/dark backgrounds are missing.
+");
+    exit(1);
+}
+
 $assets = SymconVisualizationHelper::assets('dark', '.fixture{display:block}');
 $markers = [
     'window.SYMC_VISUALIZATION_CONFIG',
@@ -19,6 +39,14 @@ $markers = [
     '.sv-card',
     '.fixture{display:block}'
 ];
+if (strpos($assets, '<style>') === false
+    || strpos($assets, '<script>') === false
+    || strpos($assets, '<style>') > strpos($assets, '<script>')) {
+    fwrite(STDERR, "Shared styles must be emitted before the theme script.
+");
+    exit(1);
+}
+
 foreach ($markers as $marker) {
     if (!str_contains($assets, $marker)) {
         fwrite(STDERR, "Missing visualization helper marker: {$marker}\n");

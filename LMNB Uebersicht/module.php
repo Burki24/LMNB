@@ -110,6 +110,12 @@ class LMNBUebersicht extends IPSModuleStrict
     {
         parent::Create();
 
+        $this->RegisterMessage(0, IPS_KERNELSTARTED);
+        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+        $this->RegisterMessage($this->InstanceID, IM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
+
         $this->RegisterPropertyInteger('UpdateInterval', 15);
         $this->RegisterPropertyInteger('VisualizationTheme', 0);
         $this->RegisterPropertyBoolean('ReportsEnabled', true);
@@ -170,12 +176,19 @@ class LMNBUebersicht extends IPSModuleStrict
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         switch ($Message) {
+            case IPS_KERNELSTARTED:
+                $this->SendDebug(__FUNCTION__, 'Symcon kernel is ready.', 0);
+                $this->scheduleParentConnectionCheck();
+                break;
+
             case FM_CONNECT:
-                $this->SendDebug(__FUNCTION__, 'LMNB API parent connected.', 0);
+            case IM_CONNECT:
+                $this->SendDebug(__FUNCTION__, 'LMNB data-flow interface is available.', 0);
                 $this->scheduleParentConnectionCheck();
                 break;
 
             case FM_DISCONNECT:
+            case IM_DISCONNECT:
                 $this->SendDebug(__FUNCTION__, 'LMNB API parent disconnected.', 0);
                 $this->SetTimerInterval(self::TIMER_UPDATE, 0);
                 $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
@@ -201,8 +214,11 @@ class LMNBUebersicht extends IPSModuleStrict
     {
         parent::ApplyChanges();
 
+        $this->RegisterMessage(0, IPS_KERNELSTARTED);
         $this->RegisterMessage($this->InstanceID, FM_CONNECT);
         $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+        $this->RegisterMessage($this->InstanceID, IM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
 
         $this->SetTimerInterval(self::TIMER_UPDATE, 0);
         $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
@@ -214,13 +230,20 @@ class LMNBUebersicht extends IPSModuleStrict
             $this->clearWarningState();
         }
 
-        if (!$this->hasParent()) {
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-            $this->scheduleParentConnectionCheck();
+        // During kernel start and repository/module updates the parent interface can
+        // temporarily be unavailable although the connection ID already exists.
+        // Never communicate with the parent from ApplyChanges itself. Initialization
+        // is deferred until KR_READY and after the data-flow interface has reconnected.
+        if (IPS_GetKernelRunlevel() !== KR_READY) {
             return;
         }
 
-        $this->initializeParentConnection();
+        if (!$this->hasParent()) {
+            $this->SetStatus(self::STATUS_PARENT_MISSING);
+            return;
+        }
+
+        $this->scheduleParentConnectionCheck();
     }
 
     public function UpdateOverviewMessage(): string
@@ -251,7 +274,7 @@ class LMNBUebersicht extends IPSModuleStrict
             return false;
         }
 
-        if (!$this->hasParent()) {
+        if (!$this->isParentReadyForRequests()) {
             $this->SetStatus(self::STATUS_PARENT_MISSING);
             return false;
         }
@@ -290,7 +313,7 @@ class LMNBUebersicht extends IPSModuleStrict
 
     public function UpdateOverview(): bool
     {
-        if (!$this->hasParent()) {
+        if (!$this->isParentReadyForRequests()) {
             $this->SetStatus(self::STATUS_PARENT_MISSING);
             return false;
         }
@@ -800,8 +823,10 @@ class LMNBUebersicht extends IPSModuleStrict
             'enabled' => $this->ReadPropertyBoolean('ReportsEnabled'),
             'daily' => $this->ReadPropertyBoolean('DailyReportEnabled'),
             'monthly' => $this->ReadPropertyBoolean('MonthlyReportEnabled'),
-            'hour' => max(0, min(23, $this->ReadPropertyInteger('ReportUpdateHour'))),
-            'components' => array_keys($this->selectedComparisonComponents())
+            'hour'                 => max(0, min(23, $this->ReadPropertyInteger('ReportUpdateHour'))),
+            'components'           => array_keys($this->selectedComparisonComponents()),
+            'visualizationTheme'   => $this->ReadPropertyInteger('VisualizationTheme'),
+            'visualizationVersion' => SymconVisualizationHelper::VERSION
         ], '{}'));
 
         if ($signature !== $this->ReadAttributeString('ReportConfigurationSignature')) {
@@ -3145,6 +3170,10 @@ class LMNBUebersicht extends IPSModuleStrict
      */
     private function requestApi(string $command, ?string $code = null, array $parameters = []): array
     {
+        if (!$this->isParentReadyForRequests()) {
+            throw new RuntimeException('The LMNB API parent interface is not ready.');
+        }
+
         $request = [
             'DataID'     => self::DATA_ID_REQUEST,
             'Command'    => $command,
@@ -3712,26 +3741,30 @@ class LMNBUebersicht extends IPSModuleStrict
 
     private function scheduleParentConnectionCheck(): void
     {
+        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->hasParent()) {
+            return;
+        }
+
+        $staggerMilliseconds = ($this->InstanceID % 10) * 200;
         $this->SetTimerInterval(
             self::TIMER_PARENT_CONNECTION,
-            self::PARENT_CONNECTION_DELAY_MS
+            self::PARENT_CONNECTION_DELAY_MS + $staggerMilliseconds
         );
     }
 
     private function initializeParentConnection(): void
     {
-        if (!$this->hasParent()) {
+        $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+
+        if (!$this->isParentReadyForRequests()) {
             $this->SetTimerInterval(self::TIMER_UPDATE, 0);
             $this->SetStatus(self::STATUS_PARENT_MISSING);
+            $this->SendDebug(__FUNCTION__, 'Initialization postponed because the parent interface is not ready.', 0);
             return;
         }
 
         $this->setConfiguredTimer();
-        $this->SetStatus(IS_ACTIVE);
-
-        if (IPS_GetKernelRunlevel() === KR_READY) {
-            $this->UpdateOverview();
-        }
+        $this->UpdateOverview();
     }
 
     private function setConfiguredTimer(): void
@@ -3745,6 +3778,26 @@ class LMNBUebersicht extends IPSModuleStrict
         $parentID = $this->getParentID();
 
         return $parentID > 0 && IPS_InstanceExists($parentID);
+    }
+
+    private function isParentReadyForRequests(): bool
+    {
+        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->hasParent() || !$this->HasActiveParent()) {
+            return false;
+        }
+
+        $parentID = $this->getParentID();
+        $parent = $parentID > 0 ? @IPS_GetInstance($parentID) : false;
+
+        if (!is_array($parent)) {
+            return false;
+        }
+
+        $parentModuleID = $parent['ModuleInfo']['ModuleID'] ?? null;
+
+        return ($parent['InstanceStatus'] ?? 0) === IS_ACTIVE
+            && is_string($parentModuleID)
+            && strcasecmp($parentModuleID, self::API_MODULE_ID) === 0;
     }
 
     private function getParentID(): int

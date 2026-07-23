@@ -6,7 +6,7 @@ Der Ordner enthält eine **repository-unabhängige Basis für HTML-SDK- und Web-
 
 - `SymconVisualization.php` lädt die gemeinsamen Assets und erzeugt Konfiguration, Asset-Tags oder vollständige HTML-Dokumente.
 - `symcon-visualization.js` erkennt das Symcon-Design über `--content-color`, unterstützt `auto`, `light` und `dark` und setzt einheitliche Dokumentklassen und Diagnoseattribute.
-- `symcon-visualization.css` enthält Theme-Variablen, Basistypografie, Flächen, Karten, Raster, Buttons, Formulare, Hinweise und Scrollcontainer.
+- `symcon-visualization.css` enthält kohärente Hell-/Dunkel-Paletten, Theme-Variablen, Basistypografie, Flächen, Karten, Raster, Buttons, Formulare, Hinweise und Scrollcontainer.
 
 ## Wiederverwendung in anderen Repositories
 
@@ -41,7 +41,9 @@ Für eine feste Darstellung können `light` oder `dark` übergeben werden. Im Mo
 - helle Symcon-Schriftfarbe → dunkles Kacheldesign
 - fehlt `--content-color`, wird deterministisch das helle Design verwendet
 
-Das Browser- oder Betriebssystemschema wird bewusst nicht als Theme-Quelle verwendet.
+`--content-color` dient dabei als Theme-Signal und als Schriftfarbe, `--accent-color` als Akzent. `--card-color` wird bewusst **nicht** direkt als Dokumenthintergrund verwendet: In isolierten Webinhalt-Frames kann diese Variable einen verschachtelten oder zeitlich veralteten Kartenwert enthalten, der nicht zur Schriftfarbe passt. Der Helper wählt deshalb nach der erkannten Schrifthelligkeit eine vollständig zusammenpassende helle oder dunkle Flächenpalette. Das Browser- oder Betriebssystemschema wird ebenfalls nicht als Theme-Quelle verwendet.
+
+`SymconVisualizationHelper::VERSION` kennzeichnet Änderungen an den eingebetteten Assets. Module mit zwischengespeicherten vollständigen HTML-Dokumenten können diese Versionsnummer in ihre Cache-Signatur aufnehmen und Darstellungen nach einem Helper-Update automatisch neu erzeugen.
 
 ## Gemeinsame CSS-Schnittstelle
 

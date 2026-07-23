@@ -11,6 +11,14 @@ const themeScript = fs.readFileSync(
     path.join(root, '.shared', 'visualization', 'symcon-visualization.js'),
     'utf8'
 );
+const themeStylesheet = fs.readFileSync(
+    path.join(root, '.shared', 'visualization', 'symcon-visualization.css'),
+    'utf8'
+);
+
+assert.equal(themeStylesheet.includes('--sv-page-background: var(--card-color'), false);
+assert.equal(themeStylesheet.includes('--sv-page-background: #ffffff'), true);
+assert.equal(themeStylesheet.includes('--sv-page-background: #101317'), true);
 
 function classList() {
     const classes = new Set();

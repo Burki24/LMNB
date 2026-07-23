@@ -11,6 +11,8 @@ declare(strict_types=1);
  */
 final class SymconVisualizationHelper
 {
+    public const VERSION = '1.1.0';
+
     public const THEME_AUTO = 'auto';
     public const THEME_LIGHT = 'light';
     public const THEME_DARK = 'dark';
@@ -70,7 +72,10 @@ final class SymconVisualizationHelper
             $styles .= "\n" . $additionalCss;
         }
 
-        return '<script>' . self::script($theme) . '</script><style>' . $styles . '</style>';
+        // Load the palette before JavaScript applies the detected theme. This
+        // prevents a visible dark/light flash and keeps the helper deterministic
+        // in isolated Symcon Web Content frames.
+        return '<style>' . $styles . '</style><script>' . self::script($theme) . '</script>';
     }
 
     public static function document(

@@ -44,14 +44,21 @@
     --sv-notice-border: rgba(255, 181, 71, .34);
 }
 
+/*
+ * Symcon's --content-color is the reliable theme signal inside isolated Web
+ * Content frames. --card-color can describe a nested card or retain a stale
+ * value that does not match the supplied text color. Therefore automatic mode
+ * uses the helper's coherent light/dark palette for all backgrounds and only
+ * inherits text and accent colors from Symcon.
+ */
 :root.sv-theme-auto.sv-theme-light {
-    --sv-page-background: var(--card-color, #ffffff);
+    --sv-page-background: #ffffff;
     --sv-text: var(--content-color, #18212b);
     --sv-accent: var(--accent-color, #1976d2);
 }
 
 :root.sv-theme-auto.sv-theme-dark {
-    --sv-page-background: var(--card-color, #101317);
+    --sv-page-background: #101317;
     --sv-text: var(--content-color, #edf2f7);
     --sv-accent: var(--accent-color, #74b9ff);
 }

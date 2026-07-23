@@ -43,6 +43,9 @@ jobs:
       - name: Test overview report aggregation
         run: php .tests/test_report_aggregation.php
 
+      - name: Test overview parent lifecycle
+        run: python3 .tests/test_overview_parent_lifecycle.py
+
       - name: Test metadata updater
         run: python3 .tests/test_update_library_metadata.py
 
