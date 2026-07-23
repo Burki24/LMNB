@@ -603,3 +603,18 @@ body {
 :root.lmnb-theme-dark .lmnb-history-card {
     box-shadow: 0 5px 18px rgba(0, 0, 0, .18);
 }
+
+/* In automatic mode Symcon's own tile variables define the exact foreground,
+   card background and accent color. The light/dark class still controls all
+   derived surfaces, borders and chart colors. */
+:root.lmnb-theme-auto.lmnb-theme-light {
+    --page-background: var(--card-color, #ffffff);
+    --text: var(--content-color, #18212b);
+    --accent: var(--accent-color, #1976d2);
+}
+
+:root.lmnb-theme-auto.lmnb-theme-dark {
+    --page-background: var(--card-color, #101317);
+    --text: var(--content-color, #edf2f7);
+    --accent: var(--accent-color, #74b9ff);
+}

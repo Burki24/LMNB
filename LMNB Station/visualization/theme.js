@@ -3,7 +3,8 @@
 
     const LIGHT_CLASS = 'lmnb-theme-light';
     const DARK_CLASS = 'lmnb-theme-dark';
-    const THEME_ATTRIBUTES = ['class', 'style', 'data-theme', 'data-color-scheme', 'data-mode'];
+    const AUTO_CLASS = 'lmnb-theme-auto';
+    const OBSERVED_ATTRIBUTES = ['class', 'style', 'data-theme', 'data-color-scheme', 'data-mode'];
 
     function lmnbNormalizedTheme(value) {
         if (typeof value !== 'string') {
@@ -18,192 +19,69 @@
         return lmnbNormalizedTheme(window.LMNB_THEME_MODE);
     }
 
-    function lmnbParseCssColor(value) {
+    function lmnbColorComponents(value) {
         if (typeof value !== 'string') {
             return null;
         }
 
-        const match = value.trim().match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/i);
-        if (!match) {
+        const components = value.match(/[\d.]+/g);
+        if (!components || components.length < 3) {
             return null;
         }
 
+        const red = Number(components[0]);
+        const green = Number(components[1]);
+        const blue = Number(components[2]);
+        if (![red, green, blue].every(Number.isFinite)) {
+            return null;
+        }
+
+        return [red, green, blue];
+    }
+
+    function lmnbThemeFromContentColor() {
+        if (!document.body) {
+            return null;
+        }
+
+        const bodyStyle = getComputedStyle(document.body);
+        const rootStyle = getComputedStyle(document.documentElement);
+        const suppliedColor = bodyStyle.getPropertyValue('--content-color').trim()
+            || rootStyle.getPropertyValue('--content-color').trim();
+
+        if (suppliedColor === '') {
+            return null;
+        }
+
+        const probe = document.createElement('span');
+        probe.setAttribute('aria-hidden', 'true');
+        probe.style.position = 'fixed';
+        probe.style.width = '0';
+        probe.style.height = '0';
+        probe.style.overflow = 'hidden';
+        probe.style.visibility = 'hidden';
+        probe.style.pointerEvents = 'none';
+        probe.style.color = 'var(--content-color)';
+        document.body.appendChild(probe);
+
+        const resolvedColor = getComputedStyle(probe).color;
+        probe.remove();
+
+        const components = lmnbColorComponents(resolvedColor);
+        if (components === null) {
+            return null;
+        }
+
+        const luminance = (299 * components[0] + 587 * components[1] + 114 * components[2]) / 1000;
+
+        // Symcon supplies its foreground color. Dark text belongs to the light
+        // tile design, while light text belongs to the dark tile design.
         return {
-            red: Math.min(255, Math.max(0, Number.parseFloat(match[1]))),
-            green: Math.min(255, Math.max(0, Number.parseFloat(match[2]))),
-            blue: Math.min(255, Math.max(0, Number.parseFloat(match[3]))),
-            alpha: match[4] === undefined ? 1 : Math.min(1, Math.max(0, Number.parseFloat(match[4])))
+            theme: luminance < 128 ? 'light' : 'dark',
+            source: 'symcon-content-color',
+            resolvedColor,
+            luminance
         };
-    }
-
-    function lmnbRelativeLuminance(color) {
-        const channel = (value) => {
-            const normalized = value / 255;
-            return normalized <= 0.04045
-                ? normalized / 12.92
-                : Math.pow((normalized + 0.055) / 1.055, 2.4);
-        };
-
-        return (0.2126 * channel(color.red))
-            + (0.7152 * channel(color.green))
-            + (0.0722 * channel(color.blue));
-    }
-
-    function lmnbThemeFromToken(value) {
-        if (typeof value !== 'string' || value.trim() === '') {
-            return null;
-        }
-
-        const normalized = value.toLowerCase();
-        if (/(^|[\s_-])(dark|dunkel|night)(?=$|[\s_-])/.test(normalized)) {
-            return 'dark';
-        }
-        if (/(^|[\s_-])(light|hell|day)(?=$|[\s_-])/.test(normalized)) {
-            return 'light';
-        }
-
-        return null;
-    }
-
-    function lmnbExplicitThemeFromElement(element) {
-        if (!element || typeof element.getAttribute !== 'function') {
-            return null;
-        }
-
-        for (const attribute of ['data-theme', 'data-color-scheme', 'data-mode', 'class']) {
-            const theme = lmnbThemeFromToken(element.getAttribute(attribute));
-            if (theme !== null) {
-                return theme;
-            }
-        }
-
-        return null;
-    }
-
-    function lmnbThemeFromBackground(style) {
-        if (!style) {
-            return null;
-        }
-
-        const background = lmnbParseCssColor(style.backgroundColor);
-        if (background === null || background.alpha < 0.18) {
-            return null;
-        }
-
-        return lmnbRelativeLuminance(background) >= 0.5 ? 'light' : 'dark';
-    }
-
-    function lmnbThemeFromForeground(style) {
-        if (!style) {
-            return null;
-        }
-
-        const foreground = lmnbParseCssColor(style.color);
-        if (foreground === null || foreground.alpha < 0.5) {
-            return null;
-        }
-
-        const luminance = lmnbRelativeLuminance(foreground);
-        if (luminance <= 0.35) {
-            return 'light';
-        }
-        if (luminance >= 0.65) {
-            return 'dark';
-        }
-
-        return null;
-    }
-
-    function lmnbComputedStyle(element, view) {
-        if (!element || !view) {
-            return null;
-        }
-
-        try {
-            return view.getComputedStyle(element);
-        } catch (error) {
-            return null;
-        }
-    }
-
-    function lmnbParentThemeContext() {
-        try {
-            const frame = window.frameElement;
-            if (!frame || !frame.ownerDocument) {
-                return null;
-            }
-
-            const parentDocument = frame.ownerDocument;
-            const parentView = parentDocument.defaultView || window.parent;
-            const ancestors = [];
-            let current = frame.parentElement;
-
-            for (let depth = 0; current && depth < 14; depth += 1) {
-                ancestors.push(current);
-                current = current.parentElement;
-            }
-
-            return {
-                document: parentDocument,
-                view: parentView,
-                ancestors
-            };
-        } catch (error) {
-            return null;
-        }
-    }
-
-    function lmnbThemeFromParentRoot(context) {
-        const roots = [context.document.documentElement, context.document.body].filter(Boolean);
-
-        // A global theme marker is more reliable than classes or colors on an
-        // individual WebContent wrapper. The latter may describe the embedded
-        // content and not the selected Symcon design.
-        for (const root of roots) {
-            const explicit = lmnbExplicitThemeFromElement(root);
-            if (explicit !== null) {
-                return {theme: explicit, source: 'parent-root-marker'};
-            }
-        }
-
-        // The page canvas is the most stable visual indicator of the selected
-        // Symcon design. Check it before nearby tile wrappers whose foreground
-        // color can be optimized independently from the global design.
-        for (const root of [context.document.body, context.document.documentElement].filter(Boolean)) {
-            const style = lmnbComputedStyle(root, context.view);
-            const background = lmnbThemeFromBackground(style);
-            if (background !== null) {
-                return {theme: background, source: 'parent-root-background'};
-            }
-        }
-
-        for (const root of roots) {
-            const style = lmnbComputedStyle(root, context.view);
-            const foreground = lmnbThemeFromForeground(style);
-            if (foreground !== null) {
-                return {theme: foreground, source: 'parent-root-foreground'};
-            }
-        }
-
-        return null;
-    }
-
-    function lmnbThemeFromTileAncestors(context) {
-        for (const element of context.ancestors) {
-            const explicit = lmnbExplicitThemeFromElement(element);
-            if (explicit !== null) {
-                return {theme: explicit, source: 'tile-marker'};
-            }
-        }
-
-        for (const element of context.ancestors) {
-            const background = lmnbThemeFromBackground(lmnbComputedStyle(element, context.view));
-            if (background !== null) {
-                return {theme: background, source: 'tile-background'};
-            }
-        }
-
-        return null;
     }
 
     function lmnbDetectSymconTheme() {
@@ -212,37 +90,36 @@
             return {theme: configured, source: 'configuration'};
         }
 
-        const context = lmnbParentThemeContext();
-        if (context !== null) {
-            const rootTheme = lmnbThemeFromParentRoot(context);
-            if (rootTheme !== null) {
-                return rootTheme;
-            }
-
-            const tileTheme = lmnbThemeFromTileAncestors(context);
-            if (tileTheme !== null) {
-                return tileTheme;
-            }
+        const contentColorTheme = lmnbThemeFromContentColor();
+        if (contentColorTheme !== null) {
+            return contentColorTheme;
         }
 
-        // Symcon's tile design is independent from the operating-system or
-        // browser color preference. Falling back to prefers-color-scheme can
-        // therefore select dark while Symcon itself is configured as light.
-        // Use the light design as deterministic fallback; the module setting
-        // can explicitly force dark if a client isolates the parent context.
+        // Symcon's design is independent from the operating-system or browser
+        // preference. If --content-color is unavailable, keep the deterministic
+        // light fallback instead of guessing from prefers-color-scheme.
         return {theme: 'light', source: 'safe-fallback'};
     }
 
     function lmnbApplySymconTheme(result) {
         const root = document.documentElement;
         const normalized = result && result.theme === 'dark' ? 'dark' : 'light';
+        const automatic = !result || result.source !== 'configuration';
 
         root.classList.toggle(DARK_CLASS, normalized === 'dark');
         root.classList.toggle(LIGHT_CLASS, normalized === 'light');
+        root.classList.toggle(AUTO_CLASS, automatic);
+        root.style.colorScheme = normalized;
         root.dataset.lmnbTheme = normalized;
         root.dataset.lmnbThemeSource = result && typeof result.source === 'string'
             ? result.source
             : 'unknown';
+
+        if (result && typeof result.resolvedColor === 'string') {
+            root.dataset.lmnbContentColor = result.resolvedColor;
+        } else {
+            delete root.dataset.lmnbContentColor;
+        }
     }
 
     function lmnbSynchronizeSymconTheme() {
@@ -250,35 +127,51 @@
     }
 
     function lmnbObserveSymconTheme() {
-        const context = lmnbParentThemeContext();
-        if (context !== null && typeof MutationObserver === 'function') {
+        if (typeof MutationObserver === 'function') {
             const observer = new MutationObserver(() => {
                 lmnbSynchronizeSymconTheme();
             });
 
-            const observed = new Set();
-            const elements = [context.document.documentElement, context.document.body, ...context.ancestors];
-            for (const element of elements) {
-                if (!element || observed.has(element)) {
-                    continue;
-                }
-                observed.add(element);
-                observer.observe(element, {attributes: true, attributeFilter: THEME_ATTRIBUTES});
+            observer.observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: OBSERVED_ATTRIBUTES
+            });
+
+            if (document.body) {
+                observer.observe(document.body, {
+                    attributes: true,
+                    attributeFilter: OBSERVED_ATTRIBUTES
+                });
             }
+
             window.lmnbThemeObserver = observer;
         }
 
-        for (const delay of [0, 100, 500, 1500]) {
+        for (const eventName of ['pageshow', 'focus']) {
+            window.addEventListener(eventName, lmnbSynchronizeSymconTheme);
+        }
+
+        for (const delay of [0, 50, 250, 1000, 2500]) {
             window.setTimeout(lmnbSynchronizeSymconTheme, delay);
         }
     }
 
     window.lmnbSynchronizeSymconTheme = lmnbSynchronizeSymconTheme;
-    lmnbSynchronizeSymconTheme();
+
+    const configured = lmnbConfiguredTheme();
+    lmnbApplySymconTheme(
+        configured !== null
+            ? {theme: configured, source: 'configuration'}
+            : {theme: 'light', source: 'initial-fallback'}
+    );
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', lmnbObserveSymconTheme, {once: true});
+        document.addEventListener('DOMContentLoaded', () => {
+            lmnbSynchronizeSymconTheme();
+            lmnbObserveSymconTheme();
+        }, {once: true});
     } else {
+        lmnbSynchronizeSymconTheme();
         lmnbObserveSymconTheme();
     }
 }());

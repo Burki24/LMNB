@@ -209,7 +209,7 @@
             "Please wait briefly before selecting another history period.": "Bitte warten Sie kurz, bevor Sie einen weiteren Verlaufszeitraum auswählen.",
             "The history request could not be sent. Please reload the visualization and try again.": "Die Verlaufsanfrage konnte nicht gesendet werden. Bitte laden Sie die Visualisierung neu und versuchen Sie es erneut.",
             "Visualization": "Visualisierung",
-            "Automatic theme detection follows the surrounding Symcon tile. Select a fixed theme only if a client isolates the Web Content frame and automatic detection is not possible.": "Die automatische Theme-Erkennung folgt der umgebenden Symcon-Kachel. Wählen Sie nur dann ein festes Design, wenn ein Client den Webinhalt-Frame isoliert und die automatische Erkennung nicht möglich ist.",
+            "Automatic theme detection evaluates the text color supplied by Symcon. Dark text selects the light design, while light text selects the dark design. Select a fixed theme only as a fallback.": "Die automatische Theme-Erkennung wertet die von Symcon bereitgestellte Schriftfarbe aus. Dunkle Schrift wählt das helle Design, helle Schrift das dunkle Design. Wählen Sie ein festes Design nur als Rückfalllösung.",
             "Visualization theme": "Visualisierungsdesign",
             "Automatic (Symcon)": "Automatisch (Symcon)",
             "Light": "Hell",

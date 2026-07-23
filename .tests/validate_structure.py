@@ -64,6 +64,10 @@ REQUIRED_FEATURE_MARKERS = {
             '.lmnb-history-scroll.lmnb-height-compact',
             'minmax(min(100%, 420px), 1fr)',
             ':root.lmnb-theme-dark',
+            ':root.lmnb-theme-auto.lmnb-theme-light',
+            "var(--card-color, #ffffff)",
+            "var(--content-color, #18212b)",
+            "var(--accent-color, #1976d2)",
             '--page-background: #ffffff',
             '--page-background: #101317',
         ],
@@ -82,17 +86,24 @@ REQUIRED_FEATURE_MARKERS = {
         ],
         'visualization/theme.js': [
             'function lmnbDetectSymconTheme()',
-            'window.frameElement',
-            'lmnbRelativeLuminance',
+            'function lmnbThemeFromContentColor()',
+            "getPropertyValue('--content-color')",
+            "probe.style.color = 'var(--content-color)'",
+            'const luminance = (299 *',
+            "source: 'symcon-content-color'",
             'MutationObserver',
             "root.classList.toggle(DARK_CLASS",
+            "root.classList.toggle(AUTO_CLASS",
             "source: 'safe-fallback'",
-            'lmnbThemeFromParentRoot',
             'window.LMNB_THEME_MODE',
         ],
         'visualization/station-info.css': [
             '.lmnb-station-info',
             ':root.lmnb-theme-dark',
+            ':root.lmnb-theme-auto.lmnb-theme-light',
+            'var(--card-color,#fff)',
+            'var(--content-color,#17212b)',
+            'var(--accent-color,#1976d2)',
             '--lmnb-page-background:#fff',
             '--lmnb-page-background:#101317',
         ],
@@ -211,6 +222,7 @@ def main() -> None:
         '.github/workflows/update-library-metadata.yml': [
             '--base-version',
             'base_version=$(git show',
+            'node .tests/test_theme_detection.js',
             'python3 .tests/test_update_library_metadata.py',
         ],
         '.github/scripts/update_library_metadata.py': [
@@ -220,6 +232,13 @@ def main() -> None:
         '.tests/test_update_library_metadata.py': [
             "base_version='1.14'",
             "updated['version'] != '1.15'",
+        ],
+        '.tests/test_theme_detection.js': [
+            "dataset.lmnbThemeSource, 'symcon-content-color'",
+            "dataset.lmnbTheme, 'light'",
+            "dataset.lmnbTheme, 'dark'",
+            "dataset.lmnbThemeSource, 'safe-fallback'",
+            "configuredTheme: 'dark'",
         ],
     }
     for filename, markers in repository_markers.items():

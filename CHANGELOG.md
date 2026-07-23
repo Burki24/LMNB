@@ -5,6 +5,23 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.34] - 2026-07-23
+
+### Behoben
+
+- Die automatische Theme-Erkennung der Stationsvisualisierungen folgt nun der im Modul `IPS_Kalender` bewährten Schriftfarbenmethode. Die von Symcon bereitgestellte CSS-Variable `--content-color` wird innerhalb des eigenen HTML-Dokuments aufgelöst und anhand ihrer Helligkeit als helles oder dunkles Kacheldesign interpretiert.
+- Dunkle Schrift aktiviert das helle Design, helle Schrift das dunkle Design. Damit ist kein Zugriff auf den Elternframe und keine Auswertung potenziell abweichender Seitenhintergründe mehr erforderlich.
+- `HistoryHtml`, die HTML-SDK-Verlaufskachel und `StationInfoHtml` übernehmen im Automatikmodus zusätzlich `--card-color` und `--accent-color` direkt von Symcon.
+- Die festen Einstellungen Hell und Dunkel bleiben als Override erhalten. Fehlt `--content-color`, wird weiterhin deterministisch das helle Design verwendet; `prefers-color-scheme` bleibt ausgeschlossen.
+- Die erkannte Schriftfarbe und die Quelle `symcon-content-color` werden zur Diagnose als Dokumentattribute hinterlegt.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README, Stations-README, Konfigurationshinweis und deutsche Übersetzung beschreiben die neue Schriftfarbenlogik.
+- Die Strukturprüfung kontrolliert die Verwendung von `--content-color`, `--card-color`, `--accent-color`, die Helligkeitsberechnung und den sicheren Fallback. Ein zusätzlicher JavaScript-Regressionstest prüft helle und dunkle Symcon-Schriftfarben sowie den manuellen Override.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+
+
 ## [1.33] - 2026-07-23
 
 ### Behoben
