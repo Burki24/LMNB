@@ -24,6 +24,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'LMNB Station': {
         'module.php': [
             "../.shared/visualization/SymconVisualization.php",
+            "../.shared/export/SymconCsvExport.php",
             "'StationInfoHtml'",
             "'VisualizationTheme'",
             '$this->maintainVariables([]);',
@@ -34,14 +35,18 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'protected function ProcessHookData(): void',
             'Access-Control-Allow-Origin: *',
             "$requestMethod === 'OPTIONS'",
+            "($_GET['download'] ?? '') === 'csv'",
+            'private function buildHistoryCsvExport(',
         ],
         'README.md': [
             '`StationInfoHtml`',
+            'CSV',
             'Stationsinformationskarte',
             'Frei wählbarer Start- und Endzeitpunkt',
             'visualization/StationVisualization.php',
             'bedienbare Webinhalt-Variable',
             'SymconVisualizationHelper',
+            'CSV',
         ],
         'visualization/StationVisualization.php': [
             'trait LMNBStationVisualization',
@@ -56,10 +61,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'private function refreshHistoryHtmlDocument(): void',
         ],
         'visualization/history-tile.html': [
-            '{{THEME_SCRIPT}}', '{{HISTORY_CSS}}', '{{HISTORY_SCRIPT}}', '{{INITIAL_MESSAGE}}'
+            '{{THEME_SCRIPT}}', '{{HISTORY_CSS}}', '{{HISTORY_SCRIPT}}', '{{INITIAL_MESSAGE}}', '{{CSV_URL}}'
         ],
         'visualization/history-web-content.html': [
-            '{{THEME_SCRIPT}}', '{{HOOK_URL}}', '{{REQUEST_ERROR}}', '{{INITIAL_CONTENT}}'
+            '{{THEME_SCRIPT}}', '{{HOOK_URL}}', '{{CSV_URL}}', '{{REQUEST_ERROR}}', '{{INITIAL_CONTENT}}'
         ],
         'visualization/history.css': [
             '.lmnb-history',
@@ -83,6 +88,8 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "'Content-Type': 'text/plain;charset=UTF-8'",
             "credentials: 'omit'",
             'window.SymconVisualization.refresh',
+            'function lmnbDownloadHistoryCsv()',
+            'window.LMNB_HISTORY_CSV_WEBHOOK',
         ],
         'visualization/station-info.css': [
             '.lmnb-station-info',
@@ -95,6 +102,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'LMNB Uebersicht': {
         'module.php': [
             "../.shared/visualization/SymconVisualization.php",
+            "../.shared/export/SymconCsvExport.php",
             'visualization/OverviewVisualization.php',
             "'VisualizationTheme'",
             "'ReportsEnabled'",
@@ -109,6 +117,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'private function isParentReadyForRequests(): bool',
             "throw new RuntimeException('The LMNB API parent interface is not ready.');",
             'SymconVisualizationHelper::VERSION',
+            '$this->RegisterHook($this->reportHookAddress())',
+            'private function buildReportCsvExport(',
+            "'DailyReportData'",
+            "'MonthlyReportData'",
         ],
         'form.json': [
             'VisualizationSettings',
@@ -121,6 +133,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'Tages- und Monatsberichte',
             'LMNBU_UpdateReports',
             'SymconVisualizationHelper',
+            'CSV herunterladen',
         ],
         'visualization/OverviewVisualization.php': [
             'trait LMNBOverviewVisualization',
@@ -130,6 +143,8 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'private function buildAirQualityReportHtml(',
             'private function buildReportLqiChart(',
             'lmnb-report-lqi-line',
+            'Download CSV',
+            'reportCsvHookUrl',
         ],
         'visualization/web-content.css': [
             '.lmnb-web',
@@ -139,6 +154,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             '.lmnb-report-metrics',
             '.lmnb-report-grid',
             '.lmnb-report-lqi-line',
+            '.lmnb-report-download',
         ],
     },
 }
@@ -178,6 +194,19 @@ SHARED_MARKERS = {
         '.shared/visualization',
         'SymconVisualizationHelper::assets',
         '--sv-page-background',
+    ],
+    '.shared/export/SymconCsvExport.php': [
+        'final class SymconCsvExportHelper',
+        "public const VERSION = '1.0.0';",
+        "public const DELIMITER = ';';",
+        'public static function render(',
+        'public static function sendDownload(',
+        'Content-Disposition: attachment',
+    ],
+    '.shared/export/README.md': [
+        'Symcon CSV Export Helper',
+        'Semikolon',
+        'SymconCsvExportHelper::sendDownload',
     ],
 }
 
@@ -293,6 +322,7 @@ def main() -> None:
             'node .tests/test_theme_detection.js',
             'php .tests/test_report_renderer.php',
             'php .tests/test_report_aggregation.php',
+            'php .tests/test_csv_export.php',
             'python3 .tests/test_overview_parent_lifecycle.py',
             'python3 .tests/test_update_library_metadata.py',
         ],
@@ -310,6 +340,7 @@ def main() -> None:
         ],
         '.tests/test_report_renderer.php': ['ReportRendererFixture', 'lmnb-report-lqi-line', 'Report renderer regression test passed.'],
         '.tests/test_report_aggregation.php': ['reportRequestParameters', 'buildReportPollutantRecords', 'Report aggregation regression test passed.'],
+        '.tests/test_csv_export.php': ['buildHistoryCsvExport', 'buildReportCsvExport', 'CSV export regression test passed.'],
         '.tests/test_overview_parent_lifecycle.py': [
             'ApplyChanges must not access the parent interface directly.',
             'requestApi must verify parent readiness before SendDataToParent.',

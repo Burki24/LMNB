@@ -213,7 +213,16 @@
             "Visualization theme": "Visualisierungsdesign",
             "Automatic (Symcon)": "Automatisch (Symcon)",
             "Light": "Hell",
-            "Dark": "Dunkel"
+            "Dark": "Dunkel",
+            "Download displayed history as CSV": "Angezeigten Verlauf als CSV herunterladen",
+            "Download CSV": "CSV herunterladen",
+            "CSV": "CSV",
+            "Station": "Station",
+            "Measurement time": "Messzeitpunkt",
+            "Pollutant": "Schadstoff",
+            "Measurement period": "Messperiode",
+            "Value": "Messwert",
+            "The CSV export could not be created.": "Der CSV-Export konnte nicht erstellt werden."
         }
     }
 }

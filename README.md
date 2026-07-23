@@ -94,12 +94,15 @@ Die GitHub Action erhöht `library.json` auf dem Branch `dev` nach jedem Quell-C
 - Responsiver Komponenten- und Schadstoffkatalog aus Kernkomponenten- und Messreihenmetadaten der API
 - LQI- und gestufte Überschreitungswarnungen mit 80-/90-Prozentstufen, Restanzahl, vollständiger Ausschöpfung, Überschreitung, Wiederholung und Entwarnung
 - Automatische responsive Tages- und Monatsberichte mit Maximum, Durchschnitt, Minimum, höchstem Stationsmittelwert, höchstbelasteter Station und historischem LQI-Verlauf
+- CSV-Export des aktuell dargestellten Stationsverlaufs sowie der erzeugten Tages- und Monatsberichte über abgesicherte Modul-WebHooks
 
 ## Interne Visualisierungsstruktur
 
 Die umfangreichen HTML-, CSS-, SVG- und JavaScript-Darstellungen sind aus den Modulklassen ausgelagert. `LMNB Station` lädt seine fachlichen Verlaufs- und Stationslayouts aus `LMNB Station/visualization`, während `LMNB Übersicht` ihre Meldungs-, Überschreitungs-, Vergleichs-, Katalog- und Berichtsansichten aus `LMNB Uebersicht/visualization` bezieht. Die PHP-Dateien in diesen Unterordnern werden als Traits in die jeweilige Modulklasse eingebunden; die API-, Status-, Timer- und Warnlogik verbleibt in den `module.php`-Dateien.
 
 Repositoryübergreifend nutzbare Darstellungsgrundlagen liegen zentral unter `.shared/visualization`. `SymconVisualization.php` stellt die Klasse `SymconVisualizationHelper` bereit und bindet die gemeinsamen Assets ein oder erzeugt vollständige HTML-Dokumente. `symcon-visualization.js` erkennt das Symcon-Design im Automatikmodus über die aufgelöste Schriftfarbe `--content-color`: dunkle Schrift kennzeichnet eine helle, helle Schrift eine dunkle Kachel. Schrift- und Akzentfarbe werden von Symcon übernommen; der Dokumenthintergrund und alle Flächen stammen dagegen aus einer zusammenpassenden Helper-Palette. `--card-color` wird nicht ungeprüft als Seitenhintergrund verwendet, weil er in isolierten Frames vom erkannten Textdesign abweichen kann. Browser- und Betriebssystemschema bleiben bewusst unberücksichtigt. `symcon-visualization.css` stellt einheitliche Theme-Variablen, Typografie, Flächen, Karten, Raster, Formulare, Buttons, Hinweise und Scrollcontainer bereit. Station und Übersicht verwenden dadurch dieselbe visuelle Basis. Der vollständige versteckte Ordner kann in andere Symcon-Repositories wie `IPS_Kalender` übernommen werden, ohne dass Symcon ihn als Modul interpretiert.
+
+Repositoryübergreifend nutzbar ist außerdem `.shared/export/SymconCsvExport.php`. Der Helper erzeugt einheitliche UTF-8-CSV-Dateien mit Semikolon-Trennung, deutscher Dezimaldarstellung, Schutz von Textwerten vor Formelinterpretation und sicheren Download-Headern. Er ist nicht an LMNB oder eine Symcon-Modulbasisklasse gebunden und kann zusammen mit seiner README ebenfalls in andere Repositories übernommen werden.
 
 Die automatische Strukturprüfung kontrolliert die gemeinsamen Helper-Assets, deren Verwendung durch beide Visualisierungsmodule und das Fehlen alter modulspezifischer Theme-Duplikate.
 
@@ -112,6 +115,7 @@ Jedes Modul enthält eine eigene, auf seinen Funktionsumfang abgestimmte README-
 - [LMNB Station](LMNB%20Station/README.md)
 - [LMNB Übersicht](LMNB%20Uebersicht/README.md)
 - [Gemeinsamer Symcon-Visualisierungshelper](.shared/visualization/README.md)
+- [Gemeinsamer Symcon-CSV-Exporthelper](.shared/export/README.md)
 - [Changelog](CHANGELOG.md)
 
 ## Lizenz

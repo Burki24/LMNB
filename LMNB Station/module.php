@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 
 require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
+require_once __DIR__ . '/../.shared/export/SymconCsvExport.php';
 require_once __DIR__ . '/visualization/StationVisualization.php';
 
 class LMNBStation extends IPSModuleStrict
@@ -302,11 +303,17 @@ class LMNBStation extends IPSModuleStrict
 
     protected function ProcessHookData(): void
     {
+        $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
+
+        if ($requestMethod === 'GET' && (string) ($_GET['download'] ?? '') === 'csv') {
+            $this->sendHistoryCsvDownload();
+            return;
+        }
+
         $this->sendHistoryHookCorsHeaders();
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, max-age=0');
 
-        $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
         if ($requestMethod === 'OPTIONS') {
             http_response_code(204);
             return;
@@ -464,6 +471,11 @@ class LMNBStation extends IPSModuleStrict
         return '/hook/' . rawurlencode($this->historyHookAddress());
     }
 
+    private function historyCsvHookUrl(): string
+    {
+        return $this->historyHookUrl() . '?download=csv';
+    }
+
     private function historyHookToken(): string
     {
         $token = $this->ReadAttributeString('HistoryHookToken');
@@ -517,6 +529,142 @@ class LMNBStation extends IPSModuleStrict
             ],
             '{"success":false,"html":"","notice":""}'
         );
+    }
+
+
+    private function sendHistoryCsvDownload(): void
+    {
+        if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
+            $this->sendCsvError(409, $this->Translate('Historical measurement trends are disabled.'));
+            return;
+        }
+
+        $cache = $this->readHistoryVisualizationCache();
+        $components = $cache['components'] ?? null;
+        $series = $cache['series'] ?? null;
+        $preset = $cache['presetDefinition'] ?? null;
+
+        if (!is_array($components) || !is_array($series) || !is_array($preset)) {
+            $this->sendCsvError(404, $this->Translate('Historical data has not been loaded yet.'));
+            return;
+        }
+
+        try {
+            [$filename, $csv] = $this->buildHistoryCsvExport($components, $series, $preset);
+            SymconCsvExportHelper::sendDownload($filename, $csv);
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->sendCsvError(500, $this->Translate('The CSV export could not be created.'));
+        }
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $components
+     * @param array<string, list<array{timestamp: int, value: float}>> $series
+     * @param array<string, mixed> $preset
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function buildHistoryCsvExport(array $components, array $series, array $preset): array
+    {
+        $station = $this->readCachedStation();
+        $stationCode = $this->stringValue($station['code'] ?? null, $this->ReadPropertyString('StationCode'));
+        $stationName = $this->stringValue($station['name'] ?? null, $stationCode);
+        $period = is_string($preset['period'] ?? null) ? $preset['period'] : '';
+        $timezone = new DateTimeZone(self::HISTORY_TIMEZONE);
+
+        $rows = [[
+            $this->Translate('Station'),
+            $this->Translate('Station code'),
+            $this->Translate('Measurement time'),
+            $this->Translate('Pollutant'),
+            $this->Translate('Code'),
+            $this->Translate('Measurement period'),
+            $this->Translate('Value'),
+            $this->Translate('Unit')
+        ]];
+
+        $measurements = [];
+        foreach ($components as $core => $definition) {
+            if (!is_string($core) || !is_array($definition)) {
+                continue;
+            }
+
+            $caption = $this->Translate($this->stringValue($definition['caption'] ?? null, strtoupper($core)));
+            $unit = $this->stringValue($definition['unit'] ?? null);
+            $digits = is_int($definition['decimalPoints'] ?? null)
+                ? max(0, min(6, $definition['decimalPoints']))
+                : 2;
+
+            $points = $series[$core] ?? [];
+            if (!is_array($points)) {
+                continue;
+            }
+
+            foreach ($points as $point) {
+                if (!is_array($point)) {
+                    continue;
+                }
+                $timestamp = is_int($point['timestamp'] ?? null) ? $point['timestamp'] : 0;
+                $value = $point['value'] ?? null;
+                if ($timestamp <= 0 || (!is_float($value) && !is_int($value))) {
+                    continue;
+                }
+
+                $measurements[] = [
+                    'timestamp' => $timestamp,
+                    'core' => $core,
+                    'caption' => $caption,
+                    'unit' => $unit,
+                    'digits' => $digits,
+                    'value' => (float) $value
+                ];
+            }
+        }
+
+        usort(
+            $measurements,
+            static fn (array $left, array $right): int => [$left['timestamp'], $left['core']] <=> [$right['timestamp'], $right['core']]
+        );
+
+        foreach ($measurements as $measurement) {
+            $date = (new DateTimeImmutable('@' . $measurement['timestamp']))->setTimezone($timezone);
+            $rows[] = [
+                SymconCsvExportHelper::safeText($stationName),
+                SymconCsvExportHelper::safeText($stationCode),
+                $date->format('Y-m-d H:i:s'),
+                SymconCsvExportHelper::safeText($measurement['caption']),
+                strtoupper($measurement['core']),
+                $period,
+                SymconCsvExportHelper::formatNumber($measurement['value'], $measurement['digits']),
+                SymconCsvExportHelper::safeText($measurement['unit'])
+            ];
+        }
+
+        if (count($rows) === 1) {
+            throw new UnexpectedValueException('No history values are available for CSV export.');
+        }
+
+        $firstTimestamp = $measurements[0]['timestamp'];
+        $lastTimestamp = $measurements[count($measurements) - 1]['timestamp'];
+        $filename = sprintf(
+            'LMNB_%s_History_%s_%s_%s.csv',
+            $stationCode !== '' ? $stationCode : (string) $this->InstanceID,
+            (new DateTimeImmutable('@' . $firstTimestamp))->setTimezone($timezone)->format('Ymd_Hi'),
+            (new DateTimeImmutable('@' . $lastTimestamp))->setTimezone($timezone)->format('Ymd_Hi'),
+            $period !== '' ? $period : 'values'
+        );
+
+        return [$filename, SymconCsvExportHelper::render($rows)];
+    }
+
+    private function sendCsvError(int $statusCode, string $message): void
+    {
+        http_response_code($statusCode);
+        header('Content-Type: text/plain; charset=utf-8');
+        header('Cache-Control: no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        echo $message;
     }
 
 

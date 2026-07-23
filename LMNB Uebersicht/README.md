@@ -22,6 +22,7 @@ Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlicht
 - Automatischer Tagesbericht für den letzten abgeschlossenen Kalendertag auf Basis der Stundenwerte
 - Automatischer Monatsbericht für den vorherigen abgeschlossenen Kalendermonat auf Basis der Tageswerte
 - Responsive Berichtskarten mit Zeitraummaximum, Zeitraumdurchschnitt, Minimum, höchstem Stationsmittelwert, am häufigsten höchstbelasteter Station und LQI-Verlauf
+- Direkter CSV-Download aus Tages- und Monatsbericht einschließlich Berichtsdaten und historischem LQI-Verlauf
 - Manuelle Aktualisierung der Berichte unabhängig vom regulären Übersichtsabruf
 - Zyklische und manuelle Aktualisierung
 - Verzögerte Initialisierung nach Kernelstart sowie `FM_CONNECT`/`IM_CONNECT`; keine direkte Parent-Kommunikation aus `ApplyChanges()`
@@ -182,9 +183,11 @@ Die übergreifende Kennzahl **Am häufigsten höchstbelastete Station** zählt, 
 
 Der LQI-Verlauf zeigt je Stunde im Tagesbericht beziehungsweise je Tag im Monatsbericht den höchsten auswertbaren Berliner LQI. Kann die API für den angefragten historischen Zeitraum keine LQI-Daten liefern, bleibt der Schadstoffbericht dennoch verfügbar und der LQI-Bereich weist transparent auf die fehlenden Verlaufsdaten hin.
 
-Nach jeder erfolgreichen Aktualisierung der Übersicht prüft das Modul ab der konfigurierten vollen Stunde, ob ein neuer abgeschlossener Tages- oder Monatszeitraum vorliegt. Bereits erzeugte Zeiträume werden anhand interner Schlüssel nicht erneut abgerufen. Die Aktion **Tages- und Monatsberichte jetzt aktualisieren** erzwingt einen sofortigen Neuabruf der aktivierten Berichte.
+Nach jeder erfolgreichen Aktualisierung der Übersicht prüft das Modul ab der konfigurierten vollen Stunde, ob ein neuer abgeschlossener Tages- oder Monatszeitraum vorliegt. Fehlt ein Berichtscache oder wurde er durch eine Konfigurations-, Theme- oder Exportänderung invalidiert, wird er bereits bei der nächsten erfolgreichen Übersichtaktualisierung neu erzeugt, auch wenn die reguläre Erzeugungsstunde noch nicht erreicht ist. Bereits erzeugte Zeiträume werden anhand interner Schlüssel nicht erneut abgerufen. Die Aktion **Tages- und Monatsberichte jetzt aktualisieren** erzwingt einen sofortigen Neuabruf der aktivierten Berichte.
 
-Die Berichte werden als eigenständige responsive Webinhalt-Variablen ausgegeben. Die Cache-Signatur enthält neben Berichtseinstellungen und Schadstoffauswahl auch die Theme-Auswahl und `SymconVisualizationHelper::VERSION`. Nach einer Änderung des gemeinsamen Helpers werden vorhandene Berichte dadurch beim nächsten erfolgreichen Übersichtsabruf automatisch mit den aktuellen eingebetteten Assets neu erzeugt. Ein CSV-Export ist nicht Bestandteil dieses Entwicklungsschritts und bleibt ein separater Ausbaupunkt.
+Die Berichte werden als eigenständige responsive Webinhalt-Variablen ausgegeben. Die Cache-Signatur enthält neben Berichtseinstellungen und Schadstoffauswahl auch die Theme-Auswahl, `SymconVisualizationHelper::VERSION` und die Exportversion. Nach einer Änderung des gemeinsamen Helpers oder der Exportstruktur werden vorhandene Berichte dadurch beim nächsten erfolgreichen Übersichtsabruf automatisch neu erzeugt.
+
+Jeder erzeugte Tages- und Monatsbericht bietet **CSV herunterladen**. Exportiert werden die Berichtsmetadaten, die Kennzahlen aller ausgewerteten Schadstoffe, nicht verfügbare Komponenten sowie der historische LQI-Verlauf. Die Berichtsdaten werden zusammen mit dem HTML-Bericht als Instanzattribut zwischengespeichert, sodass der Download exakt den aktuell dargestellten Bericht exportiert und keinen zusätzlichen API-Abruf auslöst. Der individuelle WebHook-Pfad enthält ein zufälliges Token. Die CSV-Datei wird in UTF-8 mit BOM, Semikolon als Trennzeichen und Dezimalkomma ausgegeben.
 
 ## LQI- und Überschreitungswarnungen
 

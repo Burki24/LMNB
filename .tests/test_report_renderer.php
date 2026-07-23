@@ -39,6 +39,11 @@ final class ReportRendererFixture
         return 0;
     }
 
+    private function reportCsvHookUrl(string $reportType): string
+    {
+        return '/hook/test-report?report=' . $reportType;
+    }
+
     private function stringValue(mixed $value, string $default = ''): string
     {
         return is_string($value) ? trim($value) : $default;
@@ -92,7 +97,9 @@ $markers = [
     'window.SYMC_VISUALIZATION_CONFIG',
     '--sv-page-background',
     '042 Neukölln',
-    '22.07.2026'
+    '22.07.2026',
+    'Download CSV',
+    '/hook/test-report?report=daily'
 ];
 
 foreach ($markers as $marker) {

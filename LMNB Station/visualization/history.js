@@ -230,6 +230,22 @@ async function lmnbDispatchHistoryAction(action, value) {
     requestAction(action, value);
 }
 
+function lmnbDownloadHistoryCsv() {
+    if (typeof window.LMNB_HISTORY_CSV_WEBHOOK !== 'string' || window.LMNB_HISTORY_CSV_WEBHOOK === '') {
+        lmnbShowHistoryClientError();
+        return;
+    }
+
+    const csvUrl = lmnbResolveHistoryHookUrl(window.LMNB_HISTORY_CSV_WEBHOOK);
+    const anchor = document.createElement('a');
+    anchor.href = csvUrl;
+    anchor.rel = 'noopener';
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+}
+
 function lmnbShowHistoryClientError() {
     lmnbSetHistoryLoading(false);
 

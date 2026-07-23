@@ -6,6 +6,23 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 
 
+## [1.39] - 2026-07-23
+
+### Hinzugefügt
+
+- `LMNB Station` kann den aktuell dargestellten historischen Verlauf direkt als CSV herunterladen. Exportiert werden Stationsname, Stationscode, Messzeitpunkt, Schadstoff, Code, Messperiode, Messwert und Einheit für jeden im Verlaufscache enthaltenen Messpunkt.
+- Tages- und Monatsbericht der `LMNB Uebersicht` besitzen jeweils eine Schaltfläche **CSV herunterladen**. Die Datei enthält Berichtsmetadaten, Schadstoffkennzahlen, nicht verfügbare Komponenten und den historischen LQI-Verlauf.
+- Berichtsdaten werden parallel zum HTML-Bericht in eigenen Instanzattributen zwischengespeichert. Der CSV-Download entspricht dadurch exakt dem sichtbaren Bericht und löst keinen zusätzlichen API-Abruf aus.
+- Unter `.shared/export` steht mit `SymconCsvExportHelper` ein repositoryunabhängiger CSV-Helper bereit. Er erzeugt UTF-8-Dateien mit BOM, Semikolon-Trennung, Dezimalkomma, Schutz vor Tabellenkalkulations-Formelinterpretation und einheitlichen sicheren Download-Headern.
+
+### Sicherheit und Qualitätssicherung
+
+- Stations- und Berichtsexporte werden ausschließlich über tokenisierte Modul-WebHooks ausgeliefert. Die Stationsinstanz verwendet dafür ihren bestehenden History-WebHook mit einem GET-Endpunkt; die Übersicht registriert einen eigenen flüchtigen Report-WebHook.
+- Die Berichtssignatur enthält die Version des gemeinsamen CSV-Helpers. Fehlt dadurch ein gültiger Berichtscache, wird der Bericht bei der nächsten erfolgreichen Übersichtaktualisierung sofort neu aufgebaut, auch vor der regulären Erzeugungsstunde.
+- Ein neuer Regressionstest prüft Stations- und Berichts-CSV, UTF-8/BOM, Dezimalformatierung, LQI-Ausgabe sowie Formel-Schutz. Die GitHub Action führt den Test vor der Metadatenaktualisierung aus.
+- Haupt-README sowie die READMEs von `LMNB Station` und `LMNB Uebersicht` wurden erweitert. Die READMEs von LMNB Api und LMNB Konfigurator wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+
+
 ## [1.38] - 2026-07-23
 
 ### Behoben

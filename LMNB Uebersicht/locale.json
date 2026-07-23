@@ -268,7 +268,25 @@
             "Visualization theme": "Visualisierungsdesign",
             "Automatic (Symcon)": "Automatisch (Symcon)",
             "Light": "Hell",
-            "Dark": "Dunkel"
+            "Dark": "Dunkel",
+            "Only GET requests are accepted for CSV downloads.": "Für CSV-Downloads werden nur GET-Anfragen akzeptiert.",
+            "Invalid report type.": "Ungültiger Berichtstyp.",
+            "The selected report is disabled.": "Der ausgewählte Bericht ist deaktiviert.",
+            "No report data is available for CSV export.": "Für den CSV-Export sind keine Berichtsdaten verfügbar.",
+            "The CSV export could not be created.": "Der CSV-Export konnte nicht erstellt werden.",
+            "Download report as CSV": "Bericht als CSV herunterladen",
+            "Download CSV": "CSV herunterladen",
+            "Report": "Bericht",
+            "Period start": "Zeitraumbeginn",
+            "Period end": "Zeitraumende",
+            "Generated at": "Erstellt am",
+            "Pollutant": "Schadstoff",
+            "Maximum time": "Zeitpunkt des Maximums",
+            "Maximum station": "Station des Maximums",
+            "Worst station": "Höchstbelastete Station",
+            "Unavailable pollutants": "Nicht verfügbare Schadstoffe",
+            "LQI": "LQI",
+            "LQI rating": "LQI-Bewertung"
         }
     }
 }

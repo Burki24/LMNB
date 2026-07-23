@@ -789,13 +789,20 @@ trait LMNBOverviewVisualization
                 : $this->formatReportDate($start, 'd.m.Y');
         }
 
+        $download = $message === ''
+            ? '<a class="lmnb-report-download" href="'
+                . $this->escapeHtml($this->reportCsvHookUrl($reportType))
+                . '" title="' . $this->escapeHtml($this->Translate('Download report as CSV')) . '">'
+                . $this->escapeHtml($this->Translate('Download CSV')) . '</a>'
+            : '';
+
         $header = '<header class="lmnb-header lmnb-report-header"><div><div class="lmnb-eyebrow">'
             . $this->escapeHtml($eyebrow)
             . '</div><h2>'
             . $this->escapeHtml($title)
             . '</h2>'
             . ($periodLabel !== '' ? '<p class="lmnb-report-period">' . $this->escapeHtml($periodLabel) . '</p>' : '')
-            . '</div></header>';
+            . '</div>' . $download . '</header>';
 
         if ($message !== '') {
             $content = '<div class="lmnb-empty"><div class="lmnb-empty-icon">i</div><div><strong>'

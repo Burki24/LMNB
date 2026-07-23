@@ -43,6 +43,9 @@ jobs:
       - name: Test overview report aggregation
         run: php .tests/test_report_aggregation.php
 
+      - name: Test CSV exports
+        run: php .tests/test_csv_export.php
+
       - name: Test overview parent lifecycle
         run: python3 .tests/test_overview_parent_lifecycle.py
 

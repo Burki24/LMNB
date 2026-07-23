@@ -18,10 +18,11 @@ trait LMNBStationVisualization
         }
 
         return strtr($this->visualizationAsset('history-tile.html'), [
-            '{{THEME_SCRIPT}}'  => $this->visualizationThemeScript(),
-            '{{HISTORY_CSS}}'    => $this->historyCss(),
-            '{{HISTORY_SCRIPT}}' => $this->historyVisualizationScript(),
-            '{{INITIAL_MESSAGE}}' => $encodedMessage
+            '{{THEME_SCRIPT}}'    => $this->visualizationThemeScript(),
+            '{{HISTORY_CSS}}'     => $this->historyCss(),
+            '{{HISTORY_SCRIPT}}'  => $this->historyVisualizationScript(),
+            '{{INITIAL_MESSAGE}}' => $encodedMessage,
+            '{{CSV_URL}}'         => $this->encodeJavascriptValue($this->historyCsvHookUrl())
         ]);
     }
 
@@ -630,11 +631,19 @@ trait LMNBStationVisualization
             : '';
 
         return '<div class="lmnb-history-period lmnb-history-period-interactive">'
-            . '<div class="lmnb-history-period-buttons" role="group" aria-label="'
+            . '<div class="lmnb-history-period-toolbar"><div class="lmnb-history-period-buttons" role="group" aria-label="'
             . $this->escapeHtml($this->Translate('Select displayed period')) . '">' . implode('', $buttons) . '</div>'
-            . '<select class="lmnb-history-period-select" aria-label="'
+            . '<button type="button" class="lmnb-history-period-button lmnb-history-download-button"'
+            . ' onclick="lmnbDownloadHistoryCsv()" title="'
+            . $this->escapeHtml($this->Translate('Download displayed history as CSV')) . '">'
+            . $this->escapeHtml($this->Translate('Download CSV')) . '</button></div>'
+            . '<div class="lmnb-history-period-compact"><select class="lmnb-history-period-select" aria-label="'
             . $this->escapeHtml($this->Translate('Select displayed period'))
             . '" onchange="lmnbSelectHistoryPreset(this.value)">' . implode('', $options) . '</select>'
+            . '<button type="button" class="lmnb-history-period-button lmnb-history-download-button"'
+            . ' onclick="lmnbDownloadHistoryCsv()" title="'
+            . $this->escapeHtml($this->Translate('Download displayed history as CSV')) . '">'
+            . $this->escapeHtml($this->Translate('CSV')) . '</button></div>'
             . '<small>' . $this->escapeHtml($summary) . '</small>'
             . '<span class="lmnb-history-loading" aria-live="polite">'
             . $this->escapeHtml($this->Translate('Loading historical values...')) . '</span>'
@@ -1102,6 +1111,7 @@ trait LMNBStationVisualization
             '{{HISTORY_SCRIPT}}'    => $this->historyVisualizationScript(),
             '{{INITIAL_CONTENT}}'   => $content,
             '{{HOOK_URL}}'          => $this->encodeJavascriptValue($this->historyHookUrl()),
+            '{{CSV_URL}}'           => $this->encodeJavascriptValue($this->historyCsvHookUrl()),
             '{{REQUEST_ERROR}}'     => $this->encodeJavascriptValue(
                 $this->Translate('The history request could not be sent. Please reload the visualization and try again.')
             )

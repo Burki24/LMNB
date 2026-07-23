@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 
 require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
+require_once __DIR__ . '/../.shared/export/SymconCsvExport.php';
 require_once __DIR__ . '/visualization/OverviewVisualization.php';
 
 class LMNBUebersicht extends IPSModuleStrict
@@ -96,6 +97,8 @@ class LMNBUebersicht extends IPSModuleStrict
     ];
 
     private const REPORT_TIMEZONE = 'Europe/Berlin';
+    private const REPORT_HOOK_PREFIX = 'lmnb-report-';
+
 
     private const WARNING_KEY_LQI = 'lqi:berlin';
     private const WARNING_TITLE_MAX_LENGTH = 32;
@@ -139,7 +142,11 @@ class LMNBUebersicht extends IPSModuleStrict
 
         $this->RegisterAttributeString('DailyReportKey', '');
         $this->RegisterAttributeString('MonthlyReportKey', '');
+        $this->RegisterAttributeString('DailyReportData', '{}');
+        $this->RegisterAttributeString('MonthlyReportData', '{}');
         $this->RegisterAttributeString('ReportConfigurationSignature', '');
+        $this->RegisterAttributeString('ReportHookToken', '');
+        $this->registerReportHook();
 
         $this->RegisterAttributeString('WarningStates', '{}');
         $this->RegisterAttributeInteger('LastWarningNotification', 0);
@@ -171,6 +178,262 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->SendDebug(__FUNCTION__, $JSONString, 0);
 
         return '';
+    }
+
+    protected function ProcessHookData(): void
+    {
+        $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
+        if ($requestMethod !== 'GET') {
+            http_response_code(405);
+            header('Allow: GET');
+            header('Content-Type: text/plain; charset=utf-8');
+            echo $this->Translate('Only GET requests are accepted for CSV downloads.');
+            return;
+        }
+
+        $reportType = strtolower((string) ($_GET['report'] ?? ''));
+        if (!in_array($reportType, ['daily', 'monthly'], true)) {
+            $this->sendReportCsvError(400, $this->Translate('Invalid report type.'));
+            return;
+        }
+
+        $this->sendReportCsvDownload($reportType);
+    }
+
+    private function registerReportHook(): void
+    {
+        if (!$this->RegisterHook($this->reportHookAddress())) {
+            $this->SendDebug(__FUNCTION__, 'Report CSV WebHook could not be registered.', 0);
+        }
+    }
+
+    private function reportHookAddress(): string
+    {
+        return self::REPORT_HOOK_PREFIX . $this->InstanceID . '-' . $this->reportHookToken();
+    }
+
+    private function reportHookToken(): string
+    {
+        $token = $this->ReadAttributeString('ReportHookToken');
+        if (preg_match('/^[a-f0-9]{32}$/', $token) === 1) {
+            return $token;
+        }
+
+        try {
+            $token = bin2hex(random_bytes(16));
+        } catch (Throwable) {
+            $token = substr(hash('sha256', $this->InstanceID . '|' . microtime(true) . '|' . mt_rand()), 0, 32);
+        }
+
+        $this->WriteAttributeString('ReportHookToken', $token);
+        return $token;
+    }
+
+    private function reportCsvHookUrl(string $reportType): string
+    {
+        return '/hook/' . rawurlencode($this->reportHookAddress()) . '?report=' . rawurlencode($reportType);
+    }
+
+    private function sendReportCsvDownload(string $reportType): void
+    {
+        $enabled = $this->ReadPropertyBoolean('ReportsEnabled')
+            && ($reportType === 'daily'
+                ? $this->ReadPropertyBoolean('DailyReportEnabled')
+                : $this->ReadPropertyBoolean('MonthlyReportEnabled'));
+        if (!$enabled) {
+            $this->sendReportCsvError(409, $this->Translate('The selected report is disabled.'));
+            return;
+        }
+
+        $report = $this->readReportData($reportType);
+        if ($report === []) {
+            $this->sendReportCsvError(404, $this->Translate('No report data is available for CSV export.'));
+            return;
+        }
+
+        try {
+            [$filename, $csv] = $this->buildReportCsvExport($reportType, $report);
+            SymconCsvExportHelper::sendDownload($filename, $csv);
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->sendReportCsvError(500, $this->Translate('The CSV export could not be created.'));
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $report
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function buildReportCsvExport(string $reportType, array $report): array
+    {
+        $start = is_int($report['start'] ?? null) ? $report['start'] : 0;
+        $end = is_int($report['end'] ?? null) ? $report['end'] : 0;
+        if ($start <= 0 || $end <= 0) {
+            throw new UnexpectedValueException('Report period is missing.');
+        }
+
+        $timezone = new DateTimeZone(self::REPORT_TIMEZONE);
+        $startDate = (new DateTimeImmutable('@' . $start))->setTimezone($timezone);
+        $endDate = (new DateTimeImmutable('@' . $end))->setTimezone($timezone);
+        $isMonthly = $reportType === 'monthly';
+        $reportCaption = $this->Translate($isMonthly ? 'Monthly report' : 'Daily report');
+        $worstStations = is_array($report['worstStations'] ?? null)
+            ? array_values(array_filter($report['worstStations'], 'is_string'))
+            : [];
+
+        $rows = [
+            [$this->Translate('Report'), $reportCaption],
+            [$this->Translate('Period start'), $startDate->format('Y-m-d H:i:s')],
+            [$this->Translate('Period end'), $endDate->format('Y-m-d H:i:s')],
+            [$this->Translate('Generated at'), $this->formatReportCsvTimestamp((int) ($report['generatedAt'] ?? 0))],
+            [$this->Translate('Evaluated data points'), (string) ((int) ($report['dataPointCount'] ?? 0))],
+            [$this->Translate('Covered stations'), (string) ((int) ($report['stationCount'] ?? 0))],
+            [$this->Translate('Most frequently highest station'), SymconCsvExportHelper::safeText(implode(', ', $worstStations))],
+            [],
+            [
+                $this->Translate('Pollutant'),
+                $this->Translate('Code'),
+                $this->Translate('Unit'),
+                $this->Translate('Period maximum'),
+                $this->Translate('Maximum time'),
+                $this->Translate('Maximum station'),
+                $this->Translate('Period average'),
+                $this->Translate('Period minimum'),
+                $this->Translate('Worst station average'),
+                $this->Translate('Worst station'),
+                $this->Translate('Covered stations'),
+                $this->Translate('Evaluated data points')
+            ]
+        ];
+
+        $components = is_array($report['components'] ?? null) ? $report['components'] : [];
+        foreach ($components as $component) {
+            if (!is_array($component)) {
+                continue;
+            }
+
+            $digits = is_int($component['digits'] ?? null) ? max(0, min(6, $component['digits'])) : 2;
+            $componentWorstStations = is_array($component['worstStations'] ?? null)
+                ? array_values(array_filter($component['worstStations'], 'is_string'))
+                : [];
+
+            $rows[] = [
+                SymconCsvExportHelper::safeText($this->stringValue($component['caption'] ?? null)),
+                strtoupper($this->stringValue($component['core'] ?? null)),
+                SymconCsvExportHelper::safeText($this->stringValue($component['unit'] ?? null)),
+                SymconCsvExportHelper::formatNumber((float) ($component['maximum'] ?? 0.0), $digits),
+                $this->formatReportCsvTimestamp((int) ($component['maximumTimestamp'] ?? 0)),
+                SymconCsvExportHelper::safeText($this->stringValue($component['maximumStation'] ?? null)),
+                SymconCsvExportHelper::formatNumber((float) ($component['mean'] ?? 0.0), $digits),
+                SymconCsvExportHelper::formatNumber((float) ($component['minimum'] ?? 0.0), $digits),
+                SymconCsvExportHelper::formatNumber((float) ($component['worstStationAverage'] ?? 0.0), $digits),
+                SymconCsvExportHelper::safeText(implode(', ', $componentWorstStations)),
+                (string) ((int) ($component['stationCount'] ?? 0)),
+                (string) ((int) ($component['dataPointCount'] ?? 0))
+            ];
+        }
+
+        $unavailable = is_array($report['unavailableComponents'] ?? null)
+            ? array_values(array_filter($report['unavailableComponents'], 'is_string'))
+            : [];
+        if ($unavailable !== []) {
+            $rows[] = [];
+            $rows[] = [
+                $this->Translate('Unavailable pollutants'),
+                SymconCsvExportHelper::safeText(implode(', ', $unavailable))
+            ];
+        }
+
+        $lqi = is_array($report['lqi'] ?? null) ? $report['lqi'] : [];
+        $rows[] = [];
+        $rows[] = [$this->Translate('LQI trend')];
+        $rows[] = [
+            $this->Translate('Measurement time'),
+            $this->Translate('LQI'),
+            $this->Translate('LQI rating'),
+            $this->Translate('Station(s) with highest index')
+        ];
+
+        $points = is_array($lqi['points'] ?? null) ? $lqi['points'] : [];
+        foreach ($points as $point) {
+            if (!is_array($point)) {
+                continue;
+            }
+            $timestamp = is_int($point['timestamp'] ?? null) ? $point['timestamp'] : 0;
+            $value = is_int($point['value'] ?? null) ? $point['value'] : 0;
+            $stations = is_array($point['stations'] ?? null)
+                ? array_values(array_filter($point['stations'], 'is_string'))
+                : [];
+            if ($timestamp <= 0 || $value < 1 || $value > 6) {
+                continue;
+            }
+
+            $rows[] = [
+                $this->formatReportCsvTimestamp($timestamp),
+                (string) $value,
+                $this->Translate(self::LQI_CAPTIONS[$value] ?? 'Not determinable'),
+                SymconCsvExportHelper::safeText(implode(', ', $stations))
+            ];
+        }
+
+        if ($points === []) {
+            $rows[] = [$this->Translate('No historical LQI data available for this period.')];
+        }
+
+        $filename = $isMonthly
+            ? 'LMNB_Berlin_MonthlyReport_' . $startDate->format('Ym') . '.csv'
+            : 'LMNB_Berlin_DailyReport_' . $startDate->format('Ymd') . '.csv';
+
+        return [$filename, SymconCsvExportHelper::render($rows)];
+    }
+
+    private function formatReportCsvTimestamp(int $timestamp): string
+    {
+        if ($timestamp <= 0) {
+            return '';
+        }
+
+        return (new DateTimeImmutable('@' . $timestamp))
+            ->setTimezone(new DateTimeZone(self::REPORT_TIMEZONE))
+            ->format('Y-m-d H:i:s');
+    }
+
+    private function writeReportData(string $reportType, array $report): void
+    {
+        $attribute = $reportType === 'monthly' ? 'MonthlyReportData' : 'DailyReportData';
+        $this->WriteAttributeString($attribute, $this->encodeJson($report, '{}'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function readReportData(string $reportType): array
+    {
+        $attribute = $reportType === 'monthly' ? 'MonthlyReportData' : 'DailyReportData';
+
+        try {
+            $report = json_decode($this->ReadAttributeString($attribute), true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return [];
+        }
+
+        return is_array($report) && !array_is_list($report) ? $report : [];
+    }
+
+    private function clearReportData(string $reportType): void
+    {
+        $attribute = $reportType === 'monthly' ? 'MonthlyReportData' : 'DailyReportData';
+        $this->WriteAttributeString($attribute, '{}');
+    }
+
+    private function sendReportCsvError(int $statusCode, string $message): void
+    {
+        http_response_code($statusCode);
+        header('Content-Type: text/plain; charset=utf-8');
+        header('Cache-Control: no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        echo $message;
     }
 
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
@@ -214,6 +477,7 @@ class LMNBUebersicht extends IPSModuleStrict
     {
         parent::ApplyChanges();
 
+        $this->registerReportHook();
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
         $this->RegisterMessage($this->InstanceID, FM_CONNECT);
         $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
@@ -826,13 +1090,16 @@ class LMNBUebersicht extends IPSModuleStrict
             'hour'                 => max(0, min(23, $this->ReadPropertyInteger('ReportUpdateHour'))),
             'components'           => array_keys($this->selectedComparisonComponents()),
             'visualizationTheme'   => $this->ReadPropertyInteger('VisualizationTheme'),
-            'visualizationVersion' => SymconVisualizationHelper::VERSION
+            'visualizationVersion' => SymconVisualizationHelper::VERSION,
+            'csvExportVersion'     => SymconCsvExportHelper::VERSION
         ], '{}'));
 
         if ($signature !== $this->ReadAttributeString('ReportConfigurationSignature')) {
             $this->WriteAttributeString('ReportConfigurationSignature', $signature);
             $this->WriteAttributeString('DailyReportKey', '');
             $this->WriteAttributeString('MonthlyReportKey', '');
+            $this->clearReportData('daily');
+            $this->clearReportData('monthly');
         }
 
         if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
@@ -845,6 +1112,8 @@ class LMNBUebersicht extends IPSModuleStrict
             $this->SetValue('MonthlyReportGeneratedAt', 0);
             $this->WriteAttributeString('DailyReportKey', '');
             $this->WriteAttributeString('MonthlyReportKey', '');
+            $this->clearReportData('daily');
+            $this->clearReportData('monthly');
         }
     }
 
@@ -861,7 +1130,10 @@ class LMNBUebersicht extends IPSModuleStrict
         $now = new DateTimeImmutable('now', $timezone);
         $reportHour = max(0, min(23, $this->ReadPropertyInteger('ReportUpdateHour')));
 
-        if (!$force && (int) $now->format('G') < $reportHour) {
+        $reportDataMissing = ($this->ReadPropertyBoolean('DailyReportEnabled') && $this->ReadAttributeString('DailyReportKey') === '')
+            || ($this->ReadPropertyBoolean('MonthlyReportEnabled') && $this->ReadAttributeString('MonthlyReportKey') === '');
+
+        if (!$force && !$reportDataMissing && (int) $now->format('G') < $reportHour) {
             return true;
         }
 
@@ -876,6 +1148,7 @@ class LMNBUebersicht extends IPSModuleStrict
             if ($force || $this->ReadAttributeString('DailyReportKey') !== $key) {
                 try {
                     $report = $this->buildAirQualityReportSummary('daily', $start, $end, $activeStations);
+                    $this->writeReportData('daily', $report);
                     $this->SetValue('DailyReportHtml', $this->buildAirQualityReportHtml('daily', $report));
                     $this->SetValue('DailyReportPeriodStart', $start->getTimestamp());
                     $this->SetValue('DailyReportGeneratedAt', time());
@@ -895,6 +1168,7 @@ class LMNBUebersicht extends IPSModuleStrict
             $this->SetValue('DailyReportPeriodStart', 0);
             $this->SetValue('DailyReportGeneratedAt', 0);
             $this->WriteAttributeString('DailyReportKey', '');
+            $this->clearReportData('daily');
         }
 
         if ($this->ReadPropertyBoolean('MonthlyReportEnabled')) {
@@ -905,6 +1179,7 @@ class LMNBUebersicht extends IPSModuleStrict
             if ($force || $this->ReadAttributeString('MonthlyReportKey') !== $key) {
                 try {
                     $report = $this->buildAirQualityReportSummary('monthly', $start, $end, $activeStations);
+                    $this->writeReportData('monthly', $report);
                     $this->SetValue('MonthlyReportHtml', $this->buildAirQualityReportHtml('monthly', $report));
                     $this->SetValue('MonthlyReportPeriodStart', $start->getTimestamp());
                     $this->SetValue('MonthlyReportGeneratedAt', time());
@@ -924,6 +1199,7 @@ class LMNBUebersicht extends IPSModuleStrict
             $this->SetValue('MonthlyReportPeriodStart', 0);
             $this->SetValue('MonthlyReportGeneratedAt', 0);
             $this->WriteAttributeString('MonthlyReportKey', '');
+            $this->clearReportData('monthly');
         }
 
         return $success;

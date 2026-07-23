@@ -17,6 +17,7 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 - Optionale historische Messwertverläufe als responsive HTML-Grafiken
 - Interaktive HTML-SDK-Kachel und bedienbare Webinhalt-Variable `HistoryHtml` mit direkter Auswahl des dargestellten Zeitraums
 - Frei wählbarer Start- und Endzeitpunkt mit Stunden-, Tages-, Monats- oder Jahresaggregation
+- CSV-Download des aktuell dargestellten Verlaufs mit Station, Zeitstempel, Schadstoff, Messperiode, Wert und Einheit
 - Stunden-, Tages-, Monats- und Jahresverläufe mit eigener Komponentenauswahl
 - Abgewählte Messwertvariablen bleiben erhalten und werden nicht mehr aktualisiert
 - Einzelnes Löschen erhaltener Variablen nach ausdrücklicher Bestätigung
@@ -116,6 +117,8 @@ Die Variable `HistoryHtml` enthält dieselben Zeitraum-Schaltflächen und diesel
 Die Webinhalt-Variable ruft keine frei wählbaren Modulmethoden auf. Sie sendet ausschließlich die beiden freigegebenen Aktionen `SelectHistoryPreset` und `ApplyCustomHistoryRange` als token-geschützten POST an einen individuellen WebHook der Stationsinstanz. Der Transport verwendet keine Browser-Anmeldedaten und ist für den isolierten Ursprung des Symcon-Webinhalt-Frames CORS-kompatibel; eine einfache `text/plain`-Anfrage vermeidet unnötige Preflight-Abfragen. Der Hook-Pfad enthält ein zufälliges Token, akzeptiert nur begrenzte Anfragegrößen, prüft alle Aktions- und Datumswerte erneut serverseitig und begrenzt unmittelbar aufeinanderfolgende Aufrufe.
 
 Für die Visualisierung kann daher wahlweise die Stationsinstanz oder die Variable **Historische Messwertverläufe** eingebunden werden. Die Instanzkachel behält ihren zusätzlichen Abstand zur Symcon-Titelleiste; die Webinhalt-Variable nutzt die gesamte eigene Inhaltsfläche ohne diesen Abstand. Ein `ResizeObserver` bewertet die tatsächlich zugewiesene Kachelbreite und -höhe. Dadurch werden die Schaltflächen bei schmalen Kacheln durch ein Auswahlfeld ersetzt, Kopfbereich und freie Zeitraumwahl gestapelt, Statistikfelder umgebrochen und Diagramme sowie Abstände für niedrige Kacheln verdichtet. Media Queries dienen als Rückfalllösung für ältere Browser.
+
+Über **CSV herunterladen** kann genau der aktuell zwischengespeicherte und dargestellte Verlauf exportiert werden. Der Download läuft über denselben token-geschützten WebHook wie die interaktive Steuerung, verwendet jedoch ausschließlich einen GET-Aufruf mit `download=csv`. Die CSV-Datei ist UTF-8-kodiert, verwendet ein Semikolon als Trennzeichen und eine Dezimalkomma-Darstellung für Zahlen. Sie enthält eine Zeile je Messpunkt und Komponente und führt Stationsname, Stationscode, Messzeitpunkt, Schadstoff, Code, Messperiode, Messwert und Einheit auf.
 
 
 ## Stationsinformationskarte

@@ -109,6 +109,23 @@ body {
     gap: 5px;
 }
 
+.lmnb-history-period-toolbar,
+.lmnb-history-period-compact {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.lmnb-history-period-compact {
+    display: none;
+}
+
+.lmnb-history-download-button {
+    white-space: nowrap;
+}
+
 .lmnb-history-period-button {
     appearance: none;
     border: 1px solid var(--border);
@@ -417,12 +434,17 @@ body {
     text-align: left;
 }
 
-.lmnb-history-scroll.lmnb-width-compact .lmnb-history-period-buttons {
+.lmnb-history-scroll.lmnb-width-compact .lmnb-history-period-toolbar {
     display: none;
+}
+
+.lmnb-history-scroll.lmnb-width-compact .lmnb-history-period-compact {
+    display: flex;
 }
 
 .lmnb-history-scroll.lmnb-width-compact .lmnb-history-period-select {
     display: block;
+    flex: 1 1 auto;
     max-width: none;
 }
 
@@ -506,12 +528,17 @@ body {
         text-align: left;
     }
 
-    .lmnb-history-period-buttons {
+    .lmnb-history-period-toolbar {
         display: none;
+    }
+
+    .lmnb-history-period-compact {
+        display: flex;
     }
 
     .lmnb-history-period-select {
         display: block;
+        flex: 1 1 auto;
         max-width: none;
     }
 

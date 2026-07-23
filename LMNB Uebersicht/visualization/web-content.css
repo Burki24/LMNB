@@ -626,3 +626,34 @@ body {
     .lmnb-report-lqi-maximum { text-align: left; }
     .lmnb-report-lqi-card .lmnb-card-top { align-items: flex-start; flex-direction: column; }
 }
+
+.lmnb-report-download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-height: 34px;
+    border: 1px solid var(--sv-accent);
+    border-radius: 9px;
+    padding: 6px 11px;
+    background: color-mix(in srgb, var(--sv-accent) 12%, transparent);
+    color: var(--sv-accent);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.lmnb-report-download:hover {
+    background: color-mix(in srgb, var(--sv-accent) 20%, transparent);
+}
+@media (max-width: 520px) {
+    .lmnb-report-header {
+        flex-direction: column;
+    }
+    .lmnb-report-download {
+        width: 100%;
+    }
+}
