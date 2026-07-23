@@ -90,6 +90,12 @@ Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröff
 - Responsiver Komponenten- und Schadstoffkatalog aus Kernkomponenten- und Messreihenmetadaten der API
 - LQI- und gestufte Überschreitungswarnungen mit 80-/90-Prozentstufen, Restanzahl, vollständiger Ausschöpfung, Überschreitung, Wiederholung und Entwarnung
 
+## Interne Visualisierungsstruktur
+
+Die umfangreichen HTML-, CSS-, SVG- und JavaScript-Darstellungen sind aus den Modulklassen ausgelagert. `LMNB Station` lädt seine Verlaufs- und Stationsdarstellung aus `LMNB Station/visualization`, während `LMNB Übersicht` die Webinhalt-Darstellungen aus `LMNB Uebersicht/visualization` bezieht. Die PHP-Dateien in diesen Unterordnern werden als Traits in die jeweilige Modulklasse eingebunden; CSS, JavaScript und die HTML-Shell der interaktiven Verlaufskachel liegen als eigenständige Assets vor. Die fachliche API-, Status-, Timer- und Warnlogik verbleibt in den jeweiligen `module.php`-Dateien.
+
+Die Visualisierungsordner liegen innerhalb der regulären Modulordner und werden von Symcon daher nicht als zusätzliche Module interpretiert. Die automatische Strukturprüfung kontrolliert die benötigten Renderer und Assets.
+
 ## Dokumentation
 
 Jedes Modul enthält eine eigene, auf seinen Funktionsumfang abgestimmte README-Datei:

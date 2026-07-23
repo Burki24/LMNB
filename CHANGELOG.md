@@ -5,6 +5,21 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.28] - 2026-07-23
+
+### Geändert
+
+- HTML-, CSS-, SVG- und JavaScript-Darstellungen wurden aus den großen Modulklassen von `LMNB Station` und `LMNB Übersicht` ausgelagert.
+- `LMNB Station/visualization/StationVisualization.php` enthält die Renderer für Stationsinformation und historische Messwertverläufe; die HTML-SDK-Shell, Styles und JavaScript-Logik liegen in separaten Assets.
+- `LMNB Uebersicht/visualization/OverviewVisualization.php` enthält die Renderer für Meldungen, Überschreitungen, Schadstoffvergleich und Komponenten-/Schadstoffkatalog; das gemeinsame Layout liegt in `web-content.css`.
+- Fachlogik, API-Kommunikation, Timer, Warnungen und Variablenpflege verbleiben in den jeweiligen `module.php`-Dateien. Das sichtbare Verhalten und alle bisherigen Idents bleiben unverändert.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README sowie die Modul-READMEs von LMNB Station und LMNB Übersicht dokumentieren die neue interne Visualisierungsstruktur.
+- Die READMEs von LMNB Api und LMNB Konfigurator wurden geprüft; deren Struktur und Funktionsumfang sind von der Auslagerung nicht betroffen.
+- Die automatische Strukturprüfung kontrolliert nun die eingebundenen Traits, HTML-Vorlagen sowie CSS- und JavaScript-Assets.
+
 ## [1.27] - 2026-07-23
 
 ### Hinzugefügt

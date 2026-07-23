@@ -216,3 +216,15 @@ string LMNBST_DeleteMeasurementVariable(int $InstanzID, string $Core);
 - [LMNB Api](../LMNB%20Api/README.md)
 - [LMNB Konfigurator](../LMNB%20Konfigurator/README.md)
 - [LMNB Übersicht](../LMNB%20Uebersicht/README.md)
+
+## Interne Visualisierungsstruktur
+
+Die Darstellungen sind vom Modulcode getrennt und liegen unter `visualization/`:
+
+- `visualization/StationVisualization.php` bündelt die PHP-Renderer für Stationsinformation, Verlaufskarten und SVG-Diagramme als Trait.
+- `visualization/history-tile.html` bildet die statische HTML-Shell der interaktiven HTML-SDK-Kachel.
+- `visualization/history.css` enthält das responsive Layout der Verlaufskachel und der statischen Verlaufsvariable.
+- `visualization/history.js` übernimmt Nachrichtenverarbeitung, Zeitraumwahl und gekapseltes Scrollverhalten.
+- `visualization/station-info.css` enthält das Layout der Stationsinformationskarte.
+
+`module.php` bleibt für Eigenschaften, Attribute, Timer, API-Abfragen, Datenaufbereitung, Warnlogik und Symcon-Variablen zuständig. Die Auslagerung verändert weder Idents noch die Bedienung der bestehenden Visualisierungen.

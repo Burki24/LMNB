@@ -37,7 +37,26 @@ REQUIRED_FEATURE_MARKERS = {
             '`StationInfoHtml`',
             'Stationsinformationskarte',
             'Frei wählbarer Start- und Endzeitpunkt',
+            'visualization/StationVisualization.php',
         ],
+        'visualization/StationVisualization.php': [
+            'trait LMNBStationVisualization',
+            "visualizationAsset('history.css')",
+            "visualizationAsset('history.js')",
+            "visualizationAsset('station-info.css')",
+        ],
+        'visualization/history-tile.html': ['{{HISTORY_CSS}}', '{{HISTORY_SCRIPT}}', '{{INITIAL_MESSAGE}}'],
+        'visualization/history.css': ['.lmnb-history'],
+        'visualization/history.js': ['function handleMessage'],
+        'visualization/station-info.css': ['.lmnb-station-info'],
+    },
+    'LMNB Uebersicht': {
+        'module.php': ['visualization/OverviewVisualization.php'],
+        'visualization/OverviewVisualization.php': [
+            'trait LMNBOverviewVisualization',
+            "visualizationAsset('web-content.css')",
+        ],
+        'visualization/web-content.css': ['.lmnb-web'],
     },
 }
 

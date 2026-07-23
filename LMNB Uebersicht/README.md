@@ -238,3 +238,12 @@ string LMNBU_SendTestWarning(int $InstanzID);
 ## Moduldeskriptor
 
 Der Modulordner enthält ausschließlich die Dateien der LMNB-Übersicht, darunter eine eigene `module.json` mit eindeutiger Modul-GUID und direktem Verweis auf diese Dokumentation. Die automatische Repository-Prüfung erkennt fehlende Moduldateien sowie versehentlich in diesen Ordner kopierte Dateien oder Verzeichnisse der Repository-Wurzel.
+
+## Interne Visualisierungsstruktur
+
+Die HTML-Ausgabe der Meldungs-, Überschreitungs-, Schadstoffvergleichs- und Katalogansichten liegt unter `visualization/`:
+
+- `visualization/OverviewVisualization.php` enthält die Renderer als Trait.
+- `visualization/web-content.css` enthält die gemeinsame responsive Gestaltung aller Webinhalt-Variablen der Übersicht.
+
+Die API-Auswertung, Zusammenfassungen, Statusvariablen, Warnungen und Timer verbleiben in `module.php`. Die Auslagerung verändert keine Variablen-Idents und keine Konfigurationsoptionen.

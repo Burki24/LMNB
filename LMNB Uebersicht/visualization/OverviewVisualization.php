@@ -1,0 +1,816 @@
+<?php
+
+declare(strict_types=1);
+
+trait LMNBOverviewVisualization
+{
+    /**
+     * @param array<string, array{
+     *     core: string,
+     *     formula: string,
+     *     name: string,
+     *     description: string,
+     *     units: array<string, true>,
+     *     periods: array<string, true>,
+     *     series: array<string, array{code: string, period: string, unit: string}>,
+     *     activity: int
+     * }> $catalog
+     */
+    private function buildComponentCatalogHtml(array $catalog): string
+    {
+        $seriesCount = 0;
+        $periods = [];
+        $pollutants = [];
+        $otherComponents = [];
+
+        foreach ($catalog as $core => $entry) {
+            $seriesCount += count($entry['series']);
+            foreach (array_keys($entry['periods']) as $period) {
+                $periods[$period] = true;
+            }
+
+            if (isset(self::COMPARISON_COMPONENTS[$core])) {
+                $pollutants[$core] = $entry;
+            } else {
+                $otherComponents[$core] = $entry;
+            }
+        }
+
+        $metrics = sprintf(
+            '<div class="lmnb-metrics">'
+            . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
+            . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
+            . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
+            . '</div>',
+            count($catalog),
+            $this->escapeHtml($this->Translate('core components')),
+            $seriesCount,
+            $this->escapeHtml($this->Translate('measurement series')),
+            count($periods),
+            $this->escapeHtml($this->Translate('measurement periods'))
+        );
+
+        $explanation = sprintf(
+            '<div class="lmnb-explainer"><strong>%s</strong><p>%s</p><p class="lmnb-muted">%s</p></div>',
+            $this->escapeHtml($this->Translate('How to read the catalog')),
+            $this->escapeHtml(
+                $this->Translate(
+                    'The catalog combines pollutant descriptions from the core-component endpoint with units, measurement periods and available series from the measuring-component endpoint.'
+                )
+            ),
+            $this->escapeHtml(
+                $this->Translate(
+                    'The information is supplied by the Berlin air quality monitoring API. Availability can differ between monitoring stations and over time.'
+                )
+            )
+        );
+
+        if ($catalog === []) {
+            $content = sprintf(
+                '<div class="lmnb-empty"><div class="lmnb-empty-icon">i</div><div><strong>%s</strong><p>%s</p></div></div>',
+                $this->escapeHtml($this->Translate('No component catalog data available.')),
+                $this->escapeHtml($this->Translate('The API did not provide usable component or pollutant definitions.'))
+            );
+        } else {
+            $sections = [];
+            if ($pollutants !== []) {
+                $sections[] = $this->buildCatalogSection(
+                    $this->Translate('Air pollutants'),
+                    $this->Translate('Pollutants supported by the LMNB station and Berlin-wide comparison modules.'),
+                    $pollutants
+                );
+            }
+            if ($otherComponents !== []) {
+                $sections[] = $this->buildCatalogSection(
+                    $this->Translate('Other measuring components'),
+                    $this->Translate('Additional component definitions supplied by the API.'),
+                    $otherComponents
+                );
+            }
+
+            $content = '<div class="lmnb-catalog-stack">' . implode('', $sections) . '</div>';
+        }
+
+        return $this->webContentStyles()
+            . '<section class="lmnb-web" aria-label="'
+            . $this->escapeHtml($this->Translate('Component and pollutant catalog'))
+            . '">'
+            . '<header class="lmnb-header">'
+            . '<div><div class="lmnb-eyebrow">'
+            . $this->escapeHtml($this->Translate('Berlin air quality monitoring network'))
+            . '</div><h2>'
+            . $this->escapeHtml($this->Translate('Component and pollutant catalog'))
+            . '</h2></div>'
+            . '<div class="lmnb-counter"><strong>'
+            . count($catalog)
+            . '</strong><span>'
+            . $this->escapeHtml($this->Translate(count($catalog) === 1 ? 'component' : 'components'))
+            . '</span></div>'
+            . '</header>'
+            . $explanation
+            . $metrics
+            . $content
+            . '</section>';
+    }
+
+    /**
+     * @param array<string, array{
+     *     core: string,
+     *     formula: string,
+     *     name: string,
+     *     description: string,
+     *     units: array<string, true>,
+     *     periods: array<string, true>,
+     *     series: array<string, array{code: string, period: string, unit: string}>,
+     *     activity: int
+     * }> $entries
+     */
+    private function buildCatalogSection(string $title, string $description, array $entries): string
+    {
+        $cards = [];
+        foreach ($entries as $entry) {
+            $cards[] = $this->buildCatalogCard($entry);
+        }
+
+        return '<section class="lmnb-catalog-group">'
+            . '<header class="lmnb-catalog-group-head"><div><h3>'
+            . $this->escapeHtml($title)
+            . '</h3><p>'
+            . $this->escapeHtml($description)
+            . '</p></div><span class="lmnb-badge">'
+            . count($entries)
+            . '</span></header>'
+            . '<div class="lmnb-grid lmnb-catalog-grid">'
+            . implode('', $cards)
+            . '</div></section>';
+    }
+
+    /**
+     * @param array{
+     *     core: string,
+     *     formula: string,
+     *     name: string,
+     *     description: string,
+     *     units: array<string, true>,
+     *     periods: array<string, true>,
+     *     series: array<string, array{code: string, period: string, unit: string}>,
+     *     activity: int
+     * } $entry
+     */
+    private function buildCatalogCard(array $entry): string
+    {
+        $status = '';
+        $statusClass = '';
+        if ($entry['activity'] === 1) {
+            $status = $this->Translate('Active');
+            $statusClass = ' lmnb-catalog-active';
+        } elseif ($entry['activity'] === -1) {
+            $status = $this->Translate('Archived');
+            $statusClass = ' lmnb-catalog-archived';
+        }
+
+        $unitText = $entry['units'] === []
+            ? $this->Translate('Not specified by API')
+            : implode(', ', array_keys($entry['units']));
+        $periodCaptions = [];
+        foreach (array_keys($entry['periods']) as $period) {
+            $periodCaptions[] = $this->catalogPeriodCaption($period);
+        }
+        $periodText = $periodCaptions === []
+            ? $this->Translate('Not specified by API')
+            : implode(', ', array_values(array_unique($periodCaptions)));
+
+        $description = $entry['description'] !== ''
+            ? $entry['description']
+            : $this->Translate('No description supplied by the API.');
+
+        $seriesDetails = '';
+        if ($entry['series'] !== []) {
+            $rows = [];
+            foreach ($entry['series'] as $series) {
+                $details = [];
+                if ($series['period'] !== '') {
+                    $details[] = $this->catalogPeriodCaption($series['period']);
+                }
+                if ($series['unit'] !== '') {
+                    $details[] = $series['unit'];
+                }
+
+                $rows[] = '<li><code>'
+                    . $this->escapeHtml($series['code'])
+                    . '</code><span>'
+                    . $this->escapeHtml(implode(' · ', $details))
+                    . '</span></li>';
+            }
+
+            $seriesDetails = '<details class="lmnb-catalog-details"><summary>'
+                . $this->escapeHtml(
+                    sprintf(
+                        $this->Translate('%d available measurement series'),
+                        count($entry['series'])
+                    )
+                )
+                . '</summary><ul>'
+                . implode('', $rows)
+                . '</ul></details>';
+        }
+
+        return '<article class="lmnb-card lmnb-catalog-card'
+            . $statusClass
+            . '"><div class="lmnb-card-top"><span class="lmnb-badge">'
+            . $this->escapeHtml($entry['formula'])
+            . '</span>'
+            . ($status !== '' ? '<span class="lmnb-status">' . $this->escapeHtml($status) . '</span>' : '')
+            . '</div><h3>'
+            . $this->escapeHtml($entry['name'])
+            . '</h3><p class="lmnb-catalog-description">'
+            . $this->escapeHtml($description)
+            . '</p><dl class="lmnb-catalog-facts"><div><dt>'
+            . $this->escapeHtml($this->Translate('Core code'))
+            . '</dt><dd><code>'
+            . $this->escapeHtml($entry['core'])
+            . '</code></dd></div><div><dt>'
+            . $this->escapeHtml($this->Translate('Unit'))
+            . '</dt><dd>'
+            . $this->escapeHtml($unitText)
+            . '</dd></div><div><dt>'
+            . $this->escapeHtml($this->Translate('Measurement periods'))
+            . '</dt><dd>'
+            . $this->escapeHtml($periodText)
+            . '</dd></div></dl>'
+            . $seriesDetails
+            . '</article>';
+    }
+
+    /**
+     * @param list<array{
+     *     core: string,
+     *     caption: string,
+     *     unit: string,
+     *     digits: int,
+     *     records: list<array{stationCode: string, station: string, value: float, timestamp: int}>,
+     *     mean: float,
+     *     maximum: float,
+     *     minimum: float
+     * }> $sections
+     * @param list<string> $unavailableComponents
+     */
+    private function buildPollutantComparisonHtml(
+        array $sections,
+        array $unavailableComponents,
+        int $selectedComponentCount
+    ): string {
+        $explanation = sprintf(
+            '<div class="lmnb-explainer"><strong>%s</strong><p>%s</p><p class="lmnb-muted">%s</p></div>',
+            $this->escapeHtml($this->Translate('How to read the comparison')),
+            $this->escapeHtml($this->Translate('For each selected pollutant, the latest available hourly value of every active monitoring station is compared. The ranking is sorted from the highest to the lowest concentration.')),
+            $this->escapeHtml($this->Translate('Measurement times can differ slightly between stations. The bars show only the relative position within Berlin and are not limit-value indicators.'))
+        );
+
+        if ($selectedComponentCount === 0) {
+            $content = sprintf(
+                '<div class="lmnb-empty"><div class="lmnb-empty-icon">–</div><div><strong>%s</strong><p>%s</p></div></div>',
+                $this->escapeHtml($this->Translate('No pollutants selected.')),
+                $this->escapeHtml($this->Translate('Select at least one pollutant in the instance configuration.'))
+            );
+        } elseif ($sections === []) {
+            $content = sprintf(
+                '<div class="lmnb-empty"><div class="lmnb-empty-icon">!</div><div><strong>%s</strong><p>%s</p></div></div>',
+                $this->escapeHtml($this->Translate('No current comparison data available.')),
+                $this->escapeHtml($this->Translate('The API did not provide a usable hourly value for the selected pollutants.'))
+            );
+        } else {
+            $sectionHtml = [];
+
+            foreach ($sections as $section) {
+                $records = $section['records'];
+                $highest = $records[0];
+                $lowest = $records[count($records) - 1];
+                $unit = $section['unit'];
+                $digits = $section['digits'];
+                $mean = $section['mean'];
+                $maximum = $section['maximum'];
+
+                $metrics = sprintf(
+                    '<div class="lmnb-comparison-metrics">'
+                    . '<div class="lmnb-metric"><strong>%s %s</strong><span>%s · %s</span></div>'
+                    . '<div class="lmnb-metric"><strong>%s %s</strong><span>%s · %d %s</span></div>'
+                    . '<div class="lmnb-metric"><strong>%s %s</strong><span>%s · %s</span></div>'
+                    . '</div>',
+                    $this->escapeHtml($this->formatComparisonValue($highest['value'], $digits)),
+                    $this->escapeHtml($unit),
+                    $this->escapeHtml($this->Translate('Highest value')),
+                    $this->escapeHtml($highest['station']),
+                    $this->escapeHtml($this->formatComparisonValue($mean, $digits)),
+                    $this->escapeHtml($unit),
+                    $this->escapeHtml($this->Translate('Berlin average')),
+                    count($records),
+                    $this->escapeHtml($this->Translate('stations')),
+                    $this->escapeHtml($this->formatComparisonValue($lowest['value'], $digits)),
+                    $this->escapeHtml($unit),
+                    $this->escapeHtml($this->Translate('Lowest value')),
+                    $this->escapeHtml($lowest['station'])
+                );
+
+                $cards = [];
+                foreach ($records as $index => $record) {
+                    $barWidth = $maximum <= 0.0
+                        ? 0
+                        : max(0, min(100, (int) round(($record['value'] / $maximum) * 100)));
+                    $difference = $record['value'] - $mean;
+                    $differenceText = $this->comparisonDifferenceText($difference, $unit, $digits);
+
+                    $cards[] = sprintf(
+                        '<article class="lmnb-card lmnb-comparison-card">'
+                        . '<div class="lmnb-comparison-card-head"><span class="lmnb-rank">#%d</span><time>%s</time></div>'
+                        . '<h3>%s</h3>'
+                        . '<div class="lmnb-comparison-value">%s <small>%s</small></div>'
+                        . '<p>%s</p>'
+                        . '<div class="lmnb-comparison-bar" aria-hidden="true"><span style="width:%d%%"></span></div>'
+                        . '</article>',
+                        $index + 1,
+                        $this->escapeHtml(date('d.m., H:i', $record['timestamp'])),
+                        $this->escapeHtml($record['station']),
+                        $this->escapeHtml($this->formatComparisonValue($record['value'], $digits)),
+                        $this->escapeHtml($unit),
+                        $this->escapeHtml($differenceText),
+                        $barWidth
+                    );
+                }
+
+                $sectionTimestamp = max(array_column($records, 'timestamp'));
+                $sectionHtml[] = sprintf(
+                    '<section class="lmnb-comparison-group">'
+                    . '<header class="lmnb-limit-header"><div><h3>%s</h3><p>%s · %s</p></div>'
+                    . '<div class="lmnb-limit-rule">%s: %s</div></header>'
+                    . '%s<div class="lmnb-grid lmnb-comparison-grid">%s</div></section>',
+                    $this->escapeHtml($section['caption']),
+                    $this->escapeHtml($this->Translate('Latest hourly values')),
+                    $this->escapeHtml($unit),
+                    $this->escapeHtml($this->Translate('Latest data')),
+                    $this->escapeHtml(date('d.m.Y, H:i', $sectionTimestamp)),
+                    $metrics,
+                    implode('', $cards)
+                );
+            }
+
+            $content = '<div class="lmnb-comparison-stack">' . implode('', $sectionHtml) . '</div>';
+        }
+
+        $unavailable = '';
+        if ($unavailableComponents !== []) {
+            $unavailable = sprintf(
+                '<div class="lmnb-comparison-note"><strong>%s</strong> %s</div>',
+                $this->escapeHtml($this->Translate('Without current values:')),
+                $this->escapeHtml(implode(', ', $unavailableComponents))
+            );
+        }
+
+        return $this->webContentStyles()
+            . '<section class="lmnb-web" aria-label="'
+            . $this->escapeHtml($this->Translate('Berlin-wide pollutant comparison'))
+            . '"><header class="lmnb-header"><div><div class="lmnb-eyebrow">'
+            . $this->escapeHtml($this->Translate('Berlin monitoring network'))
+            . '</div><h2>'
+            . $this->escapeHtml($this->Translate('Berlin-wide pollutant comparison'))
+            . '</h2></div></header>'
+            . $explanation
+            . $unavailable
+            . $content
+            . '</section>';
+    }
+
+    private function formatComparisonValue(float $value, int $digits): string
+    {
+        return number_format($value, max(0, min(3, $digits)), ',', '.');
+    }
+
+    private function comparisonDifferenceText(float $difference, string $unit, int $digits): string
+    {
+        $threshold = 0.5 * (10 ** (-max(0, $digits)));
+        if (abs($difference) < $threshold) {
+            return $this->Translate('At the Berlin average');
+        }
+
+        return $difference > 0
+            ? sprintf(
+                $this->Translate('%s %s above the Berlin average'),
+                $this->formatComparisonValue(abs($difference), $digits),
+                $unit
+            )
+            : sprintf(
+                $this->Translate('%s %s below the Berlin average'),
+                $this->formatComparisonValue(abs($difference), $digits),
+                $unit
+            );
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array{
+     *     code: string,
+     *     core: string,
+     *     name: string,
+     *     maxCount: int|null,
+     *     threshold: float|null,
+     *     unit: string
+     * } $definition
+     */
+    private function exceedancePollutantCaption(array $row, array $definition): string
+    {
+        $coreCode = $this->normalizeComponentCode(
+            $this->stringValue($row['core'] ?? $definition['core'] ?? null)
+        );
+
+        return $coreCode !== ''
+            ? (self::COMPONENT_CAPTIONS[$coreCode] ?? strtoupper($coreCode))
+            : strtoupper($this->stringValue($definition['core'] ?? $definition['code'] ?? null, '?'));
+    }
+
+    private function exceedancePeriodCaption(string $period): string
+    {
+        return match ($period) {
+            '1h'        => $this->Translate('1-hour mean'),
+            '8h', '8hg' => $this->Translate('daily maximum of the rolling 8-hour mean'),
+            '24h'       => $this->Translate('daily mean'),
+            default     => ''
+        };
+    }
+
+    private function formatExceedanceCount(int $count, string $period): string
+    {
+        $caption = match ($period) {
+            '1h'        => $count === 1
+                ? $this->Translate('exceedance hour')
+                : $this->Translate('exceedance hours'),
+            '8h', '8hg', '24h' => $count === 1
+                ? $this->Translate('exceedance day')
+                : $this->Translate('exceedance days'),
+            default     => $count === 1
+                ? $this->Translate('recorded exceedance')
+                : $this->Translate('recorded exceedances')
+        };
+
+        return sprintf('%d %s', $count, $caption);
+    }
+
+    private function formatNumber(float $value): string
+    {
+        $digits = floor($value) === $value ? 0 : 1;
+
+        return number_format($value, $digits, ',', '.');
+    }
+
+    /**
+     * @param list<array{level: string, levelCaption: string, title: string, summary: string, body: string}> $alerts
+     */
+    private function buildAlertHtml(array $alerts): string
+    {
+        $count = count($alerts);
+        $content = '';
+
+        if ($alerts === []) {
+            $content = sprintf(
+                '<div class="lmnb-empty"><div class="lmnb-empty-icon">✓</div><div><strong>%s</strong><p>%s</p></div></div>',
+                $this->escapeHtml($this->Translate('No current notices.')),
+                $this->escapeHtml($this->Translate('The monitoring network has not published any current notice.'))
+            );
+        } else {
+            $cards = [];
+
+            foreach ($alerts as $alert) {
+                $level = match ($alert['level']) {
+                    'info', 'information' => 'info',
+                    'warning', 'warn'     => 'warning',
+                    'error', 'danger'     => 'error',
+                    default              => 'notice'
+                };
+                $icon = match ($level) {
+                    'info'    => 'ℹ',
+                    'warning' => '⚠',
+                    'error'   => '⛔',
+                    default   => '●'
+                };
+
+                $title = $alert['title'] !== ''
+                    ? $this->escapeHtml($alert['title'])
+                    : $this->escapeHtml($alert['levelCaption']);
+                $summary = $alert['summary'] !== '' && $alert['summary'] !== $alert['title']
+                    ? sprintf('<p class="lmnb-lead">%s</p>', $this->formatHtmlText($alert['summary']))
+                    : '';
+                $body = $alert['body'] !== ''
+                    && $alert['body'] !== $alert['summary']
+                    && $alert['body'] !== $alert['title']
+                    ? sprintf('<div class="lmnb-copy">%s</div>', $this->formatHtmlText($alert['body']))
+                    : '';
+
+                $cards[] = sprintf(
+                    '<article class="lmnb-card lmnb-alert lmnb-%s">'
+                    . '<div class="lmnb-alert-icon" aria-hidden="true">%s</div>'
+                    . '<div class="lmnb-alert-content">'
+                    . '<div class="lmnb-card-top"><span class="lmnb-badge">%s</span></div>'
+                    . '<h3>%s</h3>%s%s'
+                    . '</div></article>',
+                    $level,
+                    $icon,
+                    $this->escapeHtml($alert['levelCaption']),
+                    $title,
+                    $summary,
+                    $body
+                );
+            }
+
+            $content = '<div class="lmnb-stack">' . implode('', $cards) . '</div>';
+        }
+
+        return $this->webContentStyles()
+            . '<section class="lmnb-web" aria-label="'
+            . $this->escapeHtml($this->Translate('Notice overview'))
+            . '">'
+            . '<header class="lmnb-header">'
+            . '<div><div class="lmnb-eyebrow">'
+            . $this->escapeHtml($this->Translate('Berlin air quality monitoring network'))
+            . '</div><h2>'
+            . $this->escapeHtml($this->Translate('Current notices'))
+            . '</h2></div>'
+            . '<div class="lmnb-counter"><strong>'
+            . $count
+            . '</strong><span>'
+            . $this->escapeHtml($count === 1 ? $this->Translate('notice') : $this->Translate('notices'))
+            . '</span></div>'
+            . '</header>'
+            . $content
+            . '</section>';
+    }
+
+    /**
+     * @param list<array{
+     *     station: string,
+     *     componentCode: string,
+     *     pollutant: string,
+     *     definitionName: string,
+     *     period: string,
+     *     periodCaption: string,
+     *     threshold: float|null,
+     *     thresholdUnit: string,
+     *     count: int,
+     *     maxCount: int|null,
+     *     exceeded: bool
+     * }> $records
+     */
+    private function buildExceedanceHtml(
+        array $records,
+        int $stationCount,
+        int $seriesCount,
+        int $exceededCount
+    ): string {
+        $metrics = sprintf(
+            '<div class="lmnb-metrics">'
+            . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
+            . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
+            . '<div class="lmnb-metric %s"><strong>%d</strong><span>%s</span></div>'
+            . '</div>',
+            $stationCount,
+            $this->escapeHtml($this->Translate('stations with at least one exceedance')),
+            $seriesCount,
+            $this->escapeHtml($this->Translate('station-limit combinations')),
+            $exceededCount > 0 ? 'lmnb-metric-danger' : '',
+            $exceededCount,
+            $this->escapeHtml($this->Translate('annual permitted counts exceeded'))
+        );
+
+        $explanation = sprintf(
+            '<div class="lmnb-explainer"><strong>%s</strong><p>%s</p><p class="lmnb-muted">%s</p></div>',
+            $this->escapeHtml($this->Translate('How to read these figures')),
+            $this->escapeHtml(
+                $this->Translate(
+                    'The figures count how often a pollutant threshold was exceeded during the current calendar year. They are not concentration readings.'
+                )
+            ),
+            $this->escapeHtml(
+                $this->Translate(
+                    'Only station-limit combinations with at least one recorded exceedance are shown; pollutants with a value of zero are hidden.'
+                )
+            )
+        );
+
+        if ($records === []) {
+            $content = sprintf(
+                '<div class="lmnb-empty"><div class="lmnb-empty-icon">✓</div><div><strong>%s</strong><p>%s</p></div></div>',
+                $this->escapeHtml($this->Translate('No recorded exceedances in the current year.')),
+                $this->escapeHtml($this->Translate('All available cumulative counts are currently zero.'))
+            );
+        } else {
+            $groups = [];
+
+            foreach ($records as $record) {
+                $groupKey = implode('|', [
+                    $record['componentCode'],
+                    $record['period'],
+                    $record['definitionName'],
+                    $record['threshold'] === null ? '' : (string) $record['threshold'],
+                    $record['thresholdUnit'],
+                    $record['maxCount'] === null ? '' : (string) $record['maxCount']
+                ]);
+
+                if (!isset($groups[$groupKey])) {
+                    $groups[$groupKey] = [
+                        'pollutant'      => $record['pollutant'],
+                        'definitionName' => $record['definitionName'],
+                        'period'         => $record['period'],
+                        'periodCaption'  => $record['periodCaption'],
+                        'threshold'      => $record['threshold'],
+                        'thresholdUnit'  => $record['thresholdUnit'],
+                        'maxCount'       => $record['maxCount'],
+                        'records'        => []
+                    ];
+                }
+
+                $groups[$groupKey]['records'][] = $record;
+            }
+
+            $sections = [];
+
+            foreach ($groups as $group) {
+                $title = trim(
+                    $group['pollutant']
+                    . ($group['definitionName'] !== '' ? ' – ' . $group['definitionName'] : '')
+                );
+
+                $thresholdText = $group['threshold'] === null
+                    ? $this->Translate('Threshold not supplied by the API')
+                    : sprintf(
+                        '%s: %s %s',
+                        $this->Translate('Threshold'),
+                        $this->formatNumber($group['threshold']),
+                        $group['thresholdUnit']
+                    );
+
+                $ruleText = $group['maxCount'] === null
+                    ? $this->Translate('No annual permitted count supplied by the API')
+                    : sprintf(
+                        $this->Translate('Up to %d %s permitted per calendar year'),
+                        $group['maxCount'],
+                        $this->exceedanceUnitLabel((int) $group['maxCount'], (string) $group['period'])
+                    );
+
+                $groupRecords = $group['records'];
+                usort(
+                    $groupRecords,
+                    static function (array $left, array $right): int {
+                        $countOrder = ((int) $right['count']) <=> ((int) $left['count']);
+                        if ($countOrder !== 0) {
+                            return $countOrder;
+                        }
+
+                        return strnatcasecmp((string) $left['station'], (string) $right['station']);
+                    }
+                );
+
+                $cards = [];
+                foreach ($groupRecords as $record) {
+                    $maxCount = $record['maxCount'];
+                    $exceeded = $record['exceeded'];
+                    $countLabel = $this->formatExceedanceCount($record['count'], $record['period']);
+
+                    if ($maxCount === null) {
+                        $statusClass = 'lmnb-neutral';
+                        $remainingText = $this->Translate('No annual permitted count supplied');
+                        $progress = '';
+                    } else {
+                        $statusClass = $exceeded ? 'lmnb-danger' : 'lmnb-ok';
+                        $difference = abs($maxCount - $record['count']);
+
+                        $remainingText = $exceeded
+                            ? sprintf(
+                                $this->Translate('Exceeded by %d %s'),
+                                $difference,
+                                $this->exceedanceUnitLabel($difference, $record['period'])
+                            )
+                            : sprintf(
+                                $this->Translate('%d %s remaining'),
+                                $difference,
+                                $this->exceedanceUnitLabel($difference, $record['period'])
+                            );
+
+                        $progressValue = $maxCount === 0
+                            ? 100
+                            : min(100, (int) round(($record['count'] / $maxCount) * 100));
+                        $progress = sprintf(
+                            '<div class="lmnb-progress" role="progressbar" aria-valuemin="0" aria-valuemax="%d" aria-valuenow="%d">'
+                            . '<span style="width:%d%%"></span></div>',
+                            max(0, $maxCount),
+                            $record['count'],
+                            $progressValue
+                        );
+                    }
+
+                    $cards[] = sprintf(
+                        '<article class="lmnb-card lmnb-exceed %s">'
+                        . '<h3>%s</h3>'
+                        . '<div class="lmnb-primary-count">%s</div>'
+                        . '<p class="lmnb-remaining">%s</p>%s'
+                        . '</article>',
+                        $statusClass,
+                        $this->escapeHtml($record['station']),
+                        $this->escapeHtml($countLabel),
+                        $this->escapeHtml($remainingText),
+                        $progress
+                    );
+                }
+
+                $sections[] = sprintf(
+                    '<section class="lmnb-limit-group">'
+                    . '<header class="lmnb-limit-header">'
+                    . '<div><h3>%s</h3><p>%s · %s</p></div>'
+                    . '<div class="lmnb-limit-rule">%s</div>'
+                    . '</header>'
+                    . '<div class="lmnb-grid lmnb-station-grid">%s</div>'
+                    . '</section>',
+                    $this->escapeHtml($title),
+                    $this->escapeHtml($thresholdText),
+                    $this->escapeHtml((string) $group['periodCaption']),
+                    $this->escapeHtml($ruleText),
+                    implode('', $cards)
+                );
+            }
+
+            $content = '<div class="lmnb-limit-stack">' . implode('', $sections) . '</div>';
+        }
+
+        return $this->webContentStyles()
+            . '<section class="lmnb-web" aria-label="'
+            . $this->escapeHtml($this->Translate('Exceedance overview'))
+            . '">'
+            . '<header class="lmnb-header">'
+            . '<div><div class="lmnb-eyebrow">'
+            . $this->escapeHtml(sprintf($this->Translate('Calendar year %d'), (int) date('Y')))
+            . '</div><h2>'
+            . $this->escapeHtml($this->Translate('Exceedance counts'))
+            . '</h2></div>'
+            . '</header>'
+            . $explanation
+            . $metrics
+            . $content
+            . '</section>';
+    }
+
+    private function exceedanceUnitLabel(int $count, string $period): string
+    {
+        return match ($period) {
+            '1h' => $count === 1
+                ? $this->Translate('hour')
+                : $this->Translate('hours'),
+            '8h', '8hg', '24h' => $count === 1
+                ? $this->Translate('day')
+                : $this->Translate('days'),
+            default => $count === 1
+                ? $this->Translate('occurrence')
+                : $this->Translate('occurrences')
+        };
+    }
+
+    private function webContentStyles(): string
+    {
+        return '<style>' . $this->visualizationAsset('web-content.css') . '</style>';
+    }
+
+    private function formatHtmlText(string $text): string
+    {
+        $escaped = $this->escapeHtml($text);
+        $linked = preg_replace_callback(
+            '~https?://[^\s<]+~iu',
+            static function (array $matches): string {
+                $url = rtrim($matches[0], '.,;:!?)');
+                $suffix = substr($matches[0], strlen($url));
+
+                return sprintf(
+                    '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>%s',
+                    $url,
+                    $url,
+                    $suffix
+                );
+            },
+            $escaped
+        ) ?? $escaped;
+
+        return nl2br($linked, false);
+    }
+
+    private function escapeHtml(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+    }
+
+    private function visualizationAsset(string $filename): string
+    {
+        $path = __DIR__ . '/' . $filename;
+        $content = @file_get_contents($path);
+        if ($content === false) {
+            $this->SendDebug(__FUNCTION__, 'Visualization asset could not be loaded: ' . $path, 0);
+            return '';
+        }
+
+        return $content;
+    }
+}
