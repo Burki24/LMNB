@@ -5,6 +5,24 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.21] - 2026-07-23
+
+### Hinzugefügt
+
+- Responsive Stationsinformationskarte als neue Webinhalt-Variable `StationInfoHtml` in der LMNB-Station.
+- Gemeinsame Darstellung von Stationsname, Stationscode, EU-Code, Adresse, Messbeginn, Stationstyp und – sofern von der API geliefert – geografischen Koordinaten.
+- Klare Kennzeichnung aktiver und archivierter Stationen.
+- Zusammenfassender Messwertstatus mit letztem Messzeitpunkt, maximalem Messwertalter, letzter erfolgreicher Aktualisierung und fehlenden Komponenten.
+- Übersicht aller öffentlichen aktiven Messkomponenten mit Einheit und verfügbaren Messperioden.
+- Detailkarten der für den regelmäßigen Stundenabruf ausgewählten Komponenten mit aktuellem Wert, Messzeitpunkt, Alter und komponentenbezogenem Status.
+
+### Geändert
+
+- Die Stationsinformationskarte wird nach Änderungen des Stationsstatus, des Datenstatus und nach erfolgreichen Aktualisierungen automatisch neu aufgebaut.
+- Technische interne Komponenten bleiben auch in der Stationsinformationskarte ausgefiltert.
+- Haupt-README und README der LMNB-Station wurden um Darstellung, Einbindung und Inhalt der Stationsinformationskarte ergänzt; die übrigen Modul-READMEs wurden auf erforderliche Folgeänderungen geprüft.
+
+
 ## [1.20] - 2026-07-22
 
 ### Hinzugefügt

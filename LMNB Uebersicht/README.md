@@ -10,7 +10,7 @@ Die Library setzt **Symcon ab Version 8.1** voraus, verwendet durchgehend `IPSMo
 |---|---|
 | [LMNB Api](LMNB%20Api) | Zentraler REST-Zugriff auf die Berliner Luftdaten-API und einheitliche Fehlerbehandlung. |
 | [LMNB Konfigurator](LMNB%20Konfigurator) | Zeigt verfügbare Messstationen an und legt Stationsinstanzen an. |
-| [LMNB Station](LMNB%20Station) | Stellt aktuelle Messwerte und optionale historische Messwertverläufe einer Station bereit. |
+| [LMNB Station](LMNB%20Station) | Stellt aktuelle Messwerte, eine responsive Stationsinformationskarte und optionale historische Messwertverläufe einer Station bereit. |
 | [LMNB Übersicht](LMNB%20Uebersicht) | Fasst den Berliner Luftqualitätsindex, Meldungen und Überschreitungszahlen zusammen, vergleicht aktuelle Schadstoffwerte berlinweit, stellt einen Komponenten- und Schadstoffkatalog bereit und kann LQI- sowie Überschreitungswarnungen auslösen. |
 
 ## Architektur und Datenfluss
@@ -56,7 +56,7 @@ Neu verbundene Kindmodule erkennen den API-Splitter automatisch. Beim Trennen wi
 
 ## Messwerte und Aktualisierung
 
-Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden. Zusätzlich bewertet es jede ausgewählte Komponente getrennt auf fehlende, gestörte oder veraltete Messdaten und kann daraus sowie aus eigenen Schadstoffgrenzwerten zustandsorientierte Warnungen mit Push-Benachrichtigungen erzeugen. Ein konfigurierbarer Grenzwert legt fest, ab welchem Alter Daten als verzögert gelten; der Status und das maximale Alter werden unabhängig vom API-Abruf einmal pro Minute nachgeführt. Optional erzeugt es responsive historische Verlaufsdiagramme für Stunden-, Tages-, Monats- oder Jahreswerte und stellt zusätzlich eine interaktive HTML-SDK-Kachel mit direkter Zeitraumwahl bereit. Jede Messkomponente wird wegen möglicher unterschiedlicher Einheiten in einer eigenen Grafik dargestellt. Die Parent-Kommunikation wird beim Kernelstart und bei Modulupdates verzögert initialisiert; `ApplyChanges()` und das Konfigurationsformular greifen nicht direkt auf eine möglicherweise noch nicht verfügbare Schnittstelle zu.
+Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden. Zusätzlich bewertet es jede ausgewählte Komponente getrennt auf fehlende, gestörte oder veraltete Messdaten und kann daraus sowie aus eigenen Schadstoffgrenzwerten zustandsorientierte Warnungen mit Push-Benachrichtigungen erzeugen. Ein konfigurierbarer Grenzwert legt fest, ab welchem Alter Daten als verzögert gelten; der Status und das maximale Alter werden unabhängig vom API-Abruf einmal pro Minute nachgeführt. Eine responsive Stationsinformationskarte fasst Stammdaten, Aktiv- oder Archivstatus, verfügbare Messkomponenten und Messperioden sowie den aktuellen Datenzustand zusammen. Optional erzeugt das Modul außerdem responsive historische Verlaufsdiagramme für Stunden-, Tages-, Monats- oder Jahreswerte und stellt zusätzlich eine interaktive HTML-SDK-Kachel mit direkter Zeitraumwahl bereit. Jede Messkomponente wird wegen möglicher unterschiedlicher Einheiten in einer eigenen Grafik dargestellt. Die Parent-Kommunikation wird beim Kernelstart und bei Modulupdates verzögert initialisiert; `ApplyChanges()` und das Konfigurationsformular greifen nicht direkt auf eine möglicherweise noch nicht verfügbare Schnittstelle zu.
 
 Unterstützt werden abhängig von der Station unter anderem:
 
@@ -84,6 +84,7 @@ Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröff
 - Cache-Fallback im Stationsformular während eines Modulupdates
 - Komponentenbezogene Aktualitäts- und Störungsbewertung mit eigenem Minutentimer
 - Benutzerdefinierte Datenstatus- und Schadstoffgrenzwertwarnungen mit Hysterese, Wiederholung und Entwarnung
+- Responsive Stationsinformationskarte aus Stationsmetadaten, Komponentenverfügbarkeit und aktuellem Datenstatus
 - Responsiver Komponenten- und Schadstoffkatalog aus Kernkomponenten- und Messreihenmetadaten der API
 - LQI- und gestufte Überschreitungswarnungen mit 80-/90-Prozentstufen, Restanzahl, vollständiger Ausschöpfung, Überschreitung, Wiederholung und Entwarnung
 

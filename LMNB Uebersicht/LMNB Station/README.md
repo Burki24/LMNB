@@ -12,6 +12,7 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 - Konfigurierbares Aktualisierungsintervall
 - Komponentenbezogene Prüfung auf aktuelle, verzögerte, fehlende oder gestörte Messdaten
 - Minütliche Neubewertung des Messwertalters auch bei deaktiviertem Messwertabruf
+- Responsive Stationsinformationskarte mit Stammdaten, Aktiv-/Archivstatus, Messkomponenten, Messperioden und aktuellem Datenzustand
 - Manueller Messwertabruf
 - Optionale historische Messwertverläufe als responsive HTML-Grafiken
 - Interaktive HTML-SDK-Kachel mit direkter Auswahl des dargestellten Zeitraums
@@ -60,7 +61,7 @@ Das dynamische Formular zeigt die Stationsinformationen und die an der Station v
 - **Historische Messwertverläufe:** Aktivierung, Standardzeitraum, Aktualisierungsintervall und eigene Komponentenauswahl.
 - **Erhaltene Variablen:** Gezieltes Löschen zuvor abgewählter Messwertvariablen nach Bestätigung.
 
-Die interaktive Verlaufskachel wird in der Visualisierung über die **Stationsinstanz selbst** eingebunden. Die Variable `HistoryHtml` bleibt für eine statische Darstellung verfügbar.
+Die interaktive Verlaufskachel wird in der Visualisierung über die **Stationsinstanz selbst** eingebunden. Die Variable `HistoryHtml` bleibt für eine statische Darstellung verfügbar. Die neue Variable `StationInfoHtml` kann unabhängig davon als responsive Stationsinformationskarte in die Visualisierung aufgenommen werden.
 
 ## Unterstützte Messkomponenten
 
@@ -98,11 +99,28 @@ Einheit, Wertebereich und Nachkommastellen werden bevorzugt aus den Komponentenm
 | `ActiveWarningCount` | Anzahl der gleichzeitig aktiven Warnzustände |
 | `WarningDetails` | Mehrzeilige Beschreibung aller aktiven Warnzustände |
 | `LastWarning` | Zeitpunkt der letzten Warn- oder Wiederholungsbenachrichtigung |
+| `StationInfoHtml` | Responsive Stationsinformationskarte mit Stammdaten, Aktiv-/Archivstatus, verfügbaren Komponenten und aktuellem Messwertstatus |
 | `Measurement_*` | Ausgewählte Messkomponenten, beispielsweise `Measurement_PM10` oder `Measurement_NO2` |
 | `HistoryHtml` | Responsive HTML-Darstellung der historischen Messwertverläufe |
 | `HistoryLastUpdate` | Zeitpunkt der letzten erfolgreichen Verlaufsaktualisierung |
 
 Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `Measurement_*`-Variablen werden nicht automatisch gelöscht.
+
+
+## Stationsinformationskarte
+
+Die Webinhalt-Variable `StationInfoHtml` fasst die wichtigsten Informationen der Station in einer responsiven Darstellung zusammen. Sie wird automatisch aus den zwischengespeicherten Stations- und Komponentenmetadaten sowie den aktuellen Statusvariablen aufgebaut und nach jeder relevanten Aktualisierung nachgeführt.
+
+Die Karte enthält:
+
+- Stationsname, Stationscode, EU-Code, Adresse und Messbeginn
+- Stationstyp und – sofern von der API geliefert – geografische Koordinaten
+- klare Kennzeichnung als **aktiv** oder **archiviert**
+- zusammenfassenden Datenstatus mit letztem Messzeitpunkt, maximalem Messwertalter, letzter erfolgreicher Aktualisierung und fehlenden Komponenten
+- alle von der Station gemeldeten öffentlichen Messkomponenten mit Einheit und verfügbaren Messperioden
+- Detailstatus der für den regelmäßigen Stundenabruf ausgewählten Komponenten einschließlich aktuellem Wert, Messzeitpunkt und Alter
+
+Technische interne Komponenten werden auch in dieser Darstellung ausgefiltert. Der Hintergrund ist transparent; Karten, Texte und Statuskennzeichnungen passen sich automatisch an helle und dunkle Visualisierungen an. Für die Anzeige wird in der Kachelvisualisierung die Variable **Stationsinformationskarte** (`StationInfoHtml`) eingefügt. Die Stationsinstanz selbst bleibt weiterhin der interaktiven Verlaufskachel vorbehalten.
 
 
 ## Messwert-Aktualität und Störungserkennung
