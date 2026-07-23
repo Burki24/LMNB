@@ -11,7 +11,7 @@ trait LMNBStationVisualization
         try {
             $encodedMessage = json_encode(
                 $message,
-                JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+                JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES
             );
         } catch (JsonException) {
             $encodedMessage = '"{\"html\":\"\"}"';
@@ -523,10 +523,9 @@ trait LMNBStationVisualization
         string $presetKey
     ): string
     {
-        return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<style>' . $this->historyCss() . '</style></head><body>'
-            . $this->buildHistoryContent($station, $components, $series, $preset, $presetKey, false)
-            . '</body></html>';
+        return $this->buildHistoryWebContentDocument(
+            $this->buildHistoryContent($station, $components, $series, $preset, $presetKey, true)
+        );
     }
 
     /**
@@ -1049,9 +1048,42 @@ trait LMNBStationVisualization
 
     private function buildHistoryEmptyHtml(string $message): string
     {
-        return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<style>' . $this->historyCss() . '</style></head><body><main class="lmnb-history"><article class="lmnb-history-card lmnb-history-empty"><strong>'
-            . $this->escapeHtml($message) . '</strong></article></main></body></html>';
+        $presetKey = $this->selectedHistoryPresetKey();
+        $preset = $this->historyPreset($presetKey);
+
+        return $this->buildHistoryWebContentDocument(
+            $this->buildHistoryPlaceholderContent(
+                $this->readCachedStation(),
+                $preset,
+                $presetKey,
+                $message
+            )
+        );
+    }
+
+    private function buildHistoryWebContentDocument(string $content): string
+    {
+        return strtr($this->visualizationAsset('history-web-content.html'), [
+            '{{HISTORY_CSS}}'       => $this->historyCss(),
+            '{{HISTORY_SCRIPT}}'    => $this->historyVisualizationScript(),
+            '{{INITIAL_CONTENT}}'   => $content,
+            '{{HOOK_URL}}'          => $this->encodeJavascriptValue($this->historyHookUrl()),
+            '{{REQUEST_ERROR}}'     => $this->encodeJavascriptValue(
+                $this->Translate('The history request could not be sent. Please reload the visualization and try again.')
+            )
+        ]);
+    }
+
+    private function encodeJavascriptValue(string $value): string
+    {
+        try {
+            return json_encode(
+                $value,
+                JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES
+            );
+        } catch (JsonException) {
+            return '""';
+        }
     }
 
     private function historyCss(): string

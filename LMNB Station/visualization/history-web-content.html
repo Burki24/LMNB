@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>{{HISTORY_CSS}}</style>
+</head>
+<body>
+<div id="lmnb-history-container" class="lmnb-history-scroll lmnb-history-web-content">{{INITIAL_CONTENT}}</div>
+<script>
+window.LMNB_HISTORY_MODE = 'webhook';
+window.LMNB_HISTORY_WEBHOOK = {{HOOK_URL}};
+window.LMNB_HISTORY_REQUEST_ERROR = {{REQUEST_ERROR}};
+</script>
+<script>{{HISTORY_SCRIPT}}</script>
+<script>lmnbInitializeHistoryScroll(document.getElementById('lmnb-history-container'));</script>
+</body>
+</html>

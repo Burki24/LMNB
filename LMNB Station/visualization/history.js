@@ -121,6 +121,74 @@ function lmnbSetHistoryLoading(loading) {
     return root;
 }
 
+async function lmnbDispatchHistoryAction(action, value) {
+    if (window.LMNB_HISTORY_MODE === 'webhook') {
+        if (typeof window.LMNB_HISTORY_WEBHOOK !== 'string' || window.LMNB_HISTORY_WEBHOOK === '') {
+            throw new Error('History WebHook is not configured.');
+        }
+
+        const response = await fetch(window.LMNB_HISTORY_WEBHOOK, {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({action, value})
+        });
+
+        let data = null;
+        try {
+            data = await response.json();
+        } catch (error) {
+            data = null;
+        }
+
+        if (data && typeof data.html === 'string') {
+            handleMessage(data);
+        }
+
+        if (!response.ok && (!data || typeof data.html !== 'string')) {
+            throw new Error(`History request failed with HTTP ${response.status}.`);
+        }
+        return;
+    }
+
+    if (typeof requestAction !== 'function') {
+        throw new Error('requestAction is unavailable.');
+    }
+
+    requestAction(action, value);
+}
+
+function lmnbShowHistoryClientError() {
+    lmnbSetHistoryLoading(false);
+
+    const root = document.getElementById('lmnb-history-root');
+    if (!root) {
+        return;
+    }
+
+    let notice = root.querySelector('.lmnb-history-notice[data-client-error="true"]');
+    if (!notice) {
+        notice = document.createElement('div');
+        notice.className = 'lmnb-history-notice';
+        notice.dataset.clientError = 'true';
+        notice.setAttribute('role', 'status');
+        const header = root.querySelector('.lmnb-history-header');
+        if (header) {
+            header.insertAdjacentElement('afterend', notice);
+        } else {
+            root.prepend(notice);
+        }
+    }
+
+    notice.textContent = typeof window.LMNB_HISTORY_REQUEST_ERROR === 'string'
+        ? window.LMNB_HISTORY_REQUEST_ERROR
+        : 'The history request could not be sent.';
+}
+
 function lmnbSelectHistoryPreset(preset) {
     const root = document.getElementById('lmnb-history-root');
     if (!root || root.classList.contains('is-loading')) {
@@ -129,11 +197,9 @@ function lmnbSelectHistoryPreset(preset) {
 
     lmnbSetHistoryLoading(true);
 
-    try {
-        requestAction('SelectHistoryPreset', preset);
-    } catch (error) {
-        lmnbSetHistoryLoading(false);
-    }
+    lmnbDispatchHistoryAction('SelectHistoryPreset', preset).catch(() => {
+        lmnbShowHistoryClientError();
+    });
 }
 
 function lmnbApplyCustomHistoryRange(event) {
@@ -170,9 +236,7 @@ function lmnbApplyCustomHistoryRange(event) {
 
     lmnbSetHistoryLoading(true);
 
-    try {
-        requestAction('ApplyCustomHistoryRange', JSON.stringify(payload));
-    } catch (error) {
-        lmnbSetHistoryLoading(false);
-    }
+    lmnbDispatchHistoryAction('ApplyCustomHistoryRange', JSON.stringify(payload)).catch(() => {
+        lmnbShowHistoryClientError();
+    });
 }

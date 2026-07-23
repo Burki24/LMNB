@@ -15,7 +15,7 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 - Responsive Stationsinformationskarte mit Stammdaten, Aktiv-/Archivstatus, Messkomponenten, Messperioden und aktuellem Datenzustand
 - Manueller Messwertabruf
 - Optionale historische Messwertverläufe als responsive HTML-Grafiken
-- Interaktive HTML-SDK-Kachel mit direkter Auswahl des dargestellten Zeitraums
+- Interaktive HTML-SDK-Kachel und bedienbare Webinhalt-Variable `HistoryHtml` mit direkter Auswahl des dargestellten Zeitraums
 - Frei wählbarer Start- und Endzeitpunkt mit Stunden-, Tages-, Monats- oder Jahresaggregation
 - Stunden-, Tages-, Monats- und Jahresverläufe mit eigener Komponentenauswahl
 - Abgewählte Messwertvariablen bleiben erhalten und werden nicht mehr aktualisiert
@@ -62,7 +62,7 @@ Das dynamische Formular zeigt die Stationsinformationen und die an der Station v
 - **Historische Messwertverläufe:** Aktivierung, Standardzeitraum, Aktualisierungsintervall und eigene Komponentenauswahl.
 - **Erhaltene Variablen:** Gezieltes Löschen zuvor abgewählter Messwertvariablen nach Bestätigung.
 
-Die interaktive Verlaufskachel wird in der Visualisierung über die **Stationsinstanz selbst** eingebunden. Die Variable `HistoryHtml` bleibt für eine statische Darstellung verfügbar. Die neue Variable `StationInfoHtml` kann unabhängig davon als responsive Stationsinformationskarte in die Visualisierung aufgenommen werden.
+Die Verlaufsauswahl ist sowohl über die **Stationsinstanz selbst** als HTML-SDK-Kachel als auch über die Webinhalt-Variable `HistoryHtml` bedienbar. Beide Darstellungen verwenden dieselbe gespeicherte Zeitraumwahl, dieselben Verlaufsdaten und dieselbe freie Datumswahl. `HistoryHtml` kommuniziert ausschließlich über einen je Instanz registrierten, nicht erratbaren Modul-WebHook mit der Stationsinstanz. Die Variable `StationInfoHtml` kann unabhängig davon als responsive Stationsinformationskarte in die Visualisierung aufgenommen werden.
 
 ## Unterstützte Messkomponenten
 
@@ -102,10 +102,19 @@ Einheit, Wertebereich und Nachkommastellen werden bevorzugt aus den Komponentenm
 | `LastWarning` | Zeitpunkt der letzten Warn- oder Wiederholungsbenachrichtigung |
 | `StationInfoHtml` | Responsive Stationsinformationskarte mit Stammdaten, Aktiv-/Archivstatus, verfügbaren Komponenten und aktuellem Messwertstatus |
 | `Measurement_*` | Ausgewählte Messkomponenten, beispielsweise `Measurement_PM10` oder `Measurement_NO2` |
-| `HistoryHtml` | Responsive HTML-Darstellung der historischen Messwertverläufe |
+| `HistoryHtml` | Responsive und interaktiv bedienbare HTML-Darstellung der historischen Messwertverläufe |
 | `HistoryLastUpdate` | Zeitpunkt der letzten erfolgreichen Verlaufsaktualisierung |
 
 Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `Measurement_*`-Variablen werden nicht automatisch gelöscht.
+
+
+## Bedienbare Webinhalt-Variable `HistoryHtml`
+
+Die Variable `HistoryHtml` enthält dieselben Zeitraum-Schaltflächen und dieselbe freie Datumswahl wie die HTML-SDK-Kachel der Stationsinstanz. Ein Wechsel in einer der beiden Darstellungen wird in den Instanzattributen gespeichert und beim nächsten automatischen Verlaufsabruf weiterverwendet.
+
+Die Webinhalt-Variable ruft keine frei wählbaren Modulmethoden auf. Sie sendet ausschließlich die beiden freigegebenen Aktionen `SelectHistoryPreset` und `ApplyCustomHistoryRange` als JSON-POST an einen individuellen WebHook der Stationsinstanz. Der Hook-Pfad enthält ein zufälliges Token, akzeptiert nur begrenzte Anfragegrößen, prüft alle Aktions- und Datumswerte erneut serverseitig und begrenzt unmittelbar aufeinanderfolgende Aufrufe.
+
+Für die Visualisierung kann daher wahlweise die Stationsinstanz oder die Variable **Historische Messwertverläufe** eingebunden werden. Die Instanzkachel behält ihren zusätzlichen Abstand zur Symcon-Titelleiste; die Webinhalt-Variable nutzt die gesamte eigene Inhaltsfläche ohne diesen Abstand.
 
 
 ## Stationsinformationskarte
@@ -161,11 +170,11 @@ Verfügbare Voreinstellungen:
 - Monatswerte seit Aufzeichnungsbeginn
 - Jahreswerte seit Aufzeichnungsbeginn
 
-In der interaktiven Kachel stehen Schaltflächen für **24 Stunden**, **7 Tage**, **31 Tage**, **aktueller Monat**, **Monatswerte**, **Jahreswerte** und **Frei** zur Verfügung. Auf schmalen Kacheln wechselt die Bedienung automatisch zu einem Auswahlfeld. Über **Frei** lassen sich Anfangs- und Enddatum, bei Stundenwerten zusätzlich die jeweilige Stunde, sowie die Messperiode **Stundenwerte**, **Tageswerte**, **Monatswerte** oder **Jahreswerte** festlegen. Die API-Anfrage verwendet dafür `timespan=custom` und die Parameter `start[date]`, `start[hour]`, `end[date]` und `end[hour]`.
+In beiden interaktiven Darstellungen stehen Schaltflächen für **24 Stunden**, **7 Tage**, **31 Tage**, **aktueller Monat**, **Monatswerte**, **Jahreswerte** und **Frei** zur Verfügung. Auf schmalen Kacheln wechselt die Bedienung automatisch zu einem Auswahlfeld. Über **Frei** lassen sich Anfangs- und Enddatum, bei Stundenwerten zusätzlich die jeweilige Stunde, sowie die Messperiode **Stundenwerte**, **Tageswerte**, **Monatswerte** oder **Jahreswerte** festlegen. Die API-Anfrage verwendet dafür `timespan=custom` und die Parameter `start[date]`, `start[hour]`, `end[date]` und `end[hour]`.
 
 Aus Leistungsgründen begrenzt das Modul einen einzelnen freien Abruf von Stundenwerten auf 366 Tage. Tages-, Monats- und Jahreswerte können über den gesamten verfügbaren Stationszeitraum abgefragt werden. Während des API-Abrufs wird ein Ladezustand angezeigt. Die zuletzt gewählte Voreinstellung oder der freie Zeitraum wird instanzbezogen gespeichert und bei den folgenden automatischen Verlaufsaktualisierungen beibehalten. Die Eigenschaft `HistoryPreset` definiert weiterhin den Standardzeitraum und setzt die Laufzeitauswahl auf diesen Wert zurück, sobald die Konfiguration geändert und übernommen wird.
 
-Die Variable `HistoryHtml` bleibt als statische Darstellung für bestehende Visualisierungen erhalten. Bei aktivierter Verlaufsfunktion wird sie bereits während `ApplyChanges()` angelegt, auch wenn die Stationsmetadaten zu diesem Zeitpunkt noch nicht geladen wurden. Für die interaktive Zeitraumwahl muss in der Kachelvisualisierung die **Instanz LMNB Station** anstelle der Variablen `HistoryHtml` verwendet werden.
+Die Variable `HistoryHtml` bleibt für bestehende Visualisierungen erhalten und ist nun ebenfalls vollständig bedienbar. Bei aktivierter Verlaufsfunktion wird sie bereits während `ApplyChanges()` angelegt, auch wenn die Stationsmetadaten zu diesem Zeitpunkt noch nicht geladen wurden. In der Kachelvisualisierung kann daher wahlweise die **Instanz LMNB Station** oder die Variable **Historische Messwertverläufe** verwendet werden; beide greifen auf dieselbe gespeicherte Zeitraumwahl zu.
 
 Die interaktive Instanzkachel berücksichtigt den von Symcon überlagerten Titelbereich mit einem eigenen oberen Abstand. Dadurch beginnen Überschrift und Zeitraumwahl unterhalb der nativen Kachelüberschrift und bleiben vollständig sichtbar sowie bedienbar.
 Der Verlauf besitzt einen eigenen Scrollbereich. Mausrad- und Touchbewegungen scrollen zunächst ausschließlich den Inhalt der Kachel. Sobald der obere oder untere Rand erreicht ist und in der jeweiligen Richtung kein weiterer Kachel-Inhalt vorhanden ist, wird die Bewegung wieder an die umgebende Symcon-Seite weitergereicht.

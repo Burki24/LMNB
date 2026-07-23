@@ -5,6 +5,27 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.29] - 2026-07-23
+
+### Hinzugefügt
+
+- Die Webinhalt-Variable `HistoryHtml` ist nun vollständig bedienbar und bietet dieselben Zeitraum-Schaltflächen sowie die freie Start-/Endauswahl wie die HTML-SDK-Kachel der Stationsinstanz.
+- Jede Stationsinstanz registriert einen eigenen flüchtigen Modul-WebHook mit zufälligem Token für die beiden freigegebenen Verlaufsaktionen.
+- Gemeinsame JavaScript-Transportlogik verwendet in der Instanzkachel weiterhin `requestAction()` und in `HistoryHtml` JSON-POST-Anfragen an den Modul-WebHook.
+
+### Sicherheit und Verhalten
+
+- Der WebHook akzeptiert ausschließlich `POST`, begrenzt die Anfragegröße und Aufruffrequenz und validiert Aktion, Preset, Aggregation sowie Datumsbereich erneut serverseitig.
+- HTML-SDK-Kachel und Webinhalt-Variable teilen sich Zeitraumwahl, freien Zeitraum, Verlaufscache und automatische Aktualisierungen.
+- Fehlerantworten behalten die letzten verfügbaren Diagrammdaten bei und zeigen den Hinweis direkt in der jeweiligen Darstellung an.
+- Das Scrollverhalten bleibt in beiden Darstellungen gekapselt und wird an den Inhaltsgrenzen an die umgebende Symcon-Seite weitergegeben.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README und README der LMNB-Station beschreiben die interaktive Webinhalt-Variable, den Modul-WebHook und die gemeinsame Visualisierungslogik.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Die Strukturprüfung kontrolliert zusätzlich die Webinhalt-Shell, Hook-Implementierung und gemeinsame Transportlogik.
+
 ## [1.28] - 2026-07-23
 
 ### Geändert

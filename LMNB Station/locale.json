@@ -202,7 +202,12 @@
             "End hour": "Endstunde",
             "Aggregation": "Messperiode",
             "Apply period": "Zeitraum anwenden",
-            "For performance reasons, hourly values are limited to %d days per request.": "Aus Leistungsgründen sind Stundenwerte pro Abruf auf %d Tage begrenzt."
+            "For performance reasons, hourly values are limited to %d days per request.": "Aus Leistungsgründen sind Stundenwerte pro Abruf auf %d Tage begrenzt.",
+            "Only POST requests are accepted for the history control.": "Für die Verlaufssteuerung werden ausschließlich POST-Anfragen akzeptiert.",
+            "The history request is too large.": "Die Verlaufsanfrage ist zu groß.",
+            "The history request is invalid.": "Die Verlaufsanfrage ist ungültig.",
+            "Please wait briefly before selecting another history period.": "Bitte warten Sie kurz, bevor Sie einen weiteren Verlaufszeitraum auswählen.",
+            "The history request could not be sent. Please reload the visualization and try again.": "Die Verlaufsanfrage konnte nicht gesendet werden. Bitte laden Sie die Visualisierung neu und versuchen Sie es erneut."
         }
     }
 }

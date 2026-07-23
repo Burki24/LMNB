@@ -22,6 +22,9 @@ class LMNBStation extends IPSModuleStrict
     private const HISTORY_CUSTOM_PRESET = 'custom';
     private const HISTORY_TIMEZONE = 'Europe/Berlin';
     private const HISTORY_CUSTOM_MAX_HOURLY_DAYS = 366;
+    private const HISTORY_HOOK_PREFIX = 'lmnb-history-';
+    private const HISTORY_HOOK_MAX_BODY_BYTES = 8_192;
+    private const HISTORY_HOOK_MIN_INTERVAL_MS = 250;
 
     /**
      * Supported history presets. Each preset maps to parameters understood by
@@ -245,8 +248,10 @@ class LMNBStation extends IPSModuleStrict
         $this->RegisterAttributeInteger('HistoryCustomEndHour', -1);
         $this->RegisterAttributeString('HistoryCustomPeriod', '1h');
         $this->RegisterAttributeString('HistoryVisualizationCache', '{}');
+        $this->RegisterAttributeString('HistoryHookToken', '');
 
         $this->SetVisualizationType(1);
+        $this->registerHistoryHook();
 
         $this->RegisterTimer(
             self::TIMER_UPDATE,
@@ -287,6 +292,98 @@ class LMNBStation extends IPSModuleStrict
 
     public function RequestAction(string $Ident, mixed $Value): void
     {
+        $notice = $this->executeHistoryAction($Ident, $Value);
+        if ($notice !== '') {
+            $this->pushHistoryVisualizationUpdate($notice);
+        }
+    }
+
+    protected function ProcessHookData(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, max-age=0');
+
+        if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+            header('Allow: POST');
+            $this->sendHistoryHookResponse(
+                405,
+                false,
+                $this->Translate('Only POST requests are accepted for the history control.')
+            );
+            return;
+        }
+
+        $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+        if ($contentLength > self::HISTORY_HOOK_MAX_BODY_BYTES) {
+            $this->sendHistoryHookResponse(
+                413,
+                false,
+                $this->Translate('The history request is too large.')
+            );
+            return;
+        }
+
+        $body = file_get_contents('php://input');
+        if (!is_string($body) || strlen($body) > self::HISTORY_HOOK_MAX_BODY_BYTES) {
+            $this->sendHistoryHookResponse(
+                413,
+                false,
+                $this->Translate('The history request is too large.')
+            );
+            return;
+        }
+
+        try {
+            $request = json_decode($body, true, 16, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            $this->sendHistoryHookResponse(
+                400,
+                false,
+                $this->Translate('The history request is invalid.')
+            );
+            return;
+        }
+
+        if (!is_array($request) || array_is_list($request) || !is_string($request['action'] ?? null)) {
+            $this->sendHistoryHookResponse(
+                400,
+                false,
+                $this->Translate('The history request is invalid.')
+            );
+            return;
+        }
+
+        if (!$this->acquireHistoryHookRateLimit()) {
+            $this->sendHistoryHookResponse(
+                429,
+                false,
+                $this->Translate('Please wait briefly before selecting another history period.')
+            );
+            return;
+        }
+
+        try {
+            $notice = $this->executeHistoryAction($request['action'], $request['value'] ?? null);
+            if ($notice !== '') {
+                $this->pushHistoryVisualizationUpdate($notice);
+            }
+            $this->sendHistoryHookResponse(200, $notice === '', $notice);
+        } catch (InvalidArgumentException $exception) {
+            $this->sendHistoryHookResponse(400, false, $exception->getMessage());
+        } catch (RuntimeException $exception) {
+            $this->sendHistoryHookResponse(409, false, $exception->getMessage());
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->sendHistoryHookResponse(
+                500,
+                false,
+                $this->Translate('The selected period could not be loaded. The last available data remains displayed.')
+            );
+        }
+    }
+
+    private function executeHistoryAction(string $Ident, mixed $Value): string
+    {
         switch ($Ident) {
             case 'SelectHistoryPreset':
                 if (!is_string($Value) || !isset(self::HISTORY_PRESETS[$Value])) {
@@ -305,11 +402,10 @@ class LMNBStation extends IPSModuleStrict
 
                 if (!$this->UpdateHistory()) {
                     $this->WriteAttributeString('SelectedHistoryPreset', $previousPreset);
-                    $this->pushHistoryVisualizationUpdate(
-                        $this->Translate('The selected period could not be loaded. The last available data remains displayed.')
-                    );
+                    return $this->Translate('The selected period could not be loaded. The last available data remains displayed.');
                 }
-                break;
+
+                return '';
 
             case 'ApplyCustomHistoryRange':
                 if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
@@ -319,8 +415,7 @@ class LMNBStation extends IPSModuleStrict
                 try {
                     $selection = $this->decodeCustomHistorySelection($Value);
                 } catch (InvalidArgumentException $exception) {
-                    $this->pushHistoryVisualizationUpdate($exception->getMessage());
-                    break;
+                    return $exception->getMessage();
                 }
 
                 $previousPreset = $this->selectedHistoryPresetKey();
@@ -332,15 +427,75 @@ class LMNBStation extends IPSModuleStrict
                 if (!$this->UpdateHistory()) {
                     $this->writeCustomHistorySelection($previousSelection);
                     $this->WriteAttributeString('SelectedHistoryPreset', $previousPreset);
-                    $this->pushHistoryVisualizationUpdate(
-                        $this->Translate('The selected custom period could not be loaded. The last available data remains displayed.')
-                    );
+                    return $this->Translate('The selected custom period could not be loaded. The last available data remains displayed.');
                 }
-                break;
+
+                return '';
 
             default:
                 throw new InvalidArgumentException('Invalid Ident: ' . $Ident);
         }
+    }
+
+
+    private function registerHistoryHook(): void
+    {
+        if (!$this->RegisterHook($this->historyHookAddress())) {
+            $this->SendDebug(__FUNCTION__, 'History WebHook could not be registered.', 0);
+        }
+    }
+
+    private function historyHookAddress(): string
+    {
+        return self::HISTORY_HOOK_PREFIX . $this->InstanceID . '-' . $this->historyHookToken();
+    }
+
+    private function historyHookUrl(): string
+    {
+        return '/hook/' . rawurlencode($this->historyHookAddress());
+    }
+
+    private function historyHookToken(): string
+    {
+        $token = $this->ReadAttributeString('HistoryHookToken');
+        if (preg_match('/^[a-f0-9]{32}$/', $token) === 1) {
+            return $token;
+        }
+
+        try {
+            $token = bin2hex(random_bytes(16));
+        } catch (Throwable) {
+            $token = substr(hash('sha256', $this->InstanceID . '|' . microtime(true) . '|' . mt_rand()), 0, 32);
+        }
+
+        $this->WriteAttributeString('HistoryHookToken', $token);
+        return $token;
+    }
+
+    private function acquireHistoryHookRateLimit(): bool
+    {
+        $now = (int) round(microtime(true) * 1000);
+        $last = (int) $this->GetBuffer('HistoryHookLastRequestMs');
+
+        if ($last > 0 && ($now - $last) < self::HISTORY_HOOK_MIN_INTERVAL_MS) {
+            return false;
+        }
+
+        $this->SetBuffer('HistoryHookLastRequestMs', (string) $now);
+        return true;
+    }
+
+    private function sendHistoryHookResponse(int $statusCode, bool $success, string $notice = ''): void
+    {
+        http_response_code($statusCode);
+        echo $this->encodeJson(
+            [
+                'success' => $success,
+                'html'    => $this->buildHistoryVisualizationContent($notice),
+                'notice'  => $notice
+            ],
+            '{"success":false,"html":"","notice":""}'
+        );
     }
 
 
@@ -376,6 +531,7 @@ class LMNBStation extends IPSModuleStrict
         parent::ApplyChanges();
 
         $this->SetVisualizationType(1);
+        $this->registerHistoryHook();
         $this->synchronizeHistoryPresetSelection();
 
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
