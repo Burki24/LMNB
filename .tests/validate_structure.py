@@ -263,8 +263,24 @@ def main() -> None:
     for module_name in sorted(EXPECTED_MODULE_DIRECTORIES):
         validate_module_directory(ROOT / module_name, module_ids)
 
-    if (ROOT / 'LMNB Station/visualization/theme.js').exists():
-        fail('Obsolete module-specific theme.js must be removed')
+    legacy_theme = ROOT / 'LMNB Station/visualization/theme.js'
+    active_station_visualization_files = [
+        ROOT / 'LMNB Station/module.php',
+        ROOT / 'LMNB Station/visualization/StationVisualization.php',
+        ROOT / 'LMNB Station/visualization/history-tile.html',
+        ROOT / 'LMNB Station/visualization/history-web-content.html',
+        ROOT / 'LMNB Station/visualization/history.js',
+    ]
+    for active_file in active_station_visualization_files:
+        if 'theme.js' in active_file.read_text(encoding='utf-8'):
+            fail(
+                f'{active_file.relative_to(ROOT)} still references the obsolete module-specific theme.js'
+            )
+    if legacy_theme.exists():
+        print(
+            'NOTICE: Unreferenced legacy LMNB Station/visualization/theme.js is present. '
+            'It can be deleted, but does not invalidate an archive-based update.'
+        )
 
     for filename, markers in SHARED_MARKERS.items():
         validate_markers(ROOT / filename, markers)

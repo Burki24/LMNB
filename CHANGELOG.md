@@ -5,6 +5,19 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+
+## [1.38] - 2026-07-23
+
+### Behoben
+
+- Die Strukturprüfung bricht nicht mehr allein deshalb ab, weil nach einem dateibasierten oder per ZIP eingespielten Update noch die nicht mehr verwendete Datei `LMNB Station/visualization/theme.js` im Arbeitsverzeichnis liegt. Ein Überschreiben mit einem Archiv kann vorhandene Dateien technisch nicht löschen.
+- Statt der bloßen Dateiexistenz prüft die GitHub Action jetzt, ob produktive Stationsdateien den alten modulspezifischen Theme-Helper noch aktiv referenzieren. Eine solche Referenz bleibt weiterhin ein Fehler; eine unreferenzierte Altdatei erzeugt nur noch einen Hinweis.
+- Der zentrale Helper unter `.shared/visualization` bleibt damit die einzige aktive Theme-Implementierung, während die Metadaten-Action auch bei noch nicht bereinigten lokalen Altdateien wieder ausgeführt und die Library-Version fortgeschrieben wird.
+
+### Dokumentation und Qualitätssicherung
+
+- Alle Modul-READMEs sowie die README des gemeinsamen Visualisierungshelpers wurden geprüft. Da sich Bedienung und öffentliche Modulfunktionen nicht ändern, war dort keine inhaltliche Anpassung erforderlich.
+
 ## [1.37] - 2026-07-23
 
 ### Behoben
