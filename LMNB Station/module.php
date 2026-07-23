@@ -358,6 +358,14 @@ class LMNBStation extends IPSModuleStrict
         $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
         $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
 
+        // Fixed status and visualization variables must not depend on an
+        // already populated API cache. Repository updates call ApplyChanges()
+        // before the deferred parent initialization may have completed.
+        // Register the base variables immediately and show placeholders until
+        // station metadata is available.
+        $this->maintainVariables([]);
+        $this->maintainHistoryVariables();
+
         $stationCode = trim($this->ReadPropertyString('StationCode'));
         if (!$this->isValidCode($stationCode)) {
             $this->SetSummary('');
@@ -380,7 +388,6 @@ class LMNBStation extends IPSModuleStrict
 
         if ($station !== []) {
             $this->applyStationContext($station, $componentDefinitions);
-            $this->maintainHistoryVariables();
             $stationActive = ($station['active'] ?? false) === true;
             $this->setStationActive($stationActive);
             if ($stationActive) {
@@ -1706,6 +1713,24 @@ class LMNBStation extends IPSModuleStrict
             $this->SetValue('LastWarning', max(0, $this->ReadAttributeInteger('LastWarningNotification')));
         }
 
+        $created = $this->MaintainVariable(
+            'StationInfoHtml',
+            $this->Translate('Station information card'),
+            VARIABLETYPE_STRING,
+            $this->webContentPresentation(),
+            130,
+            true
+        );
+
+        if ($created) {
+            $this->SetValue(
+                'StationInfoHtml',
+                $this->buildStationInformationPlaceholderHtml(
+                    $this->Translate('Station information has not been loaded yet.')
+                )
+            );
+        }
+
         $position = 200;
 
         foreach ($selectedComponents as $core => $definition) {
@@ -1722,6 +1747,8 @@ class LMNBStation extends IPSModuleStrict
 
             $position += 10;
         }
+
+        $this->refreshStationInformationHtml();
     }
 
     private function maintainHistoryVariables(): void
@@ -2116,6 +2143,496 @@ class LMNBStation extends IPSModuleStrict
         ];
     }
 
+    private function refreshStationInformationHtml(): void
+    {
+        if (!$this->variableExists('StationInfoHtml')) {
+            return;
+        }
+
+        $station = $this->readCachedStation();
+        $configuredStationCode = trim($this->ReadPropertyString('StationCode'));
+        $cachedStationCode = $station['code'] ?? null;
+
+        if (
+            $station === []
+            || !is_string($cachedStationCode)
+            || strcasecmp($cachedStationCode, $configuredStationCode) !== 0
+        ) {
+            $html = $this->buildStationInformationPlaceholderHtml(
+                $this->Translate('Station information has not been loaded yet.')
+            );
+        } else {
+            $html = $this->buildStationInformationHtml(
+                $station,
+                $this->readCachedComponentDefinitions()
+            );
+        }
+
+        if ($this->stringVariableValue('StationInfoHtml') !== $html) {
+            $this->SetValue('StationInfoHtml', $html);
+        }
+    }
+
+    private function buildStationInformationPlaceholderHtml(string $message): string
+    {
+        return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<style>' . $this->stationInformationCss() . '</style></head><body>'
+            . '<main class="lmnb-station-info"><section class="lmnb-info-card lmnb-info-empty">'
+            . '<h1>' . $this->escapeHtml($this->Translate('Station information')) . '</h1>'
+            . '<p>' . $this->escapeHtml($message) . '</p>'
+            . '</section></main></body></html>';
+    }
+
+    /**
+     * @param array<string, mixed>       $station
+     * @param list<array<string, mixed>> $componentDefinitions
+     */
+    private function buildStationInformationHtml(array $station, array $componentDefinitions): string
+    {
+        $stationName = $this->stringValue(
+            $station['name'] ?? null,
+            $this->ReadPropertyString('StationCode')
+        );
+        $stationCode = $this->stringValue($station['code'] ?? null, $this->ReadPropertyString('StationCode'));
+        $euCode = $this->stringValue($station['codeEu'] ?? null);
+        $address = $this->stringValue($station['address'] ?? null);
+        $measuringStart = $this->formatDate($station['measuringStart'] ?? null);
+        $active = ($station['active'] ?? false) === true;
+        $stationTypes = $this->stationGroupCaptions($station['stationgroups'] ?? []);
+        $coordinates = $this->stationCoordinateText($station);
+        $componentSummaries = $this->stationComponentSummaries($station, $componentDefinitions);
+        $availablePeriods = [];
+
+        foreach ($componentSummaries as $component) {
+            foreach ($component['periods'] as $periodCode => $periodCaption) {
+                $availablePeriods[$periodCode] = $periodCaption;
+            }
+        }
+
+        $dataStatus = $this->integerVariableValue('DataStatus', self::DATA_STATUS_UNKNOWN);
+        $maximumAge = $this->integerVariableValue('LastMeasurementAge', -1);
+        $lastMeasurement = $this->integerVariableValue('LastMeasurement', 0);
+        $lastSuccessfulUpdate = $this->integerVariableValue('LastSuccessfulUpdate', 0);
+        $missingComponents = $this->stringVariableValue('MissingComponents');
+        $dataStatusCaption = $this->dataStatusCaption($dataStatus);
+        $dataStatusDescription = $this->dataStatusDescription($dataStatus);
+        $stationStatusCaption = $this->Translate($active ? 'Active' : 'Archived');
+        $stationStatusClass = $active ? 'active' : 'archived';
+
+        $profileItems = [
+            $this->stationInformationItem($this->Translate('Station code'), $stationCode),
+            $this->stationInformationItem($this->Translate('EU code'), $euCode),
+            $this->stationInformationItem(
+                $this->Translate('Station type'),
+                $stationTypes !== [] ? implode(', ', $stationTypes) : ''
+            ),
+            $this->stationInformationItem($this->Translate('Measuring since'), $measuringStart),
+            $this->stationInformationItem($this->Translate('Coordinates'), $coordinates)
+        ];
+
+        $dataItems = [
+            $this->stationInformationItem(
+                $this->Translate('Last measurement'),
+                $this->formatStationTimestamp($lastMeasurement)
+            ),
+            $this->stationInformationItem(
+                $this->Translate('Maximum measurement age'),
+                $maximumAge >= 0
+                    ? sprintf('%d %s', $maximumAge, $this->Translate('minutes'))
+                    : ''
+            ),
+            $this->stationInformationItem(
+                $this->Translate('Last successful update'),
+                $this->formatStationTimestamp($lastSuccessfulUpdate)
+            ),
+            $this->stationInformationItem(
+                $this->Translate('Missing measuring components'),
+                $missingComponents !== '' ? $missingComponents : $this->Translate('None')
+            )
+        ];
+
+        $componentCards = [];
+        foreach ($componentSummaries as $component) {
+            $periodBadges = [];
+            foreach ($component['periods'] as $periodCaption) {
+                $periodBadges[] = '<span class="lmnb-period-badge">' . $this->escapeHtml($periodCaption) . '</span>';
+            }
+
+            $unit = $component['unit'] !== ''
+                ? '<span class="lmnb-component-unit">' . $this->escapeHtml($component['unit']) . '</span>'
+                : '';
+
+            $componentCards[] = '<article class="lmnb-component-card"><div class="lmnb-component-head"><div>'
+                . '<strong>' . $this->escapeHtml($component['caption']) . '</strong>'
+                . '<small>' . $this->escapeHtml(strtoupper($component['core'])) . '</small></div>'
+                . $unit . '</div><div class="lmnb-period-list">' . implode('', $periodBadges) . '</div></article>';
+        }
+
+        if ($componentCards === []) {
+            $componentCards[] = '<p class="lmnb-info-message">'
+                . $this->escapeHtml($this->Translate('No active measuring components are available.'))
+                . '</p>';
+        }
+
+        $selectedStatusCards = $this->buildSelectedComponentStatusCards($station, $componentDefinitions);
+
+        return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<style>' . $this->stationInformationCss() . '</style></head><body>'
+            . '<main class="lmnb-station-info">'
+            . '<header class="lmnb-info-hero"><div class="lmnb-info-title"><span class="lmnb-info-eyebrow">'
+            . $this->escapeHtml($this->Translate('LMNB measuring station'))
+            . '</span><h1>' . $this->escapeHtml($stationName) . '</h1>'
+            . ($address !== '' ? '<p>' . $this->escapeHtml($address) . '</p>' : '')
+            . '</div><div class="lmnb-info-statuses"><span class="lmnb-status-badge ' . $stationStatusClass . '">'
+            . $this->escapeHtml($stationStatusCaption) . '</span>'
+            . '<span class="lmnb-status-badge ' . $this->dataStatusCssClass($dataStatus) . '">'
+            . $this->escapeHtml($dataStatusCaption) . '</span></div></header>'
+            . '<section class="lmnb-info-grid">'
+            . '<article class="lmnb-info-card"><h2>' . $this->escapeHtml($this->Translate('Station profile')) . '</h2>'
+            . '<dl class="lmnb-info-list">' . implode('', $profileItems) . '</dl></article>'
+            . '<article class="lmnb-info-card"><div class="lmnb-card-heading"><h2>'
+            . $this->escapeHtml($this->Translate('Measurement status')) . '</h2>'
+            . '<span class="lmnb-status-badge ' . $this->dataStatusCssClass($dataStatus) . '">'
+            . $this->escapeHtml($dataStatusCaption) . '</span></div>'
+            . '<p class="lmnb-status-description">' . $this->escapeHtml($dataStatusDescription) . '</p>'
+            . '<dl class="lmnb-info-list">' . implode('', $dataItems) . '</dl></article>'
+            . '</section>'
+            . '<section class="lmnb-info-card lmnb-components-section"><div class="lmnb-card-heading"><div><h2>'
+            . $this->escapeHtml($this->Translate('Active measuring components')) . '</h2><p>'
+            . $this->escapeHtml(sprintf($this->Translate('%d measuring components'), count($componentSummaries)))
+            . '</p></div><div class="lmnb-period-summary"><span>'
+            . $this->escapeHtml($this->Translate('Available measurement periods')) . '</span><strong>'
+            . $this->escapeHtml($availablePeriods !== [] ? implode(', ', $availablePeriods) : $this->Translate('None'))
+            . '</strong></div></div><div class="lmnb-component-grid">' . implode('', $componentCards) . '</div></section>'
+            . '<section class="lmnb-info-card lmnb-monitoring-section"><div class="lmnb-card-heading"><div><h2>'
+            . $this->escapeHtml($this->Translate('Monitored hourly values')) . '</h2><p>'
+            . $this->escapeHtml($this->Translate('Status of the components selected for regular updates.'))
+            . '</p></div></div><div class="lmnb-monitoring-grid">' . $selectedStatusCards . '</div></section>'
+            . '</main></body></html>';
+    }
+
+    /**
+     * @param array<string, mixed>       $station
+     * @param list<array<string, mixed>> $componentDefinitions
+     *
+     * @return list<array{core: string, caption: string, unit: string, periods: array<string, string>}>
+     */
+    private function stationComponentSummaries(array $station, array $componentDefinitions): array
+    {
+        $metadataByCode = [];
+        foreach ($componentDefinitions as $definition) {
+            $code = $definition['code'] ?? null;
+            if (is_string($code) && $code !== '') {
+                $metadataByCode[strtolower($code)] = $definition;
+            }
+        }
+
+        $componentCodes = $station['activeComponents'] ?? [];
+        if (!is_array($componentCodes)) {
+            return [];
+        }
+
+        $summaries = [];
+        foreach ($componentCodes as $componentCode) {
+            if (!is_string($componentCode) || !$this->isValidCode($componentCode)) {
+                continue;
+            }
+
+            $definition = $metadataByCode[strtolower($componentCode)] ?? [];
+            $core = strtolower($this->stringValue($definition['core'] ?? null));
+            $period = strtolower($this->stringValue($definition['period'] ?? null));
+
+            if ($core === '' || $period === '') {
+                $separator = strrpos($componentCode, '_');
+                if ($separator === false) {
+                    continue;
+                }
+
+                $core = strtolower(substr($componentCode, 0, $separator));
+                $period = strtolower(substr($componentCode, $separator + 1));
+            }
+
+            if (!$this->isValidCode($core) || in_array($core, self::TECHNICAL_CORES, true)) {
+                continue;
+            }
+
+            $fallback = self::FALLBACK_COMPONENTS[$core] ?? [
+                'caption'       => strtoupper($core),
+                'unit'          => '',
+                'min'           => 0.0,
+                'max'           => 0.0,
+                'decimalPoints' => 2
+            ];
+
+            if (!isset($summaries[$core])) {
+                $summaries[$core] = [
+                    'core'     => $core,
+                    'caption'  => $this->Translate($fallback['caption']),
+                    'unit'     => $this->stringValue($definition['unit'] ?? null, $fallback['unit']),
+                    'periods'  => []
+                ];
+            }
+
+            if ($summaries[$core]['unit'] === '') {
+                $summaries[$core]['unit'] = $this->stringValue($definition['unit'] ?? null, $fallback['unit']);
+            }
+
+            $summaries[$core]['periods'][$period] = $this->componentPeriodCaption($period);
+        }
+
+        uksort(
+            $summaries,
+            static function (string $left, string $right): int {
+                $leftPosition = array_search($left, self::COMPONENT_ORDER, true);
+                $rightPosition = array_search($right, self::COMPONENT_ORDER, true);
+                $leftPosition = $leftPosition === false ? PHP_INT_MAX : $leftPosition;
+                $rightPosition = $rightPosition === false ? PHP_INT_MAX : $rightPosition;
+
+                return $leftPosition <=> $rightPosition ?: strcasecmp($left, $right);
+            }
+        );
+
+        foreach ($summaries as &$summary) {
+            uksort($summary['periods'], fn (string $left, string $right): int => $this->periodSortValue($left) <=> $this->periodSortValue($right));
+        }
+        unset($summary);
+
+        return array_values($summaries);
+    }
+
+    /**
+     * @param array<string, mixed>       $station
+     * @param list<array<string, mixed>> $componentDefinitions
+     */
+    private function buildSelectedComponentStatusCards(array $station, array $componentDefinitions): string
+    {
+        $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
+        $selectedComponents = $this->resolveSelectedComponents($availableComponents);
+        if ($selectedComponents === []) {
+            return '<p class="lmnb-info-message">'
+                . $this->escapeHtml($this->Translate('No measuring components are selected for regular updates.'))
+                . '</p>';
+        }
+
+        $states = $this->readComponentMeasurementStates();
+        $staleAfterMinutes = max(1, min(10080, $this->ReadPropertyInteger('StaleAfterMinutes')));
+        $now = time();
+        $cards = [];
+
+        foreach ($selectedComponents as $core => $definition) {
+            $state = $states[$core] ?? null;
+            $stateCode = is_array($state) && is_string($state['status'] ?? null)
+                ? $state['status']
+                : 'unknown';
+            $timestamp = $this->stateTimestamp($state);
+            $ageMinutes = $timestamp > 0 ? max(0, intdiv(max(0, $now - $timestamp), 60)) : -1;
+
+            if ($stateCode === 'valid' && $ageMinutes > $staleAfterMinutes) {
+                $displayStatus = 'delayed';
+            } elseif ($stateCode === 'valid') {
+                $displayStatus = 'current';
+            } elseif ($stateCode === 'missing') {
+                $displayStatus = 'missing';
+            } elseif ($stateCode === 'api_error') {
+                $displayStatus = 'error';
+            } else {
+                $displayStatus = 'unknown';
+            }
+
+            $caption = $this->Translate($this->stringValue($definition['caption'] ?? null, strtoupper($core)));
+            $unit = $this->stringValue($definition['unit'] ?? null);
+            $digits = max(0, min(6, $this->integerValue($definition['decimalPoints'] ?? null, 2)));
+            $measurementValue = $this->measurementVariableValue($core);
+            $valueText = $measurementValue !== null
+                ? $this->formatHistoryNumber($measurementValue, $digits) . ($unit !== '' ? ' ' . $unit : '')
+                : '—';
+            $timeText = $timestamp > 0
+                ? $this->formatStationTimestamp($timestamp)
+                    . ($ageMinutes >= 0 ? ' · ' . sprintf('%d %s', $ageMinutes, $this->Translate('minutes')) : '')
+                : $this->Translate('No timestamp available');
+
+            $cards[] = '<article class="lmnb-monitor-card"><div class="lmnb-monitor-head"><div><strong>'
+                . $this->escapeHtml($caption) . '</strong><small>' . $this->escapeHtml(strtoupper($core)) . '</small></div>'
+                . '<span class="lmnb-status-badge ' . $displayStatus . '">'
+                . $this->escapeHtml($this->componentStateCaption($displayStatus)) . '</span></div>'
+                . '<div class="lmnb-monitor-value">' . $this->escapeHtml($valueText) . '</div>'
+                . '<div class="lmnb-monitor-time">' . $this->escapeHtml($timeText) . '</div></article>';
+        }
+
+        return implode('', $cards);
+    }
+
+    /** @return list<string> */
+    private function stationGroupCaptions(mixed $groups): array
+    {
+        if (!is_array($groups)) {
+            return [];
+        }
+
+        $captions = [];
+        foreach ($groups as $group) {
+            if (!is_string($group) || $group === '') {
+                continue;
+            }
+
+            $captions[] = match (strtolower($group)) {
+                'background' => $this->Translate('Background'),
+                'suburb'     => $this->Translate('Suburb'),
+                'traffic'    => $this->Translate('Traffic'),
+                default      => $group
+            };
+        }
+
+        return array_values(array_unique($captions));
+    }
+
+    /** @param array<string, mixed> $station */
+    private function stationCoordinateText(array $station): string
+    {
+        $coordinatePairs = [
+            [$station['latitude'] ?? null, $station['longitude'] ?? null],
+            [$station['lat'] ?? null, $station['lon'] ?? null],
+            [$station['lat'] ?? null, $station['lng'] ?? null]
+        ];
+
+        foreach (['coordinates', 'coordinate', 'position', 'location'] as $containerKey) {
+            $container = $station[$containerKey] ?? null;
+            if (!is_array($container)) {
+                continue;
+            }
+
+            if (array_is_list($container) && count($container) >= 2) {
+                // GeoJSON and most API coordinate arrays use longitude, latitude.
+                $coordinatePairs[] = [$container[1] ?? null, $container[0] ?? null];
+            } else {
+                $coordinatePairs[] = [$container['latitude'] ?? $container['lat'] ?? null, $container['longitude'] ?? $container['lon'] ?? $container['lng'] ?? null];
+            }
+        }
+
+        foreach ($coordinatePairs as [$latitude, $longitude]) {
+            $latitude = $this->coordinateValue($latitude);
+            $longitude = $this->coordinateValue($longitude);
+            if ($latitude === null || $longitude === null) {
+                continue;
+            }
+
+            if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+                continue;
+            }
+
+            return number_format($latitude, 5, '.', '') . ', ' . number_format($longitude, 5, '.', '');
+        }
+
+        return '';
+    }
+
+    private function coordinateValue(mixed $value): ?float
+    {
+        if (is_int($value) || is_float($value)) {
+            return (float) $value;
+        }
+
+        if (is_string($value) && is_numeric(trim($value))) {
+            return (float) trim($value);
+        }
+
+        return null;
+    }
+
+    private function stationInformationItem(string $caption, string $value): string
+    {
+        return '<div><dt>' . $this->escapeHtml($caption) . '</dt><dd>'
+            . $this->escapeHtml($value !== '' ? $value : '—') . '</dd></div>';
+    }
+
+    private function formatStationTimestamp(int $timestamp): string
+    {
+        return $timestamp > 0 ? date('d.m.Y H:i', $timestamp) : $this->Translate('Not available');
+    }
+
+    private function dataStatusCaption(int $status): string
+    {
+        return $this->Translate(match ($status) {
+            self::DATA_STATUS_CURRENT           => 'Current',
+            self::DATA_STATUS_DELAYED           => 'Delayed',
+            self::DATA_STATUS_PARTIALLY_MISSING => 'Partially missing',
+            self::DATA_STATUS_NO_MEASUREMENTS   => 'No measurements',
+            self::DATA_STATUS_API_ERROR         => 'API retrieval failed',
+            default                             => 'Unknown'
+        });
+    }
+
+    private function dataStatusDescription(int $status): string
+    {
+        return $this->Translate(match ($status) {
+            self::DATA_STATUS_CURRENT           => 'All selected components contain sufficiently recent measurements.',
+            self::DATA_STATUS_DELAYED           => 'At least one selected component contains an outdated measurement.',
+            self::DATA_STATUS_PARTIALLY_MISSING => 'At least one selected component currently has no valid measurement.',
+            self::DATA_STATUS_NO_MEASUREMENTS   => 'No valid measurements are currently available for the selected components.',
+            self::DATA_STATUS_API_ERROR         => 'At least one selected component could not be retrieved from the API.',
+            default                             => 'No measurement status is available yet.'
+        });
+    }
+
+    private function dataStatusCssClass(int $status): string
+    {
+        return match ($status) {
+            self::DATA_STATUS_CURRENT           => 'current',
+            self::DATA_STATUS_DELAYED           => 'delayed',
+            self::DATA_STATUS_PARTIALLY_MISSING => 'missing',
+            self::DATA_STATUS_NO_MEASUREMENTS   => 'missing',
+            self::DATA_STATUS_API_ERROR         => 'error',
+            default                             => 'unknown'
+        };
+    }
+
+    private function componentStateCaption(string $status): string
+    {
+        return $this->Translate(match ($status) {
+            'current' => 'Current',
+            'delayed' => 'Delayed',
+            'missing' => 'Missing',
+            'error'   => 'API error',
+            default   => 'Unknown'
+        });
+    }
+
+    private function componentPeriodCaption(string $period): string
+    {
+        return $this->Translate(match (strtolower($period)) {
+            '1h'  => 'Hourly values',
+            '8h'  => '8-hour values',
+            '24h', '1d' => 'Daily values',
+            '1m'  => 'Monthly values',
+            '12m' => '12-month values',
+            '1y'  => 'Annual values',
+            default => strtoupper($period)
+        });
+    }
+
+    private function periodSortValue(string $period): int
+    {
+        return match (strtolower($period)) {
+            '1h'  => 10,
+            '8h'  => 20,
+            '24h', '1d' => 30,
+            '1m'  => 40,
+            '12m' => 50,
+            '1y'  => 60,
+            default => 100
+        };
+    }
+
+    private function stationInformationCss(): string
+    {
+        return <<<'CSS'
+:root{color-scheme:light dark;--lmnb-text:#17212b;--lmnb-muted:#64717d;--lmnb-border:rgba(23,33,43,.16);--lmnb-surface:rgba(255,255,255,.64);--lmnb-surface-strong:rgba(255,255,255,.82);--lmnb-accent:#1976d2;--lmnb-active:#198754;--lmnb-active-bg:rgba(25,135,84,.14);--lmnb-archive:#6c757d;--lmnb-archive-bg:rgba(108,117,125,.14);--lmnb-current:#198754;--lmnb-current-bg:rgba(25,135,84,.14);--lmnb-delayed:#b26a00;--lmnb-delayed-bg:rgba(255,170,0,.17);--lmnb-missing:#b45309;--lmnb-missing-bg:rgba(245,158,11,.17);--lmnb-error:#c62828;--lmnb-error-bg:rgba(198,40,40,.14);--lmnb-unknown:#66717c;--lmnb-unknown-bg:rgba(102,113,124,.14)}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:var(--lmnb-text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}.lmnb-station-info{padding:12px;display:grid;gap:14px}.lmnb-info-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:4px 2px}.lmnb-info-eyebrow{display:block;color:var(--lmnb-muted);font-size:.75rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.lmnb-info-title h1{margin:.18rem 0 0;font-size:clamp(1.25rem,2.6vw,1.8rem);line-height:1.15}.lmnb-info-title p{margin:.4rem 0 0;color:var(--lmnb-muted)}.lmnb-info-statuses{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px}.lmnb-status-badge{display:inline-flex;align-items:center;justify-content:center;border:1px solid currentColor;border-radius:999px;padding:4px 9px;font-size:.74rem;font-weight:750;line-height:1.1;white-space:nowrap}.lmnb-status-badge.active{color:var(--lmnb-active);background:var(--lmnb-active-bg)}.lmnb-status-badge.archived{color:var(--lmnb-archive);background:var(--lmnb-archive-bg)}.lmnb-status-badge.current{color:var(--lmnb-current);background:var(--lmnb-current-bg)}.lmnb-status-badge.delayed{color:var(--lmnb-delayed);background:var(--lmnb-delayed-bg)}.lmnb-status-badge.missing{color:var(--lmnb-missing);background:var(--lmnb-missing-bg)}.lmnb-status-badge.error{color:var(--lmnb-error);background:var(--lmnb-error-bg)}.lmnb-status-badge.unknown{color:var(--lmnb-unknown);background:var(--lmnb-unknown-bg)}.lmnb-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.lmnb-info-card{border:1px solid var(--lmnb-border);border-radius:13px;background:var(--lmnb-surface);padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}.lmnb-info-card h1,.lmnb-info-card h2{margin:0}.lmnb-info-card h2{font-size:1rem}.lmnb-card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.lmnb-card-heading p{margin:.3rem 0 0;color:var(--lmnb-muted);font-size:.84rem}.lmnb-info-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:13px 0 0}.lmnb-info-list div{min-width:0}.lmnb-info-list dt{color:var(--lmnb-muted);font-size:.74rem;font-weight:650}.lmnb-info-list dd{margin:.2rem 0 0;font-weight:650;overflow-wrap:anywhere}.lmnb-status-description{margin:.8rem 0 0;color:var(--lmnb-muted);font-size:.88rem;line-height:1.4}.lmnb-components-section,.lmnb-monitoring-section{display:grid;gap:13px}.lmnb-period-summary{text-align:right;color:var(--lmnb-muted);font-size:.72rem}.lmnb-period-summary span,.lmnb-period-summary strong{display:block}.lmnb-period-summary strong{margin-top:.2rem;color:var(--lmnb-text);font-size:.8rem}.lmnb-component-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}.lmnb-component-card,.lmnb-monitor-card{border:1px solid var(--lmnb-border);border-radius:10px;background:var(--lmnb-surface-strong);padding:10px;min-width:0}.lmnb-component-head,.lmnb-monitor-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.lmnb-component-head strong,.lmnb-monitor-head strong{display:block;font-size:.87rem;line-height:1.2}.lmnb-component-head small,.lmnb-monitor-head small{display:block;margin-top:.22rem;color:var(--lmnb-muted);font-size:.68rem;font-weight:750;letter-spacing:.05em}.lmnb-component-unit{color:var(--lmnb-muted);font-size:.72rem;white-space:nowrap}.lmnb-period-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}.lmnb-period-badge{border-radius:6px;background:rgba(25,118,210,.12);color:var(--lmnb-accent);padding:3px 6px;font-size:.68rem;font-weight:700}.lmnb-monitoring-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:9px}.lmnb-monitor-value{margin-top:11px;font-size:1.18rem;font-weight:780}.lmnb-monitor-time{margin-top:4px;color:var(--lmnb-muted);font-size:.72rem}.lmnb-info-message,.lmnb-info-empty p{margin:.2rem 0;color:var(--lmnb-muted)}.lmnb-info-empty{min-height:120px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+@media(prefers-color-scheme:dark){:root{--lmnb-text:#edf2f7;--lmnb-muted:#a9b4bf;--lmnb-border:rgba(237,242,247,.16);--lmnb-surface:rgba(20,27,34,.62);--lmnb-surface-strong:rgba(20,27,34,.82);--lmnb-accent:#74b9ff;--lmnb-active:#69d39b;--lmnb-archive:#adb5bd;--lmnb-current:#69d39b;--lmnb-delayed:#ffc56b;--lmnb-missing:#ffc56b;--lmnb-error:#ff8a8a;--lmnb-unknown:#b4bdc6}}
+@media(max-width:720px){.lmnb-info-hero,.lmnb-card-heading{flex-direction:column}.lmnb-info-statuses{justify-content:flex-start}.lmnb-info-grid{grid-template-columns:1fr}.lmnb-info-list{grid-template-columns:1fr}.lmnb-period-summary{text-align:left}.lmnb-component-grid,.lmnb-monitoring-grid{grid-template-columns:1fr}}
+CSS;
+    }
+
     /** @return array<string, mixed> */
     private function readCachedStation(): array
     {
@@ -2398,6 +2915,8 @@ class LMNBStation extends IPSModuleStrict
         if ($this->variableExists('MissingComponents')) {
             $this->SetValue('MissingComponents', $missingComponents);
         }
+
+        $this->refreshStationInformationHtml();
     }
 
     private function setStationActive(bool $active): void
@@ -2405,6 +2924,8 @@ class LMNBStation extends IPSModuleStrict
         if ($this->variableExists('StationActive')) {
             $this->SetValue('StationActive', $active);
         }
+
+        $this->refreshStationInformationHtml();
     }
 
     private function setLastMeasurement(int $timestamp): void
@@ -2419,6 +2940,8 @@ class LMNBStation extends IPSModuleStrict
         if ($this->variableExists('LastSuccessfulUpdate')) {
             $this->SetValue('LastSuccessfulUpdate', $timestamp);
         }
+
+        $this->refreshStationInformationHtml();
     }
 
     private function variableExists(string $ident): bool

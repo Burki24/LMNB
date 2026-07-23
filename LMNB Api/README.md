@@ -43,6 +43,16 @@ Zentrale REST-Schnittstelle zwischen den untergeordneten LMNB-Modulen und der ö
 | `GetStation` | `/stations/{code}` | Ja |
 | `GetStationData` | `/stations/{code}/data` | Ja |
 
+## Verwendung durch die LMNB-Module
+
+| Modul | Verwendete Befehle |
+|---|---|
+| **LMNB Konfigurator** | `GetStations` |
+| **LMNB Station** | `GetStation`, `GetComponents`, `GetStationData` |
+| **LMNB Übersicht** | `GetStations`, `GetLQIData`, `GetAlerts`, `GetExceeds`, `GetExceedsData`, `GetCoreData`, `GetCores`, `GetComponents` |
+
+Der API-Splitter enthält bewusst keine fachliche Auswertung. Auswahl, Zusammenführung, Statusbewertung, Warnlogik und HTML-Darstellungen werden von den jeweiligen Kindmodulen übernommen.
+
 ## Datenfluss
 
 Anfragen der Kindmodule verwenden:
@@ -105,3 +115,10 @@ string LMNBSP_TestConnection(int $InstanzID);
 ```
 
 Prüft die Erreichbarkeit der API und gibt eine lokalisierte Ergebnismeldung zurück.
+
+## Weitere Dokumentation
+
+- [Zurück zur Library-Dokumentation](../README.md)
+- [LMNB Konfigurator](../LMNB%20Konfigurator/README.md)
+- [LMNB Station](../LMNB%20Station/README.md)
+- [LMNB Übersicht](../LMNB%20Uebersicht/README.md)

@@ -6,11 +6,13 @@ Die Library setzt **Symcon ab Version 8.1** voraus, verwendet durchgehend `IPSMo
 
 ## Module
 
+Feste Status- und Webinhalt-Variablen der Stationsinstanzen werden bei `ApplyChanges()` unabhängig vom API-Cache angelegt. Bis zur verzögerten Initialisierung zeigen HTML-Karten einen Platzhalter.
+
 | Modul | Aufgabe |
 |---|---|
 | [LMNB Api](LMNB%20Api) | Zentraler REST-Zugriff auf die Berliner Luftdaten-API und einheitliche Fehlerbehandlung. |
 | [LMNB Konfigurator](LMNB%20Konfigurator) | Zeigt verfügbare Messstationen an und legt Stationsinstanzen an. |
-| [LMNB Station](LMNB%20Station) | Stellt aktuelle Messwerte und optionale historische Messwertverläufe einer Station bereit. |
+| [LMNB Station](LMNB%20Station) | Stellt aktuelle Messwerte, eine responsive Stationsinformationskarte und optionale historische Messwertverläufe einer Station bereit. |
 | [LMNB Übersicht](LMNB%20Uebersicht) | Fasst den Berliner Luftqualitätsindex, Meldungen und Überschreitungszahlen zusammen, vergleicht aktuelle Schadstoffwerte berlinweit, stellt einen Komponenten- und Schadstoffkatalog bereit und kann LQI- sowie Überschreitungswarnungen auslösen. |
 
 ## Architektur und Datenfluss
@@ -56,7 +58,7 @@ Neu verbundene Kindmodule erkennen den API-Splitter automatisch. Beim Trennen wi
 
 ## Messwerte und Aktualisierung
 
-Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden. Zusätzlich bewertet es jede ausgewählte Komponente getrennt auf fehlende, gestörte oder veraltete Messdaten und kann daraus sowie aus eigenen Schadstoffgrenzwerten zustandsorientierte Warnungen mit Push-Benachrichtigungen erzeugen. Ein konfigurierbarer Grenzwert legt fest, ab welchem Alter Daten als verzögert gelten; der Status und das maximale Alter werden unabhängig vom API-Abruf einmal pro Minute nachgeführt. Optional erzeugt es responsive historische Verlaufsdiagramme für Stunden-, Tages-, Monats- oder Jahreswerte und stellt zusätzlich eine interaktive HTML-SDK-Kachel mit direkter Zeitraumwahl bereit. Jede Messkomponente wird wegen möglicher unterschiedlicher Einheiten in einer eigenen Grafik dargestellt. Die Parent-Kommunikation wird beim Kernelstart und bei Modulupdates verzögert initialisiert; `ApplyChanges()` und das Konfigurationsformular greifen nicht direkt auf eine möglicherweise noch nicht verfügbare Schnittstelle zu.
+Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden. Zusätzlich bewertet es jede ausgewählte Komponente getrennt auf fehlende, gestörte oder veraltete Messdaten und kann daraus sowie aus eigenen Schadstoffgrenzwerten zustandsorientierte Warnungen mit Push-Benachrichtigungen erzeugen. Ein konfigurierbarer Grenzwert legt fest, ab welchem Alter Daten als verzögert gelten; der Status und das maximale Alter werden unabhängig vom API-Abruf einmal pro Minute nachgeführt. Eine responsive Stationsinformationskarte fasst Stammdaten, Aktiv- oder Archivstatus, verfügbare Messkomponenten und Messperioden sowie den aktuellen Datenzustand zusammen. Optional erzeugt das Modul außerdem responsive historische Verlaufsdiagramme für Stunden-, Tages-, Monats- oder Jahreswerte und stellt zusätzlich eine interaktive HTML-SDK-Kachel mit direkter Zeitraumwahl bereit. Jede Messkomponente wird wegen möglicher unterschiedlicher Einheiten in einer eigenen Grafik dargestellt. Die Parent-Kommunikation wird beim Kernelstart und bei Modulupdates verzögert initialisiert; `ApplyChanges()` und das Konfigurationsformular greifen nicht direkt auf eine möglicherweise noch nicht verfügbare Schnittstelle zu.
 
 Unterstützt werden abhängig von der Station unter anderem:
 
@@ -67,7 +69,7 @@ Unterstützt werden abhängig von der Station unter anderem:
 - Benzol und Toluol
 - elementarer Kohlenstoff
 
-Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröffentlichte Meldungen sowie die kumulierten Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte des laufenden Kalenderjahres. Meldungen und Überschreitungszahlen werden zusätzlich als responsive Webinhalt-Variablen mit transparentem Hintergrund und automatischer Anpassung an helle und dunkle Visualisierungen bereitgestellt. Die Überschreitungsansicht gruppiert die Werte nach Schadstoff und Regelwerk, erläutert die Zählweise und zeigt Schwellenwerte einschließlich Einheit. Ein weiterer responsiver Webinhalt vergleicht die jüngsten Stundenwerte ausgewählter Schadstoffe über alle aktiven Stationen und erstellt je Schadstoff eine absteigende Rangliste mit höchstem Wert, Berliner Mittelwert und niedrigstem Wert. Zusätzlich kombiniert ein Komponenten- und Schadstoffkatalog die Beschreibungen der Kernkomponenten aus `/api/cores` mit Einheiten, Messperioden und verfügbaren Messreihen aus `/api/components`. Zustandsorientierte Warnungen können auf einen konfigurierbaren Berliner LQI sowie auf die Annäherung, vollständige Ausschöpfung oder Überschreitung zulässiger Jahreskontingente reagieren und optional Push-Benachrichtigungen senden.
+Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröffentlichte Meldungen sowie die kumulierten Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte des laufenden Kalenderjahres. Meldungen und Überschreitungszahlen werden zusätzlich als responsive Webinhalt-Variablen mit transparentem Hintergrund und automatischer Anpassung an helle und dunkle Visualisierungen bereitgestellt. Die Überschreitungsansicht gruppiert die Werte nach Schadstoff und Regelwerk, erläutert die Zählweise und zeigt Schwellenwerte einschließlich Einheit. Ein weiterer responsiver Webinhalt vergleicht die jüngsten Stundenwerte ausgewählter Schadstoffe über alle aktiven Stationen und erstellt je Schadstoff eine absteigende Rangliste mit höchstem Wert, Berliner Mittelwert und niedrigstem Wert. Zusätzlich kombiniert ein Komponenten- und Schadstoffkatalog die Beschreibungen der Kernkomponenten aus `/api/cores` mit Einheiten, Messperioden und verfügbaren Messreihen aus `/api/components`. Zustandsorientierte Warnungen können auf einen konfigurierbaren Berliner LQI sowie gestuft auf die Annäherung, kritische Ausschöpfung, vollständige Ausschöpfung oder Überschreitung zulässiger Jahreskontingente reagieren und optional Push-Benachrichtigungen senden. Standardmäßig werden die Prozentstufen bei 80 und 90 Prozent sowie eine Restanzahl von drei zulässigen Fällen ausgewertet.
 
 ## Technische Grundsätze
 
@@ -84,13 +86,24 @@ Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröff
 - Cache-Fallback im Stationsformular während eines Modulupdates
 - Komponentenbezogene Aktualitäts- und Störungsbewertung mit eigenem Minutentimer
 - Benutzerdefinierte Datenstatus- und Schadstoffgrenzwertwarnungen mit Hysterese, Wiederholung und Entwarnung
+- Responsive Stationsinformationskarte aus Stationsmetadaten, Komponentenverfügbarkeit und aktuellem Datenstatus
 - Responsiver Komponenten- und Schadstoffkatalog aus Kernkomponenten- und Messreihenmetadaten der API
-- LQI- und Überschreitungswarnungen mit Warnstufen, Annäherungskriterien, Wiederholung und Entwarnung
+- LQI- und gestufte Überschreitungswarnungen mit 80-/90-Prozentstufen, Restanzahl, vollständiger Ausschöpfung, Überschreitung, Wiederholung und Entwarnung
 
 ## Dokumentation
 
+Jedes Modul enthält eine eigene, auf seinen Funktionsumfang abgestimmte README-Datei:
+
+- [LMNB Api](LMNB%20Api/README.md)
+- [LMNB Konfigurator](LMNB%20Konfigurator/README.md)
+- [LMNB Station](LMNB%20Station/README.md)
+- [LMNB Übersicht](LMNB%20Uebersicht/README.md)
 - [Changelog](CHANGELOG.md)
 
 ## Lizenz
 
 Siehe [MIT-LICENSE](LICENSE).
+
+## Repository-Prüfung
+
+Vor der automatischen Aktualisierung der Bibliotheksmetadaten prüft `.tests/validate_structure.py`, ob genau die vier vorgesehenen Modulordner vorhanden sind, jeder Modulordner eine gültige `module.json` und `module.php` besitzt, die GUIDs eindeutig sind und keine Repository-Wurzel oder weiteren Module versehentlich in einen Modulordner kopiert wurden. Zusätzlich werden veraltete Moduldateien im Hauptverzeichnis erkannt. Der ausgeblendete Ordnername `.tests` verhindert, dass Symcon den Prüfordner als Modul interpretiert.

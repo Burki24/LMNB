@@ -28,6 +28,10 @@ Der Konfigurator lädt die öffentlich verfügbaren Messstationen des Berliner L
 
 Die Stationsliste wird beim Öffnen des Formulars neu geladen. Bereits angelegte Stationen werden über Stationscode und verbundenen API-Splitter erkannt.
 
+## Zusammenspiel mit den anderen Modulen
+
+Der Konfigurator verwaltet ausschließlich Instanzen vom Typ **LMNB Station**. Die **LMNB Übersicht** wird bei Bedarf separat angelegt und mit derselben **LMNB Api** verbunden. Einstellungen für Messwerte, Aktualitätsprüfung, historische Verläufe und benutzerdefinierte Stationswarnungen werden anschließend in der jeweiligen Stationsinstanz vorgenommen.
+
 ## Konfiguration
 
 | Eigenschaft | Beschreibung | Standard |
@@ -59,3 +63,9 @@ Die Stationsliste wird beim Öffnen des Formulars neu geladen. Bereits angelegte
 ## Statusvariablen
 
 Der Konfigurator legt keine Statusvariablen an.
+
+## Weitere Dokumentation
+
+- [Zurück zur Library-Dokumentation](../README.md)
+- [LMNB Api](../LMNB%20Api/README.md)
+- [LMNB Station](../LMNB%20Station/README.md)

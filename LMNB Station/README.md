@@ -12,6 +12,7 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 - Konfigurierbares Aktualisierungsintervall
 - Komponentenbezogene Prüfung auf aktuelle, verzögerte, fehlende oder gestörte Messdaten
 - Minütliche Neubewertung des Messwertalters auch bei deaktiviertem Messwertabruf
+- Responsive Stationsinformationskarte mit Stammdaten, Aktiv-/Archivstatus, Messkomponenten, Messperioden und aktuellem Datenzustand
 - Manueller Messwertabruf
 - Optionale historische Messwertverläufe als responsive HTML-Grafiken
 - Interaktive HTML-SDK-Kachel mit direkter Auswahl des dargestellten Zeitraums
@@ -52,6 +53,16 @@ Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
 
 Das dynamische Formular zeigt die Stationsinformationen und die an der Station verfügbaren öffentlichen Stundenwerte. Technische interne Komponenten werden ausgefiltert. Wird eine Komponente abgewählt, bleibt ihre bereits vorhandene Variable erhalten und wird nicht mehr aktualisiert.
 
+## Bereiche des Konfigurationsformulars
+
+- **Messwerte:** Auswahl der aktuellen Stundenwerte und des Abrufintervalls.
+- **Messwert-Aktualität und Störungserkennung:** Altersgrenze für verzögerte Daten und Anzeige des daraus gebildeten Datenstatus.
+- **Benutzerdefinierte Warnungen:** Push-Ziel, Datenstatuswarnungen, Wiederholungen, Entwarnung sowie Grenzwert und Hysterese je ausgewählter Komponente.
+- **Historische Messwertverläufe:** Aktivierung, Standardzeitraum, Aktualisierungsintervall und eigene Komponentenauswahl.
+- **Erhaltene Variablen:** Gezieltes Löschen zuvor abgewählter Messwertvariablen nach Bestätigung.
+
+Die interaktive Verlaufskachel wird in der Visualisierung über die **Stationsinstanz selbst** eingebunden. Die Variable `HistoryHtml` bleibt für eine statische Darstellung verfügbar. Die neue Variable `StationInfoHtml` kann unabhängig davon als responsive Stationsinformationskarte in die Visualisierung aufgenommen werden.
+
 ## Unterstützte Messkomponenten
 
 Abhängig von der jeweiligen Station können unter anderem folgende Werte angelegt werden:
@@ -88,11 +99,28 @@ Einheit, Wertebereich und Nachkommastellen werden bevorzugt aus den Komponentenm
 | `ActiveWarningCount` | Anzahl der gleichzeitig aktiven Warnzustände |
 | `WarningDetails` | Mehrzeilige Beschreibung aller aktiven Warnzustände |
 | `LastWarning` | Zeitpunkt der letzten Warn- oder Wiederholungsbenachrichtigung |
+| `StationInfoHtml` | Responsive Stationsinformationskarte mit Stammdaten, Aktiv-/Archivstatus, verfügbaren Komponenten und aktuellem Messwertstatus |
 | `Measurement_*` | Ausgewählte Messkomponenten, beispielsweise `Measurement_PM10` oder `Measurement_NO2` |
 | `HistoryHtml` | Responsive HTML-Darstellung der historischen Messwertverläufe |
 | `HistoryLastUpdate` | Zeitpunkt der letzten erfolgreichen Verlaufsaktualisierung |
 
 Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `Measurement_*`-Variablen werden nicht automatisch gelöscht.
+
+
+## Stationsinformationskarte
+
+Die Webinhalt-Variable `StationInfoHtml` fasst die wichtigsten Informationen der Station in einer responsiven Darstellung zusammen. Sie wird bereits während `ApplyChanges()` unabhängig vom Zustand des API-Caches angelegt. Solange Stations- und Komponentenmetadaten noch nicht verfügbar sind, zeigt sie einen Platzhalter. Nach der verzögerten Parent-Initialisierung wird die Karte automatisch aus den zwischengespeicherten Metadaten und den aktuellen Statusvariablen aufgebaut und bei jeder relevanten Aktualisierung nachgeführt.
+
+Die Karte enthält:
+
+- Stationsname, Stationscode, EU-Code, Adresse und Messbeginn
+- Stationstyp und – sofern von der API geliefert – geografische Koordinaten
+- klare Kennzeichnung als **aktiv** oder **archiviert**
+- zusammenfassenden Datenstatus mit letztem Messzeitpunkt, maximalem Messwertalter, letzter erfolgreicher Aktualisierung und fehlenden Komponenten
+- alle von der Station gemeldeten öffentlichen Messkomponenten mit Einheit und verfügbaren Messperioden
+- Detailstatus der für den regelmäßigen Stundenabruf ausgewählten Komponenten einschließlich aktuellem Wert, Messzeitpunkt und Alter
+
+Technische interne Komponenten werden auch in dieser Darstellung ausgefiltert. Der Hintergrund ist transparent; Karten, Texte und Statuskennzeichnungen passen sich automatisch an helle und dunkle Visualisierungen an. Für die Anzeige wird in der Kachelvisualisierung die Variable **Stationsinformationskarte** (`StationInfoHtml`) eingefügt. Die Stationsinstanz selbst bleibt weiterhin der interaktiven Verlaufskachel vorbehalten.
 
 
 ## Messwert-Aktualität und Störungserkennung
@@ -134,7 +162,7 @@ Verfügbare Voreinstellungen:
 
 In der interaktiven Kachel stehen Schaltflächen für **24 Stunden**, **7 Tage**, **31 Tage**, **aktueller Monat**, **Monatswerte** und **Jahreswerte** zur Verfügung. Auf schmalen Kacheln wechselt die Bedienung automatisch zu einem Auswahlfeld. Während des API-Abrufs wird ein Ladezustand angezeigt. Die Auswahl wird instanzbezogen gespeichert und bei den folgenden automatischen Verlaufsaktualisierungen beibehalten. Die Eigenschaft `HistoryPreset` definiert weiterhin den Standardzeitraum und setzt die Laufzeitauswahl auf diesen Wert zurück, sobald die Konfiguration geändert und übernommen wird.
 
-Die Variable `HistoryHtml` bleibt als statische Darstellung für bestehende Visualisierungen erhalten. Für die interaktive Zeitraumwahl muss in der Kachelvisualisierung die **Instanz LMNB Station** anstelle der Variablen `HistoryHtml` verwendet werden.
+Die Variable `HistoryHtml` bleibt als statische Darstellung für bestehende Visualisierungen erhalten. Bei aktivierter Verlaufsfunktion wird sie bereits während `ApplyChanges()` angelegt, auch wenn die Stationsmetadaten zu diesem Zeitpunkt noch nicht geladen wurden. Für die interaktive Zeitraumwahl muss in der Kachelvisualisierung die **Instanz LMNB Station** anstelle der Variablen `HistoryHtml` verwendet werden.
 
 Die interaktive Instanzkachel berücksichtigt den von Symcon überlagerten Titelbereich mit einem eigenen oberen Abstand. Dadurch beginnen Überschrift und Zeitraumwahl unterhalb der nativen Kachelüberschrift und bleiben vollständig sichtbar sowie bedienbar.
 Der Verlauf besitzt einen eigenen Scrollbereich. Mausrad- und Touchbewegungen scrollen zunächst ausschließlich den Inhalt der Kachel. Sobald der obere oder untere Rand erreicht ist und in der jeweiligen Richtung kein weiterer Kachel-Inhalt vorhanden ist, wird die Bewegung wieder an die umgebende Symcon-Seite weitergereicht.
@@ -178,3 +206,10 @@ string LMNBST_DeleteMeasurementVariable(int $InstanzID, string $Core);
 ```
 
 `LMNBST_Initialize()` lädt Stations- und Komponentenmetadaten neu und richtet die Aktualisierung nach einer verfügbaren Parent-Schnittstelle ein. `LMNBST_UpdateValues()` aktualisiert die ausgewählten aktuellen Messwerte sofort. `LMNBST_UpdateDataStatus()` bewertet Alter und Vollständigkeit der zuletzt bekannten Komponentenwerte ohne einen neuen API-Abruf und wertet dabei die konfigurierten Warnungen aus. `LMNBST_SendTestWarning()` sendet eine Testbenachrichtigung an die ausgewählte Kachelvisualisierung. `LMNBST_UpdateHistory()` lädt den aktuell ausgewählten historischen Verlauf neu; ohne Kachelauswahl entspricht dieser dem konfigurierten Standardzeitraum. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.
+
+## Weitere Dokumentation
+
+- [Zurück zur Library-Dokumentation](../README.md)
+- [LMNB Api](../LMNB%20Api/README.md)
+- [LMNB Konfigurator](../LMNB%20Konfigurator/README.md)
+- [LMNB Übersicht](../LMNB%20Uebersicht/README.md)

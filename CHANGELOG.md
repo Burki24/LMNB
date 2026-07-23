@@ -5,6 +5,133 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.26] - 2026-07-23
+
+### Behoben
+
+- Der vollständige Entwicklungsstand von `LMNB Station` wurde nach der Repository-Reparatur wiederhergestellt. Im tatsächlich veröffentlichten `dev`-Branch war noch eine ältere Stationsimplementierung ohne `StationInfoHtml` enthalten.
+- Die Webinhalt-Variable `StationInfoHtml` wird wieder unabhängig vom API-Cache unmittelbar während `ApplyChanges()` registriert und zunächst mit einem Platzhalter befüllt.
+- Die vollständige modulspezifische README der LMNB-Station ersetzt wieder die versehentlich verbliebene Generator-Vorlage.
+
+### Qualitätssicherung
+
+- Die Strukturprüfung kontrolliert nun zusätzlich, dass die LMNB-Station die Stationsinformationskarte im Modulcode registriert und in ihrer README dokumentiert. Damit fällt ein erneuter Rückfall auf einen älteren Stationsstand bereits vor dem Push auf.
+
+### Dokumentation
+
+- Haupt-README und README der LMNB-Station wurden gegen den wiederhergestellten Funktionsstand geprüft. Die READMEs der drei übrigen Module wurden ebenfalls kontrolliert; dort waren keine Änderungen erforderlich.
+
+
+## [1.25] - 2026-07-23
+
+### Behoben
+
+- Der versehentlich mit Dateien der Repository-Wurzel überschriebene Ordner `LMNB Uebersicht` wurde vollständig auf den letzten funktionsfähigen Modulstand zurückgesetzt.
+- `module.php`, `module.json`, `form.json`, `locale.json` und die modulspezifische `README.md` der Übersicht sind wieder an der vorgesehenen Stelle vorhanden.
+- Fremde Root-Dateien und verschachtelte Modulordner wurden aus `LMNB Uebersicht` entfernt.
+
+### Qualitätssicherung
+
+- Die Strukturprüfung erwartet nun ausdrücklich die vier Modulordner der Library.
+- Sie erkennt zusätzlich Repository-Dateien, Hilfsordner oder weitere LMNB-Module, die versehentlich in einen Modulordner kopiert wurden.
+
+### Dokumentation
+
+- Haupt-README und README der LMNB-Übersicht wurden um die erweiterte Strukturprüfung ergänzt.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Station wurden geprüft; ihr Funktionsumfang ist von der Wiederherstellung nicht betroffen.
+
+
+## [1.24] - 2026-07-23
+
+### Behoben
+
+- Der Ordner für die automatische Strukturprüfung wurde von `tests` in `.tests` umbenannt. Symcon interpretiert den ausgeblendeten Hilfsordner dadurch nicht mehr als vermeintlichen Modulordner.
+- Die GitHub Action ruft die Strukturprüfung nun unter `.tests/validate_structure.py` auf.
+
+### Dokumentation
+
+- Die Haupt-README beschreibt den ausgeblendeten Prüfordner und dessen Zweck.
+- Alle vier Modul-READMEs wurden auf notwendige Folgeänderungen geprüft; dort waren keine inhaltlichen Anpassungen erforderlich.
+
+
+## [1.23] - 2026-07-23
+
+### Behoben
+
+- Alle vier Moduldeskriptoren `module.json` wurden ausdrücklich neu geschrieben und mit einer gültigen Dokumentations-URL versehen. Dadurch werden sie beim nächsten Commit sicher erneut in das Repository übernommen.
+- Die fehlerhafte Ignore-Regel für `LMNB Uebersicht/README.md` wurde entfernt.
+
+### Qualitätssicherung
+
+- Eine automatische Strukturprüfung kontrolliert `library.json`, das Vorhandensein von `module.php` und `module.json` in jedem Modulordner, gültige und eindeutige GUIDs sowie unerlaubte Moduldateien im Hauptverzeichnis.
+- Die bestehende GitHub Action führt diese Prüfung vor der Aktualisierung der Bibliotheksmetadaten aus.
+
+### Dokumentation
+
+- Haupt-README und README der LMNB-Übersicht wurden um Hinweise zur validierten Repository-Struktur ergänzt.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Station wurden gegen den unveränderten Funktionsumfang geprüft.
+
+## [1.22] - 2026-07-23
+
+### Behoben
+
+- Feste Statusvariablen der LMNB-Station, insbesondere die Webinhalt-Variable `StationInfoHtml`, werden nun bei jedem `ApplyChanges()` unabhängig vom bereits gefüllten Stations- und Komponenten-Cache registriert.
+- Bei einer noch ausstehenden Parent-Initialisierung wird die Stationsinformationskarte sofort mit einem Platzhalter angelegt und nach erfolgreichem Laden der Metadaten automatisch aktualisiert.
+- Die optionale Webinhalt-Variable `HistoryHtml` wird bei aktivierter Verlaufsfunktion ebenfalls bereits während `ApplyChanges()` angelegt und ist nicht mehr von vorhandenen Stationsmetadaten abhängig.
+
+### Bereinigt
+
+- Veraltete Kopien von `module.php`, `module.json`, `form.json` und `locale.json` des Übersichtsmoduls im Hauptverzeichnis wurden entfernt. Sie duplizierten die Modul-GUID der regulären `LMNB Uebersicht` und enthielten einen älteren Entwicklungsstand.
+
+### Dokumentation
+
+- Haupt-README und README der LMNB-Station erläutern die cache-unabhängige Variablenanlage und den anfänglichen Platzhalter der Stationsinformationskarte.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden auf notwendige Folgeänderungen geprüft; dort waren keine inhaltlichen Anpassungen erforderlich.
+
+## [1.21] - 2026-07-23
+
+### Hinzugefügt
+
+- Responsive Stationsinformationskarte als neue Webinhalt-Variable `StationInfoHtml` in der LMNB-Station.
+- Gemeinsame Darstellung von Stationsname, Stationscode, EU-Code, Adresse, Messbeginn, Stationstyp und – sofern von der API geliefert – geografischen Koordinaten.
+- Klare Kennzeichnung aktiver und archivierter Stationen.
+- Zusammenfassender Messwertstatus mit letztem Messzeitpunkt, maximalem Messwertalter, letzter erfolgreicher Aktualisierung und fehlenden Komponenten.
+- Übersicht aller öffentlichen aktiven Messkomponenten mit Einheit und verfügbaren Messperioden.
+- Detailkarten der für den regelmäßigen Stundenabruf ausgewählten Komponenten mit aktuellem Wert, Messzeitpunkt, Alter und komponentenbezogenem Status.
+
+### Geändert
+
+- Die Stationsinformationskarte wird nach Änderungen des Stationsstatus, des Datenstatus und nach erfolgreichen Aktualisierungen automatisch neu aufgebaut.
+- Technische interne Komponenten bleiben auch in der Stationsinformationskarte ausgefiltert.
+- Haupt-README und README der LMNB-Station wurden um Darstellung, Einbindung und Inhalt der Stationsinformationskarte ergänzt; die übrigen Modul-READMEs wurden auf erforderliche Folgeänderungen geprüft.
+
+
+## [1.20] - 2026-07-22
+
+### Hinzugefügt
+
+- Zweite konfigurierbare prozentuale Warnstufe für zulässige jährliche Überschreitungszahlen; Standardwert 90 Prozent.
+- Eigene Eskalationsstufe, wenn nur noch die konfigurierte Zahl zulässiger Überschreitungen verbleibt; Standardwert drei Fälle.
+- Vier klar getrennte Warnstufen: Annäherung, kritische Annäherung, vollständig ausgeschöpft und überschritten.
+
+### Geändert
+
+- Die bisherige Prozentgrenze bleibt als erste Annäherungsstufe erhalten und liegt standardmäßig bei 80 Prozent.
+- Beim Erreichen der zweiten Prozentgrenze oder der Restanzahl wird erneut benachrichtigt, bevor das Jahreskontingent vollständig ausgeschöpft ist.
+- Haupt-README und README der LMNB-Übersicht wurden um die gestufte Überschreitungswarnung und die neue Eigenschaft `ExceedanceCriticalPercent` ergänzt.
+
+
+## [1.19] - 2026-07-22
+
+### Dokumentation
+
+- Alle vier modulspezifischen README-Dateien wurden gegen den aktuellen Implementierungsstand geprüft und ergänzt.
+- Die Haupt-README verweist nun ausdrücklich auf die Dokumentation von **LMNB Api**, **LMNB Konfigurator**, **LMNB Station** und **LMNB Übersicht**.
+- Der API-Splitter dokumentiert die von den einzelnen Kindmodulen verwendeten Befehle.
+- Stations- und Übersichtsmodul beschreiben ihre Konfigurationsbereiche sowie die für die Visualisierung vorgesehenen Instanz- und Webinhalt-Objekte.
+- Der Konfigurator erläutert die Abgrenzung zwischen Stationsanlage und separat anzulegender Berliner Übersicht.
+
+
 ## [1.18] - 2026-07-22
 
 ### Hinzugefügt

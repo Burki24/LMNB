@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+EXPECTED_MODULE_DIRECTORIES = {
+    'LMNB Api',
+    'LMNB Konfigurator',
+    'LMNB Station',
+    'LMNB Uebersicht',
+}
+ALLOWED_LIBRARY_DIRECTORIES = {'actions', 'docs', 'imgs', 'libs'}
+FORBIDDEN_MODULE_CHILDREN = {
+    '.github',
+    '.tests',
+    '.gitattributes',
+    '.gitignore',
+    'CHANGELOG.md',
+    'LICENSE',
+    'library.json',
+}
+GUID_PATTERN = re.compile(r'^\{[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}$')
+
+REQUIRED_FEATURE_MARKERS = {
+    'LMNB Station': {
+        'module.php': [
+            "'StationInfoHtml'",
+            '$this->maintainVariables([]);',
+        ],
+        'README.md': [
+            '`StationInfoHtml`',
+            'Stationsinformationskarte',
+        ],
+    },
+}
+
+
+def fail(message: str) -> None:
+    print(f'ERROR: {message}', file=sys.stderr)
+    raise SystemExit(1)
+
+
+def load_json(path: Path) -> dict[str, object]:
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        fail(f'Missing file: {path.relative_to(ROOT)}')
+    except json.JSONDecodeError as exc:
+        fail(f'Invalid JSON in {path.relative_to(ROOT)}: {exc}')
+    if not isinstance(data, dict):
+        fail(f'{path.relative_to(ROOT)} must contain a JSON object')
+    return data
+
+
+def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> None:
+    module_json = directory / 'module.json'
+    module_php = directory / 'module.php'
+    if not module_json.is_file():
+        fail(f'Module directory {directory.name!r} has no module.json')
+    if not module_php.is_file():
+        fail(f'Module directory {directory.name!r} has no module.php')
+
+    for child in directory.iterdir():
+        if child.name in FORBIDDEN_MODULE_CHILDREN:
+            fail(
+                f'Module directory {directory.name!r} contains repository-root entry '
+                f'{child.name!r}'
+            )
+        if child.is_dir() and child.name in EXPECTED_MODULE_DIRECTORIES:
+            fail(
+                f'Module directory {directory.name!r} contains nested module directory '
+                f'{child.name!r}'
+            )
+
+    module = load_json(module_json)
+    module_id = module.get('id')
+    module_name = module.get('name')
+    if not isinstance(module_id, str) or GUID_PATTERN.fullmatch(module_id) is None:
+        fail(f'{directory.name}/module.json contains no valid id')
+    if not isinstance(module_name, str) or not module_name.strip():
+        fail(f'{directory.name}/module.json contains no valid name')
+    if module_id in module_ids:
+        fail(f'Duplicate module id {module_id}: {module_ids[module_id]} and {directory.name}')
+
+    feature_files = REQUIRED_FEATURE_MARKERS.get(directory.name, {})
+    for filename, markers in feature_files.items():
+        feature_path = directory / filename
+        if not feature_path.is_file():
+            fail(f'Missing required feature file: {directory.name}/{filename}')
+        feature_content = feature_path.read_text(encoding='utf-8')
+        for marker in markers:
+            if marker not in feature_content:
+                fail(
+                    f'{directory.name}/{filename} is missing required feature marker '
+                    f'{marker!r}'
+                )
+
+    module_ids[module_id] = directory.name
+
+
+def main() -> None:
+    library = load_json(ROOT / 'library.json')
+    library_id = library.get('id')
+    if not isinstance(library_id, str) or GUID_PATTERN.fullmatch(library_id) is None:
+        fail('library.json contains no valid id')
+
+    for filename in ['module.php', 'module.json', 'form.json', 'locale.json']:
+        if (ROOT / filename).exists():
+            fail(f'Obsolete module file in library root: {filename}')
+
+    visible_directories = {
+        path.name
+        for path in ROOT.iterdir()
+        if path.is_dir() and not path.name.startswith('.')
+    }
+    unexpected_directories = visible_directories - EXPECTED_MODULE_DIRECTORIES - ALLOWED_LIBRARY_DIRECTORIES
+    if unexpected_directories:
+        fail(
+            'Unexpected visible library directories: '
+            + ', '.join(sorted(unexpected_directories))
+        )
+
+    missing_directories = EXPECTED_MODULE_DIRECTORIES - visible_directories
+    if missing_directories:
+        fail('Missing module directories: ' + ', '.join(sorted(missing_directories)))
+
+    module_ids: dict[str, str] = {}
+    for module_name in sorted(EXPECTED_MODULE_DIRECTORIES):
+        validate_module_directory(ROOT / module_name, module_ids)
+
+    if len(module_ids) != len(EXPECTED_MODULE_DIRECTORIES):
+        fail(
+            f'Expected {len(EXPECTED_MODULE_DIRECTORIES)} modules, '
+            f'validated {len(module_ids)}'
+        )
+
+    print(f'Validated library {library_id}: {len(module_ids)} unique modules')
+
+
+if __name__ == '__main__':
+    main()
