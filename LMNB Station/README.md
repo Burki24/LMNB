@@ -112,7 +112,7 @@ Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `M
 
 Die Variable `HistoryHtml` enthält dieselben Zeitraum-Schaltflächen und dieselbe freie Datumswahl wie die HTML-SDK-Kachel der Stationsinstanz. Ein Wechsel in einer der beiden Darstellungen wird in den Instanzattributen gespeichert und beim nächsten automatischen Verlaufsabruf weiterverwendet.
 
-Die Webinhalt-Variable ruft keine frei wählbaren Modulmethoden auf. Sie sendet ausschließlich die beiden freigegebenen Aktionen `SelectHistoryPreset` und `ApplyCustomHistoryRange` als JSON-POST an einen individuellen WebHook der Stationsinstanz. Der Hook-Pfad enthält ein zufälliges Token, akzeptiert nur begrenzte Anfragegrößen, prüft alle Aktions- und Datumswerte erneut serverseitig und begrenzt unmittelbar aufeinanderfolgende Aufrufe.
+Die Webinhalt-Variable ruft keine frei wählbaren Modulmethoden auf. Sie sendet ausschließlich die beiden freigegebenen Aktionen `SelectHistoryPreset` und `ApplyCustomHistoryRange` als token-geschützten POST an einen individuellen WebHook der Stationsinstanz. Der Transport verwendet keine Browser-Anmeldedaten und ist für den isolierten Ursprung des Symcon-Webinhalt-Frames CORS-kompatibel; eine einfache `text/plain`-Anfrage vermeidet unnötige Preflight-Abfragen. Der Hook-Pfad enthält ein zufälliges Token, akzeptiert nur begrenzte Anfragegrößen, prüft alle Aktions- und Datumswerte erneut serverseitig und begrenzt unmittelbar aufeinanderfolgende Aufrufe.
 
 Für die Visualisierung kann daher wahlweise die Stationsinstanz oder die Variable **Historische Messwertverläufe** eingebunden werden. Die Instanzkachel behält ihren zusätzlichen Abstand zur Symcon-Titelleiste; die Webinhalt-Variable nutzt die gesamte eigene Inhaltsfläche ohne diesen Abstand.
 

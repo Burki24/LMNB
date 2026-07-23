@@ -300,11 +300,18 @@ class LMNBStation extends IPSModuleStrict
 
     protected function ProcessHookData(): void
     {
+        $this->sendHistoryHookCorsHeaders();
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, max-age=0');
 
-        if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
-            header('Allow: POST');
+        $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
+        if ($requestMethod === 'OPTIONS') {
+            http_response_code(204);
+            return;
+        }
+
+        if ($requestMethod !== 'POST') {
+            header('Allow: POST, OPTIONS');
             $this->sendHistoryHookResponse(
                 405,
                 false,
@@ -485,8 +492,20 @@ class LMNBStation extends IPSModuleStrict
         return true;
     }
 
+    private function sendHistoryHookCorsHeaders(): void
+    {
+        // Web-content variables are rendered in an isolated iframe context.
+        // The unguessable hook token is the authorization boundary; browser
+        // credentials are intentionally not used for these requests.
+        header('Access-Control-Allow-Origin: *');
+        header('Access-Control-Allow-Methods: POST, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type, Accept');
+        header('Access-Control-Max-Age: 600');
+    }
+
     private function sendHistoryHookResponse(int $statusCode, bool $success, string $notice = ''): void
     {
+        $this->sendHistoryHookCorsHeaders();
         http_response_code($statusCode);
         echo $this->encodeJson(
             [

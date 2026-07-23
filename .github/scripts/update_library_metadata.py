@@ -21,6 +21,13 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--sha", required=True)
     parser.add_argument("--date", required=True, type=int)
     parser.add_argument("--increment", required=True, type=int)
+    parser.add_argument(
+        "--base-version",
+        help=(
+            "Version to increment instead of the possibly overwritten version "
+            "from the working-tree library.json."
+        ),
+    )
     return parser.parse_args()
 
 
@@ -74,8 +81,9 @@ def main() -> None:
 
     library = load_library(args.file)
 
-    previous_version = library.get("version")
-    new_version = calculate_version(previous_version, args.increment)
+    file_version = library.get("version")
+    base_version = args.base_version if args.base_version is not None else file_version
+    new_version = calculate_version(base_version, args.increment)
     new_build = calculate_build(args.sha)
 
     library["version"] = new_version
@@ -90,7 +98,7 @@ def main() -> None:
 
     print(
         f"Updated {args.file}: "
-        f"version {previous_version} -> {new_version}, "
+        f"file version {file_version}, base version {base_version} -> {new_version}, "
         f"build {new_build}, date {args.date}"
     )
 

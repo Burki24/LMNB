@@ -5,6 +5,23 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.30] - 2026-07-23
+
+### Behoben
+
+- Die Bedienelemente der Webinhalt-Variable `HistoryHtml` erreichen den Modul-WebHook nun auch aus dem von Symcon isolierten Webinhalt-Frame.
+- Hook-Antworten enthalten die erforderlichen CORS-Header; optionale Browser-Preflight-Anfragen werden mit `204 No Content` beantwortet.
+- Das JavaScript löst die Hook-URL robust über Dokumentbasis oder Referrer auf, keine Browser-Anmeldedaten und einen CORS-safelisted `text/plain`-POST.
+- Fehlgeschlagene Transportaufrufe werden zusätzlich in der Browserkonsole protokolliert, während die Visualisierung weiterhin einen verständlichen Hinweis anzeigt.
+- Die GitHub Action leitet die nächste Versionsnummer jetzt vom vorherigen Branch-Stand ab. Eine in einem Arbeits-ZIP ältere `library.json` kann die fortlaufende Version daher nicht mehr wiederholt auf `1.14` zurücksetzen.
+
+### Dokumentation und Qualitätssicherung
+
+- Haupt-README und README der LMNB-Station erläutern den korrigierten WebHook-Transport.
+- Ein neuer Regressionstest prüft, dass eine Arbeitskopie mit einer zurückgesetzten Version ausgehend vom vorherigen Branch-Stand korrekt weitergezählt wird.
+- Die Strukturprüfung kontrolliert die CORS-/OPTIONS-Behandlung, den safelisted Webinhalt-Transport und die robuste Versionsbasis.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+
 ## [1.29] - 2026-07-23
 
 ### Hinzugefügt

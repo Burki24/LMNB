@@ -34,6 +34,8 @@ REQUIRED_FEATURE_MARKERS = {
             "'timespan' => 'custom'",
             "$this->RegisterHook($this->historyHookAddress())",
             'protected function ProcessHookData(): void',
+            'Access-Control-Allow-Origin: *',
+            "$requestMethod === 'OPTIONS'",
         ],
         'README.md': [
             '`StationInfoHtml`',
@@ -52,7 +54,15 @@ REQUIRED_FEATURE_MARKERS = {
         'visualization/history-tile.html': ['{{HISTORY_CSS}}', '{{HISTORY_SCRIPT}}', '{{INITIAL_MESSAGE}}'],
         'visualization/history-web-content.html': ['{{HOOK_URL}}', '{{REQUEST_ERROR}}', '{{INITIAL_CONTENT}}'],
         'visualization/history.css': ['.lmnb-history'],
-        'visualization/history.js': ['function handleMessage', 'lmnbDispatchHistoryAction', "fetch(window.LMNB_HISTORY_WEBHOOK"],
+        'visualization/history.js': [
+            'function handleMessage',
+            'lmnbDispatchHistoryAction',
+            'function lmnbResolveHistoryHookUrl(path)',
+            'document.referrer',
+            'lmnbResolveHistoryHookUrl(window.LMNB_HISTORY_WEBHOOK)',
+            "'Content-Type': 'text/plain;charset=UTF-8'",
+            "credentials: 'omit'",
+        ],
         'visualization/station-info.css': ['.lmnb-station-info'],
     },
     'LMNB Uebersicht': {
@@ -164,6 +174,30 @@ def main() -> None:
             f'Expected {len(EXPECTED_MODULE_DIRECTORIES)} modules, '
             f'validated {len(module_ids)}'
         )
+
+    repository_markers = {
+        '.github/workflows/update-library-metadata.yml': [
+            '--base-version',
+            'base_version=$(git show',
+            'python3 .tests/test_update_library_metadata.py',
+        ],
+        '.github/scripts/update_library_metadata.py': [
+            '"--base-version"',
+            'base_version = args.base_version',
+        ],
+        '.tests/test_update_library_metadata.py': [
+            "base_version='1.14'",
+            "updated['version'] != '1.15'",
+        ],
+    }
+    for filename, markers in repository_markers.items():
+        path = ROOT / filename
+        if not path.is_file():
+            fail(f'Missing required repository file: {filename}')
+        content = path.read_text(encoding='utf-8')
+        for marker in markers:
+            if marker not in content:
+                fail(f'{filename} is missing required marker {marker!r}')
 
     print(f'Validated library {library_id}: {len(module_ids)} unique modules')
 

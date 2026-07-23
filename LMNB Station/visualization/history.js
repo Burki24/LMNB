@@ -121,18 +121,44 @@ function lmnbSetHistoryLoading(loading) {
     return root;
 }
 
+function lmnbResolveHistoryHookUrl(path) {
+    const bases = [document.baseURI, document.referrer, window.location.href];
+
+    for (const base of bases) {
+        if (typeof base !== 'string' || base === '') {
+            continue;
+        }
+
+        try {
+            const url = new URL(path, base);
+            if (url.protocol === 'http:' || url.protocol === 'https:') {
+                return url.toString();
+            }
+        } catch (error) {
+            // Try the next browser-provided base URL.
+        }
+    }
+
+    return path;
+}
+
 async function lmnbDispatchHistoryAction(action, value) {
     if (window.LMNB_HISTORY_MODE === 'webhook') {
         if (typeof window.LMNB_HISTORY_WEBHOOK !== 'string' || window.LMNB_HISTORY_WEBHOOK === '') {
             throw new Error('History WebHook is not configured.');
         }
 
-        const response = await fetch(window.LMNB_HISTORY_WEBHOOK, {
+        const hookUrl = lmnbResolveHistoryHookUrl(window.LMNB_HISTORY_WEBHOOK);
+        const response = await fetch(hookUrl, {
             method: 'POST',
-            credentials: 'same-origin',
+            mode: 'cors',
+            credentials: 'omit',
             cache: 'no-store',
+            referrerPolicy: 'no-referrer',
             headers: {
-                'Content-Type': 'application/json',
+                // text/plain keeps the request CORS-safelisted and avoids a
+                // preflight from Symcon's isolated web-content iframe.
+                'Content-Type': 'text/plain;charset=UTF-8',
                 'Accept': 'application/json'
             },
             body: JSON.stringify({action, value})
@@ -197,7 +223,8 @@ function lmnbSelectHistoryPreset(preset) {
 
     lmnbSetHistoryLoading(true);
 
-    lmnbDispatchHistoryAction('SelectHistoryPreset', preset).catch(() => {
+    lmnbDispatchHistoryAction('SelectHistoryPreset', preset).catch((error) => {
+        console.error('LMNB history request failed:', error);
         lmnbShowHistoryClientError();
     });
 }
@@ -236,7 +263,8 @@ function lmnbApplyCustomHistoryRange(event) {
 
     lmnbSetHistoryLoading(true);
 
-    lmnbDispatchHistoryAction('ApplyCustomHistoryRange', JSON.stringify(payload)).catch(() => {
+    lmnbDispatchHistoryAction('ApplyCustomHistoryRange', JSON.stringify(payload)).catch((error) => {
+        console.error('LMNB history request failed:', error);
         lmnbShowHistoryClientError();
     });
 }
