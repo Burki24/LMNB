@@ -1,0 +1,16 @@
+{
+    "id": "{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}",
+    "name": "LMNB Api",
+    "type": 2,
+    "vendor": "SenMVKU Berlin",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [
+        "{691BD341-39A4-B11C-58E9-F8CE2FE0FA58}"
+    ],
+    "implemented": [
+        "{A3E591AB-BA98-EC5E-5698-65B05B4787C0}"
+    ],
+    "prefix": "LMNBSP",
+    "url": ""
+}

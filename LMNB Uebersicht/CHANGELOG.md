@@ -1,0 +1,254 @@
+# Changelog
+
+Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden in dieser Datei dokumentiert.
+
+Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
+
+
+## [1.19] - 2026-07-22
+
+### Dokumentation
+
+- Alle vier modulspezifischen README-Dateien wurden gegen den aktuellen Implementierungsstand geprüft und ergänzt.
+- Die Haupt-README verweist nun ausdrücklich auf die Dokumentation von **LMNB Api**, **LMNB Konfigurator**, **LMNB Station** und **LMNB Übersicht**.
+- Der API-Splitter dokumentiert die von den einzelnen Kindmodulen verwendeten Befehle.
+- Stations- und Übersichtsmodul beschreiben ihre Konfigurationsbereiche sowie die für die Visualisierung vorgesehenen Instanz- und Webinhalt-Objekte.
+- Der Konfigurator erläutert die Abgrenzung zwischen Stationsanlage und separat anzulegender Berliner Übersicht.
+
+
+## [1.18] - 2026-07-22
+
+### Hinzugefügt
+
+- Konfigurierbare LQI- und Überschreitungswarnungen in der LMNB-Übersicht.
+- LQI-Warnstufe von 1 bis 6 mit optionaler Benachrichtigung ausschließlich bei Verschlechterungen innerhalb des Warnbereichs.
+- Annäherungswarnung für zulässige jährliche Überschreitungszahlen anhand eines prozentualen Ausschöpfungsgrades und/oder einer verbleibenden Restanzahl.
+- Getrennte Warnstufen für vollständig ausgeschöpfte und bereits überschrittene Jahreskontingente.
+- Zustandsorientierte Push-Benachrichtigungen über eine auswählbare Kachelvisualisierung mit optionalem Sprungziel, Erinnerungsintervall und Entwarnung.
+- Neue Statusvariablen `WarningActive`, `ActiveWarningCount`, `WarningDetails` und `LastWarning` in der LMNB-Übersicht.
+- Testfunktion für die Benachrichtigungskonfiguration der Übersicht.
+
+### Geändert
+
+- Eine LQI-Meldung wird beim erstmaligen Erreichen der Warnstufe sowie bei einer weiteren Verschlechterung ausgelöst. Verbesserungen innerhalb des Warnbereichs können optional ebenfalls gemeldet werden.
+- Überschreitungswarnungen werden erst bei Aktivierung oder beim Wechsel in eine höhere Stufe erneut gesendet; unveränderte Zustände erzeugen nur bei konfiguriertem Erinnerungsintervall weitere Meldungen.
+- Warnungszustände werden nur nach einem erfolgreichen Gesamtabruf neu bewertet, damit vorübergehende API-Fehler keine falsche Entwarnung auslösen.
+
+
+## [1.17] - 2026-07-22
+
+### Hinzugefügt
+
+- Responsiver Komponenten- und Schadstoffkatalog in der LMNB-Übersicht.
+- Zusammenführung der Kernkomponenten aus `/api/cores` mit Einheiten, Messperioden und verfügbaren Messreihen aus `/api/components`.
+- Getrennte Darstellung der vom Modul unterstützten Luftschadstoffe und weiterer von der API gelieferter Messkomponenten.
+- Kartenansicht mit Kerncode, Formel/Kurzbezeichnung, Beschreibung, Einheit, Messperioden, Aktiv-/Archivstatus und aufklappbarer Liste der Messreihen.
+- Neue Statusvariablen `ComponentCatalogHtml` und `ComponentCatalogDataTime`.
+
+### Geändert
+
+- Die LMNB-Übersicht lädt Komponenten- und Kernkomponentenmetadaten gemeinsam mit den übrigen Übersichtsdaten.
+- Hauptdokumentation und Modulbeschreibung wurden um den Komponenten- und Schadstoffkatalog ergänzt.
+
+
+## [1.16] - 2026-07-22
+
+### Hinzugefügt
+
+- Benutzerdefinierte Warnungen in der LMNB-Station auf Basis des vorhandenen Datenstatus und eigener Schadstoffgrenzwerte.
+- Konfigurierbare Push-Benachrichtigungen über eine ausgewählte Symcon-Kachelvisualisierung mit optionalem Sprungziel.
+- Getrennte Warnoptionen für verzögerte Messwerte, fehlende Messwerte und gestörte API-Abrufe.
+- Individuelle Obergrenze und Hysterese je ausgewählter Messkomponente.
+- Optionale Wiederholung weiterhin aktiver Warnungen sowie Entwarnung, sobald alle Warnzustände aufgehoben sind.
+- Neue Statusvariablen `WarningActive`, `ActiveWarningCount`, `WarningDetails` und `LastWarning`.
+- Testfunktion für die konfigurierte Push-Benachrichtigung.
+
+### Geändert
+
+- Grenzwertwarnungen werden nur anhand gültiger Komponentenstände neu bewertet. Bei einem vorübergehenden Abruffehler bleibt eine bereits aktive Grenzwertwarnung bestehen, bis wieder ein gültiger Messwert vorliegt.
+- Benachrichtigungen werden zustandsorientiert versendet und nicht bei jedem Aktualisierungszyklus erneut ausgelöst. Das optionale Wiederholungsintervall kann dieses Verhalten gezielt ergänzen.
+- Warnungen werden zusätzlich im Symcon-Log dokumentiert; ohne ausgewählte Kachelvisualisierung bleiben Statusvariablen und Logeintrag funktionsfähig.
+
+## [1.15] - 2026-07-22
+
+### Hinzugefügt
+
+- Komponentenbezogene Messwert-Aktualitäts- und Störungserkennung in der LMNB-Station.
+- Konfigurierbare Zeitgrenze `StaleAfterMinutes`; standardmäßig gelten Messwerte nach 180 Minuten als verzögert.
+- Neue Statusvariablen `DataStatus`, `DataCurrent`, `MeasurementFault`, `LastMeasurementAge` und `MissingComponents` mit nativen Symcon-Darstellungen.
+- Minütliche Neubewertung des maximalen Messwertalters, auch wenn der zyklische API-Abruf deaktiviert ist.
+- Zwischenspeicherung des letzten bekannten Messzeitpunkts je ausgewählter Komponente.
+
+### Geändert
+
+- Ein erfolgreicher API-Abruf ohne numerischen Wert wird nicht mehr pauschal als Modul-Kommunikationsfehler behandelt, sondern als teilweise oder vollständig fehlender Messwert ausgewiesen.
+- Numerische Nullwerte bleiben gültige Messwerte; `null`, fehlende und nicht numerische Werte werden als fehlend erkannt.
+- Der Status „Verzögert“ und die Störungsvariable werden erst gesetzt, wenn mindestens der jeweils letzte Wert einer ausgewählten Komponente die konfigurierte Altersgrenze überschreitet. Ein aktueller Wert einer anderen Komponente kann dies nicht verdecken.
+- Bei API-Fehlern bleiben vorhandene Messwerte und deren letzte Zeitstempel erhalten; der Datenstatus weist den Abruffehler separat aus.
+
+
+## [1.14] - 2026-07-22
+
+### Hinzugefügt
+
+- Interaktive HTML-SDK-Kachel für historische Messwertverläufe der LMNB-Station.
+- Direkte Zeitraumwahl zwischen 24 Stunden, 7 Tagen, 31 Tagen, aktuellem Monat sowie Monats- und Jahreswerten seit Aufzeichnungsbeginn.
+- Responsive Schaltflächenleiste mit Auswahlfeld für schmale Darstellungen und sichtbarem Ladezustand.
+- Die zuletzt in der Kachel gewählte Zeitspanne wird instanzbezogen gespeichert und auch vom Verlaufstimer weiterverwendet.
+
+### Behoben
+
+- Die interaktive Stationskachel reserviert oberhalb ihres Inhalts den Bereich der nativen Symcon-Kachelüberschrift. Eigene Überschrift und Zeitraumwahl werden dadurch nicht mehr von der Symcon-Titelleiste überdeckt und bleiben bedienbar.
+- Mausrad- und Touch-Scrollbewegungen bleiben innerhalb der interaktiven Stationskachel gekapselt, solange dort weiterer Inhalt in Bewegungsrichtung vorhanden ist. Am oberen beziehungsweise unteren Ende wird die Scrollbewegung wieder an die übergeordnete Symcon-Seite weitergegeben.
+
+### Geändert
+
+- `HistoryPreset` bleibt der konfigurierte Standardzeitraum; Änderungen daran setzen die Laufzeitauswahl der Kachel gezielt auf den neuen Standard zurück.
+- Die bisherige Webinhalt-Variable `HistoryHtml` bleibt als statische, abwärtskompatible Darstellung erhalten.
+- Fehlgeschlagene Zeitraumwechsel belassen die zuletzt verfügbaren Daten in der Kachel und zeigen einen Hinweis an.
+
+
+## [1.13] - 2026-07-22
+
+### Hinzugefügt
+
+- Berlinweiter Schadstoffvergleich in der LMNB-Übersicht als responsive Webinhalt-Variable.
+- Konfigurierbare Auswahl von PM10, PM2,5, NO₂, O₃, CO, NO, NOₓ, SO₂, Benzol, Toluol und EBC; PM10, PM2,5, NO₂ und O₃ sind standardmäßig aktiviert.
+- Je Schadstoff werden der jüngste Stundenwert aller aktiven Stationen, der höchste und niedrigste Wert, der Berliner Mittelwert sowie eine vollständige absteigende Stationsrangliste angezeigt.
+- Stationskarten zeigen Messwert, Einheit, individuellen Messzeitpunkt, Abweichung vom Berliner Mittelwert und einen relativen Vergleichsbalken.
+- Schadstoffe ohne auswertbare aktuelle Stundenwerte werden dynamisch aus der Ranglistenansicht ausgeblendet und separat benannt.
+
+
+## [1.12] - 2026-07-22
+
+### Behoben
+
+- Die LMNB-Station kommuniziert in `ApplyChanges()` und beim Aufbau des Konfigurationsformulars nicht mehr direkt mit dem API-Splitter. Die Initialisierung erfolgt nach `IPS_KERNELSTARTED`, `FM_CONNECT` beziehungsweise `IM_CONNECT` zeitversetzt über einen eigenen Timer.
+- Während Kernelstart und Repository-/Modulupdates wird dadurch nicht mehr auf eine noch nicht verfügbare Parent-Schnittstelle zugegriffen.
+- Historische SVG-Diagramme verwenden vollständig namespacete CSS-Klassen sowie explizite Inline-Attribute für Linie, Raster und Achsen. Dadurch können Symcon-Stile die Verlaufslinie nicht mehr füllen oder anderweitig verfälschen.
+- Das Konfigurationsformular nutzt ausschließlich zwischengespeicherte Stationsmetadaten und wird nach erfolgreicher verzögerter Initialisierung automatisch neu geladen.
+
+
+## [1.11] - 2026-07-22
+
+### Behoben
+
+- SVG-Koordinaten der historischen Diagramme werden unabhängig von der Server-Ländereinstellung mit Dezimalpunkt erzeugt; dadurch entstehen unter deutscher Locale keine fehlerhaften Zickzack-Kurven mehr.
+- Das Konfigurationsformular verwendet während eines Modulupdates vorhandene Stations- und Komponentenmetadaten aus dem Cache und löst keine sichtbare Interface-Warnung mehr aus.
+- Historische Diagramme erhalten mehr Mindestbreite, eine klarere Linienführung, dezente Rasterlinien und eine Markierung des jüngsten Messpunkts.
+
+
+## [1.10] - 2026-07-22
+
+### Hinzugefügt
+
+- Optionale historische Messwertverläufe in der LMNB-Station.
+- Responsive Webinhalt-Darstellung mit separater Grafik je Messkomponente.
+- Voreinstellungen für 24 Stunden, 7 Tage, 31 Tage, den aktuellen Monat sowie Monats- und Jahreswerte seit Aufzeichnungsbeginn.
+- Eigene Komponentenauswahl und separates Aktualisierungsintervall für historische Werte.
+- Kennzahlen für aktuellen, minimalen, mittleren und maximalen Wert sowie den ausgewerteten Zeitraum.
+- Transparenter Hintergrund und automatische Anpassung an helle und dunkle Visualisierungen.
+- Historische Verläufe können auch für inaktive Stationen abgerufen werden, sofern die API Daten bereitstellt.
+
+## [1.9] - 2026-07-22
+
+### Geändert
+
+- Stationskarten werden innerhalb jeder Schadstoff-/Grenzwertgruppe absteigend nach der Anzahl der Überschreitungen sortiert.
+- Bei identischer Überschreitungszahl erfolgt die Sortierung nach Stationsname.
+- Die bestehende Trennung nach Schadstoff, Bewertungszeitraum und Grenz-/Zielwert bleibt erhalten.
+
+## [1.8] - 2026-07-22
+
+### Geändert
+
+- Stationskarten der Überschreitungsübersicht zeigen den vollständigen Stationsnamen aus der API, beispielsweise `085 Friedrichshagen`, statt nur der Stationsnummer.
+- Die Verarbeitung der Stationsmetadaten wurde von der allgemeinen Messdaten-Normalisierung getrennt, damit Listenfelder wie `lqis` nicht fälschlich als verschachtelte Datensätze behandelt werden.
+
+## [1.7] - 2026-07-22
+
+### Geändert
+
+- Überschreitungsübersicht verständlich nach Schadstoff, Bewertungszeitraum und Grenz-/Zielwert gruppiert.
+- Schwellenwerte werden mit der passenden Konzentrationseinheit dargestellt.
+- Überschreitungszahlen werden ausdrücklich als Stunden- oder Tageszählwerte erläutert und nicht mehr mit Konzentrationsmesswerten verwechselt.
+- Stationskarten zeigen erfasste Fälle sowie die verbleibende oder überschrittene zulässige Jahresanzahl.
+- Messreihen mit dem Wert `0` werden in der HTML-Übersicht als ausgeblendete Nullwerte erklärt.
+
+## [1.6] - 2026-07-22
+
+### Hinzugefügt
+
+- Responsive Webinhalt-Variable für veröffentlichte Meldungen.
+- Responsive Webinhalt-Variable für Überschreitungszahlen mit Kennzahlen, Statuskarten und Fortschrittsanzeigen.
+- Transparenter Hintergrund sowie automatische Anpassung an helle und dunkle Visualisierungen.
+- Sichere HTML-Aufbereitung mit maskierten Inhalten und anklickbaren HTTP-/HTTPS-Links.
+
+## [1.5] - 2026-07-22
+
+### Hinzugefügt
+
+- Übernahme der aktuell veröffentlichten Meldungen aus `/api/alerts` in die LMNB-Übersicht.
+- Aufbereitung von HTML-Meldungstexten als lesbarer Text unter Erhalt von HTTP-Links.
+- Auswertung der kumulierten Überschreitungszahlen aus `/api/exceeds/data`.
+- Vergleich mit den aktiven Definitionen und zulässigen Überschreitungszahlen aus `/api/exceeds`.
+- Separate Anzeige von Stationen und Messreihen mit Überschreitungen sowie bereits überschrittenen zulässigen Höchstzahlen.
+
+### Geändert
+
+- Dokumentation der LMNB-Übersicht und Haupt-README um Meldungen und Kurzzeit-Ziel- und Grenzwerte erweitert.
+
+## [1.3] - 2026-07-22
+
+### Geändert
+
+- Abgewählte Messwertvariablen der Stationsinstanz bleiben erhalten und werden nicht mehr aktualisiert.
+- Erhaltene Variablen können einzeln über eine bestätigungspflichtige Aktion gelöscht werden.
+- Beschriftungen und Dokumentation wurden an das selbstbestimmte Variablenmanagement angepasst.
+
+## [1.2] - 2026-07-22
+
+### Hinzugefügt
+
+- Zentrales Changelog für die Library.
+- Vollständige Installations-, Architektur- und Nutzungshinweise in der Hauptdokumentation.
+- Einheitlich aufgebaute Dokumentationen für API-Splitter, Konfigurator, Station und Übersicht.
+- Dokumentation der automatischen Versions-, Build- und Datumsverwaltung durch GitHub Actions.
+
+### Geändert
+
+- Modulbeschreibungen, Statuscodes, öffentliche Funktionen und Statusvariablen wurden an den aktuellen Implementierungsstand angeglichen.
+- Entwicklungs- und Testablauf mit GitHub Desktop wurde dokumentiert.
+
+## [1.1] - 2026-07-22
+
+### Hinzugefügt
+
+- Automatische Aktualisierung von `version`, `build` und `date` in `library.json` bei Quell-Commits auf `dev`.
+- API-Splitter für die öffentliche Berliner Luftdaten-API.
+- Konfigurator zum Anzeigen und Anlegen von Messstationen.
+- Optionaler Filter für inaktive und historische Stationen.
+- Stationsmodul mit auswählbaren Messkomponenten und zyklischer Aktualisierung.
+- Berliner LQI-Übersicht mit höchstem Index, bestimmenden Komponenten und Verteilung der Stationen auf die LQI-Stufen.
+- Automatische Reaktion der Kindmodule auf das Verbinden und Trennen des API-Splitters.
+
+### Geändert
+
+- Sämtliche Module basieren auf `IPSModuleStrict` und setzen Symcon 8.1 voraus.
+- Statusvariablen verwenden ausschließlich native Symcon-Darstellungen; klassische Variablenprofile werden nicht angelegt.
+- Statische Konfigurationselemente wurden in die jeweiligen `form.json`-Dateien ausgelagert.
+- Datenfluss zwischen API-Splitter und Kindmodulen wurde vereinheitlicht und abgesichert.
+
+### Behoben
+
+- Kompatibilitätsprobleme beim nachträglichen Verbinden neuer Instanzen mit dem API-Splitter.
+- Verarbeitung der verschachtelten Antwortstruktur von `/lqis/data`.
+- Fehlerhafte Status-Icons und fehlende Datenflussdefinitionen.
+- Ungültige oder nicht verbundene Parent-Instanzen werden ohne PHP-Warnungen behandelt.
+
+## [1.0] - 2026-07-20
+
+### Hinzugefügt
+
+- Grundgerüst der Library mit den Modulen `LMNB Api`, `LMNB Konfigurator`, `LMNB Station` und `LMNB Uebersicht`.
+- Grundlegende Modul- und Library-Metadaten.

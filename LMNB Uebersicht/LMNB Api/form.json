@@ -1,0 +1,30 @@
+{
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "API: https://luftdaten.berlin.de/api"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "Timeout",
+            "caption": "Timeout",
+            "suffix": " seconds",
+            "minimum": 1,
+            "maximum": 60
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Test API connection",
+            "onClick": "echo LMNBSP_TestConnection($id);"
+        }
+    ],
+    "status": [
+        {
+            "code": 200,
+            "icon": "error",
+            "caption": "API communication error"
+        }
+    ]
+}

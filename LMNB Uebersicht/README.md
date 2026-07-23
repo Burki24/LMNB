@@ -1,207 +1,102 @@
-# LMNB Übersicht
+# Luftmessnetz Berlin LMNB
 
-Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex, veröffentlichte Meldungen, die Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte sowie einen berlinweiten Schadstoffvergleich zusammen und stellt einen Komponenten- und Schadstoffkatalog bereit.
+Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Sie stellt aktuelle Messwerte ausgewählter Stationen sowie eine berlinweite Luftqualitätsübersicht bereit.
 
-## Funktionsumfang
+Die Library setzt **Symcon ab Version 8.1** voraus, verwendet durchgehend `IPSModuleStrict` und legt Statusvariablen ausschließlich mit den nativen Symcon-Darstellungen an. Klassische Variablenprofile werden nicht verwendet.
 
-- Ermittlung des höchsten aktuellen LQI im Berliner Messnetz
-- Anzeige aller Stationen mit dem höchsten Index
-- Ermittlung der bestimmenden Schadstoffkomponenten
-- Anzeige des gemeinsamen Messzeitpunkts
-- Anzahl ausgewerteter und nicht abschließend bewertbarer Stationen
-- Verteilung der Stationen auf die LQI-Stufen 1 bis 6
-- Übernahme der aktuell veröffentlichten Meldungen aus der API
-- Responsive HTML-Übersicht der Meldungen mit transparentem Hintergrund und automatischer Hell-/Dunkel-Anpassung
-- Auswertung der kumulierten Überschreitungszahlen des laufenden Kalenderjahres
-- Responsive HTML-Übersicht der Überschreitungszahlen mit Erläuterung, Gruppierung nach Schadstoff/Grenzwert, Schwellenwerten, Einheiten und Fortschrittsanzeige
-- Vergleich der Überschreitungszahlen mit der jeweils zulässigen Anzahl
-- Berlinweiter Vergleich der jüngsten Stundenwerte ausgewählter Schadstoffe über alle aktiven Stationen
-- Rangliste je Schadstoff mit höchstem Wert, Berliner Mittelwert, niedrigstem Wert und vollständiger Stationsreihenfolge
-- Responsiver Komponenten- und Schadstoffkatalog aus `/api/cores` und `/api/components`
-- Karten je Kernkomponente mit Beschreibung, Einheit, Messperioden, Status und verfügbaren Messreihen
-- Zyklische und manuelle Aktualisierung
-- Automatische Reaktion auf Verbinden und Trennen des API-Splitters
-- Farbige native Symcon-Darstellung des LQI
-- Konfigurierbare LQI- und Überschreitungswarnungen mit Push-Benachrichtigung, Erinnerungen und Entwarnung
+## Module
+
+| Modul | Aufgabe |
+|---|---|
+| [LMNB Api](LMNB%20Api) | Zentraler REST-Zugriff auf die Berliner Luftdaten-API und einheitliche Fehlerbehandlung. |
+| [LMNB Konfigurator](LMNB%20Konfigurator) | Zeigt verfügbare Messstationen an und legt Stationsinstanzen an. |
+| [LMNB Station](LMNB%20Station) | Stellt aktuelle Messwerte und optionale historische Messwertverläufe einer Station bereit. |
+| [LMNB Übersicht](LMNB%20Uebersicht) | Fasst den Berliner Luftqualitätsindex, Meldungen und Überschreitungszahlen zusammen, vergleicht aktuelle Schadstoffwerte berlinweit, stellt einen Komponenten- und Schadstoffkatalog bereit und kann LQI- sowie Überschreitungswarnungen auslösen. |
+
+## Architektur und Datenfluss
+
+```text
+LMNB Konfigurator ─┐
+LMNB Station ──────┼── LMNB Api ── HTTPS ── luftdaten.berlin.de/api
+LMNB Übersicht ────┘
+```
+
+Die Kindmodule senden synchrone Anfragen an den gemeinsamen API-Splitter. Der Splitter übernimmt URL-Aufbau, HTTPS-Kommunikation, JSON-Decodierung und die einheitliche Rückgabe von Erfolgs- oder Fehlermeldungen.
+
+| Richtung | DataID |
+|---|---|
+| Kindmodul → API-Splitter | `{A3E591AB-BA98-EC5E-5698-65B05B4787C0}` |
+| API-Splitter → Kindmodul | `{691BD341-39A4-B11C-58E9-F8CE2FE0FA58}` |
 
 ## Voraussetzungen
 
-- Symcon ab Version 8.1
-- Verbundene Instanz **LMNB Api**
+- Symcon 8.1 oder neuer
+- Internetzugriff auf `https://luftdaten.berlin.de/api`
+- PHP-cURL-Unterstützung der Symcon-Installation
 
-## Konfiguration
+## Installation
 
-| Eigenschaft | Beschreibung | Standard |
-|---|---|---|
-| `UpdateInterval` | Aktualisierungsintervall in Minuten; `0` deaktiviert den Timer | `15` |
-| `ComparePM10`, `ComparePM2`, `CompareNO2`, `CompareO3` | Aufnahme der vier standardmäßig aktivierten Schadstoffe in den berlinweiten Vergleich | `true` |
-| `CompareCO`, `CompareNO`, `CompareNOX`, `CompareSO2`, `CompareCHB`, `CompareCHT`, `CompareEBC` | Weitere optional auswählbare Schadstoffe | `false` |
-| `WarningsEnabled` | Aktiviert LQI- und Überschreitungswarnungen | `false` |
-| `WarningVisualizationID` | Kachelvisualisierung für Push-Benachrichtigungen | `0` |
-| `WarningTargetID` | Optionales Sprungziel beim Antippen einer Benachrichtigung | `0` |
-| `WarnOnLQI`, `LQIWarningThreshold` | LQI-Warnung und auslösende Stufe von 1 bis 6 | `true`, `4` |
-| `LQIOnlyOnDeterioration` | Meldet innerhalb des Warnbereichs nur weitere Verschlechterungen | `true` |
-| `WarnOnExceedanceApproach` | Aktiviert die Annäherungswarnung für Jahreskontingente | `true` |
-| `ExceedanceWarningPercent` | Prozentuale Ausschöpfung, ab der gewarnt wird; `0` deaktiviert das Kriterium | `80` |
-| `ExceedanceWarningRemainingCount` | Verbleibende zulässige Fälle, ab denen gewarnt wird; `0` deaktiviert das Kriterium | `3` |
-| `WarnOnExceedanceLimitReached` | Warnt bei vollständiger Ausschöpfung | `true` |
-| `WarnOnExceedanceLimitExceeded` | Warnt bei Überschreitung der zulässigen Jahresanzahl | `true` |
-| `NotifyAllClear` | Sendet eine Entwarnung, wenn keine Warnung mehr aktiv ist | `true` |
-| `WarningReminderInterval` | Wiederholungsintervall in Minuten; `0` deaktiviert Erinnerungen | `0` |
+Die Library kann in der Symcon-Modulverwaltung über folgende Repository-URL eingebunden werden:
 
-Beim Anlegen einer neuen Instanz wird die Verbindung zum API-Splitter nach Abschluss des Verbindungsassistenten automatisch erkannt und die erste Aktualisierung ausgelöst.
-
-## Auswertung
-
-Die Übersicht lädt:
-
-- Stationsmetadaten über `GetStations`
-- aktuelle LQI-Daten über `GetLQIData`
-- veröffentlichte Meldungen über `GetAlerts`
-- Definitionen der Kurzzeit-Ziel- und Grenzwerte über `GetExceeds`
-- aktuelle Überschreitungszahlen über `GetExceedsData`
-- berlinweite Stundenwerte der ausgewählten Schadstoffe über `GetCoreData` mit `period=1h`, `timespan=lastday` und `stationgroup=all`
-- Kernkomponenten über `GetCores`
-- Messkomponenten und verfügbare Messreihen über `GetComponents`
-
-### Luftqualitätsindex
-
-Die Antwort von `/lqis/data` enthält pro Station ein verschachteltes Array mit dem Gesamt-LQI und den Einzelbewertungen der Komponenten. Das Modul übernimmt den expliziten Gesamtwert `component = lqi`. Ein `null`-Wert gilt als nicht bestimmbar.
-
-Die bestimmenden Komponenten sind diejenigen Einzelkomponenten, deren `grade` dem höchsten Gesamt-LQI der jeweiligen Spitzenstation entspricht.
-
-### Meldungen
-
-Die API kann Informations-, Warn- oder Fehlermeldungen mit Titel, Kurztext und HTML-Inhalt liefern. Das Modul wandelt den Inhalt in lesbaren Text um und erhält vorhandene HTTP-Links in Klammern.
-
-Eine leere Meldungsliste ist ein gültiger Zustand und wird als **Keine aktuellen Meldungen** dargestellt.
-
-Zusätzlich erzeugt das Modul eine Webinhalt-Variable mit einer responsiven Kartenansicht. Der Hintergrund bleibt transparent; Farben und Kontraste passen sich über CSS automatisch an helle und dunkle Visualisierungen an.
-
-### Kurzzeit-Ziel- und Grenzwerte
-
-`/exceeds/data` liefert pro Station und Messreihe die Anzahl der im laufenden Kalenderjahr erfassten Überschreitungen. Das Modul vergleicht diese Anzahl mit `maxCount` aus `/exceeds`.
-
-Dabei werden getrennt ausgewiesen:
-
-- Stationen mit mindestens einer erfassten Überschreitung
-- Stations-/Messreihen-Kombinationen mit mindestens einer Überschreitung
-- Kombinationen, bei denen die zulässige Überschreitungszahl bereits überschritten wurde
-- Detailzeilen im Format `Station – Komponente, Definition: aktuell von zulässig`
-
-Ein Messwert `null` bedeutet, dass für diese Stations-/Messreihen-Kombination kein auswertbarer Wert vorliegt. Ein Wert `0` ist gültig, wird aber nicht als erfasste Überschreitung gezählt.
-
-Die zusätzliche Webinhalt-Variable stellt die Jahreswerte verständlich gruppiert nach Schadstoff, Bewertungszeitraum und Grenz-/Zielwert dar. Die angezeigten Zahlen sind **Zählwerte von Überschreitungen** und keine Konzentrationsmesswerte. Der zugehörige Schwellenwert wird separat mit Einheit ausgegeben, beispielsweise `120 µg/m³`.
-
-Je nach Bewertungszeitraum werden die Zählwerte als Überschreitungsstunden oder Überschreitungstage bezeichnet. Pro Station wird der vollständige Stationsname aus der API angezeigt, beispielsweise `085 Friedrichshagen`. Zusätzlich wird dargestellt, wie viele Fälle bereits erfasst wurden und wie viele bis zur zulässigen Jahresanzahl verbleiben. Innerhalb jeder Schadstoff-/Grenzwertgruppe werden die Stationskarten absteigend nach der Anzahl der Überschreitungen sortiert; bei gleichem Wert folgt die Sortierung nach Stationsname. Station-Grenzwert-Kombinationen mit dem Wert `0` werden in der HTML-Übersicht bewusst ausgeblendet; dadurch erscheinen nur Schadstoffe, für die im laufenden Jahr tatsächlich mindestens eine Überschreitung erfasst wurde.
-
-Der Hintergrund ist transparent und die Darstellung reagiert auf Hell- und Dunkelmodus.
-
-### Berlinweiter Schadstoffvergleich
-
-Für jeden in der Instanzkonfiguration ausgewählten Schadstoff lädt das Modul die Stundenwerte der letzten 24 Stunden über `/cores/{code}/data`. Pro aktiver Messstation wird ausschließlich der jüngste gültige Stundenwert verwendet. Stationen ohne auswertbaren Wert erscheinen für den betreffenden Schadstoff nicht.
-
-Standardmäßig sind PM10, PM2,5, NO₂ und O₃ aktiviert. Zusätzlich können CO, NO, NOₓ, SO₂, Benzol, Toluol und EBC ausgewählt werden. Die dargestellten Schadstoffgruppen entstehen damit aus der Konfiguration und den tatsächlich verfügbaren API-Daten.
-
-Die responsive Webinhalt-Ansicht zeigt je Schadstoff:
-
-- höchsten Messwert einschließlich Station
-- Berliner Mittelwert aller einbezogenen Stationen
-- niedrigsten Messwert einschließlich Station
-- vollständige Rangliste von der höchsten zur niedrigsten Konzentration
-- Abweichung jeder Station vom Berliner Mittelwert
-- Messzeitpunkt jedes einzelnen Stationswertes
-- einen relativen Balken bezogen auf den höchsten Berliner Stationswert
-
-Die Balken dienen ausschließlich dem berlinweiten Vergleich und stellen keine Grenz- oder Zielwerte dar. Da jede Station ihren jeweils jüngsten verfügbaren Stundenwert liefert, können sich die Messzeitpunkte geringfügig unterscheiden.
-
-### Komponenten- und Schadstoffkatalog
-
-Der Katalog führt die Metadaten der beiden API-Ebenen zusammen:
-
-- `/api/cores` liefert Kernkomponenten beziehungsweise Schadstoffdefinitionen und deren Beschreibungen.
-- `/api/components` liefert die konkreten Messreihen mit Code, Einheit und Messperiode.
-
-Die responsive Webinhalt-Ansicht trennt die vom Stations- und Vergleichsmodul unterstützten Luftschadstoffe von weiteren durch die API gelieferten Messkomponenten. Jede Karte zeigt – soweit von der API vorhanden – Kerncode, Formel oder Kurzbezeichnung, ausführlichen Namen, Beschreibung, Einheit, Messperioden sowie Aktiv- oder Archivstatus. Die konkreten Messreihencodes können innerhalb der Karte aufgeklappt werden.
-
-Fehlen einzelne Metadaten in der API, bleibt die Komponente sichtbar und der fehlende Wert wird entsprechend gekennzeichnet. Dadurch ist der Katalog auch gegenüber neuen oder bislang unbekannten Komponenten robust.
-
-## LQI- und Überschreitungswarnungen
-
-Die Übersicht bewertet Warnungen ausschließlich nach einem erfolgreichen Gesamtabruf. Vorübergehende Kommunikationsfehler löschen dadurch keine bestehenden Warnzustände.
-
-Die LQI-Warnung wird aktiv, sobald der höchste Berliner LQI die konfigurierte Stufe erreicht. Beim ersten Erreichen und bei einer weiteren Verschlechterung wird einmalig benachrichtigt. Ist `LQIOnlyOnDeterioration` deaktiviert, werden auch Verbesserungen innerhalb des weiterhin aktiven Warnbereichs gemeldet. Unterhalb der Warnstufe wird der Zustand aufgehoben.
-
-Für jede Stations-/Messreihen-Kombination mit einer von der API gelieferten zulässigen Jahresanzahl wird der aktuelle Ausschöpfungsgrad berechnet. Die Annäherungswarnung greift, sobald mindestens eines der beiden konfigurierten Kriterien erfüllt ist:
-
-- prozentuale Ausschöpfung des Jahreskontingents
-- verbleibende Zahl zulässiger Überschreitungen
-
-Vollständige Ausschöpfung und tatsächliche Überschreitung bilden jeweils höhere Warnstufen. Beim Wechsel in eine höhere Stufe wird erneut benachrichtigt. Unveränderte Zustände werden nur wiederholt, wenn ein Erinnerungsintervall größer als `0` eingestellt ist.
-
-Auch ohne ausgewählte Kachelvisualisierung werden Warnungen in den Statusvariablen und im Symcon-Log dokumentiert.
-
-## LQI-Stufen
-
-| Wert | Bewertung |
-|---|---|
-| `0` | Nicht bestimmbar |
-| `1` | Sehr gut |
-| `2` | Gut |
-| `3` | Befriedigend |
-| `4` | Ausreichend |
-| `5` | Mangelhaft |
-| `6` | Ungenügend |
-
-## Statusvariablen
-
-| Ident | Typ | Beschreibung |
-|---|---|---|
-| `AirQualityIndex` | Integer | Höchster aktueller Berliner LQI |
-| `WorstStations` | String | Stationen mit dem höchsten aktuellen Index |
-| `DeterminingComponents` | String | Bestimmende Schadstoffkomponenten |
-| `LastMeasurement` | Integer | Jüngster Zeitstempel der ausgewerteten LQI-Daten |
-| `EvaluatedStations` | Integer | Anzahl der Stationen mit gültigem LQI |
-| `IndeterminateStations` | Integer | Anzahl nicht abschließend bewertbarer Stationen |
-| `StationsLQI1` bis `StationsLQI6` | Integer | Anzahl der Stationen je LQI-Stufe |
-| `LastSuccessfulUpdate` | Integer | Zeitpunkt des letzten erfolgreichen Gesamtabrufs |
-| `AlertCount` | Integer | Anzahl aktuell veröffentlichter Meldungen |
-| `AlertDetails` | String | Aufbereitete Meldungstexte |
-| `AlertHtml` | String | Responsive HTML-Übersicht der Meldungen mit Webinhalt-Darstellung |
-| `ExceedanceStations` | Integer | Anzahl Stationen mit mindestens einer erfassten Überschreitung |
-| `ExceedanceSeries` | Integer | Anzahl Stations-/Messreihen-Kombinationen mit Überschreitungen |
-| `ExceededAllowedCounts` | Integer | Anzahl Kombinationen oberhalb der zulässigen Überschreitungszahl |
-| `ExceedanceDetails` | String | Alle Kombinationen mit mindestens einer Überschreitung |
-| `ExceededAllowedCountDetails` | String | Kombinationen oberhalb der zulässigen Überschreitungszahl |
-| `ExceedanceHtml` | String | Responsive HTML-Übersicht der Überschreitungszahlen mit Webinhalt-Darstellung |
-| `ExceedanceDataTime` | Integer | Zeitstempel des jüngsten Überschreitungsdatensatzes |
-| `PollutantComparisonHtml` | String | Responsive Ranglistenansicht des berlinweiten Schadstoffvergleichs |
-| `PollutantComparisonDataTime` | Integer | Jüngster Zeitstempel der verwendeten Vergleichsdaten |
-| `ComponentCatalogHtml` | String | Responsiver Komponenten- und Schadstoffkatalog |
-| `ComponentCatalogDataTime` | Integer | Zeitpunkt der letzten erfolgreichen Katalogaufbereitung |
-| `WarningActive` | Boolean | Mindestens eine LQI- oder Überschreitungswarnung ist aktiv |
-| `ActiveWarningCount` | Integer | Anzahl aktiver Warnzustände |
-| `WarningDetails` | String | Details aller aktiven Warnzustände |
-| `LastWarning` | Integer | Zeitpunkt der letzten versendeten Warn- oder Erinnerungsmeldung |
-
-## Statuscodes
-
-| Code | Bedeutung |
-|---|---|
-| `102` | Instanz aktiv |
-| `200` | LMNB-API-Splitter ist nicht verbunden |
-| `201` | API-Kommunikationsfehler |
-| `202` | Ungültige API-Antwort |
-| `203` | Keine aktuellen LQI-Daten verfügbar |
-
-## Öffentliche Funktionen
-
-```php
-bool LMNBU_UpdateOverview(int $InstanzID);
-string LMNBU_UpdateOverviewMessage(int $InstanzID);
-string LMNBU_SendTestWarning(int $InstanzID);
+```text
+https://github.com/Burki24/IPS_LMNB
 ```
 
-`LMNBU_UpdateOverview()` aktualisiert alle Bereiche der Übersicht sofort. `LMNBU_UpdateOverviewMessage()` führt dieselbe Aktualisierung aus und gibt eine lokalisierte Ergebnismeldung für das Konfigurationsformular zurück.
+Der aktuelle Entwicklungsstand wird im Branch `dev` gepflegt.
 
-`LMNBU_SendTestWarning()` prüft die ausgewählte Kachelvisualisierung und sendet eine Testbenachrichtigung.
+## Erste Einrichtung
+
+1. Eine Instanz **LMNB Konfigurator** anlegen.
+2. Im Verbindungsassistenten eine Instanz **LMNB Api** erstellen oder eine vorhandene Instanz auswählen.
+3. Im Konfigurator die gewünschten aktiven Messstationen auswählen.
+4. Bei Bedarf die Option **Inaktive/historische Stationen anzeigen** aktivieren.
+5. Optional eine Instanz **LMNB Übersicht** anlegen und mit derselben **LMNB Api** verbinden.
+
+Neu verbundene Kindmodule erkennen den API-Splitter automatisch. Beim Trennen wird der Aktualisierungstimer beendet und der Modulstatus entsprechend gesetzt.
+
+## Messwerte und Aktualisierung
+
+Das Stationsmodul übernimmt jeweils den jüngsten gültigen Stundenwert der ausgewählten Messkomponenten. Das Standardintervall beträgt 15 Minuten und kann je Instanz angepasst oder mit `0` deaktiviert werden. Zusätzlich bewertet es jede ausgewählte Komponente getrennt auf fehlende, gestörte oder veraltete Messdaten und kann daraus sowie aus eigenen Schadstoffgrenzwerten zustandsorientierte Warnungen mit Push-Benachrichtigungen erzeugen. Ein konfigurierbarer Grenzwert legt fest, ab welchem Alter Daten als verzögert gelten; der Status und das maximale Alter werden unabhängig vom API-Abruf einmal pro Minute nachgeführt. Optional erzeugt es responsive historische Verlaufsdiagramme für Stunden-, Tages-, Monats- oder Jahreswerte und stellt zusätzlich eine interaktive HTML-SDK-Kachel mit direkter Zeitraumwahl bereit. Jede Messkomponente wird wegen möglicher unterschiedlicher Einheiten in einer eigenen Grafik dargestellt. Die Parent-Kommunikation wird beim Kernelstart und bei Modulupdates verzögert initialisiert; `ApplyChanges()` und das Konfigurationsformular greifen nicht direkt auf eine möglicherweise noch nicht verfügbare Schnittstelle zu.
+
+Unterstützt werden abhängig von der Station unter anderem:
+
+- PM10 und PM2,5
+- Stickstoffdioxid, Stickstoffmonoxid und Stickoxide
+- Ozon
+- Kohlenmonoxid und Schwefeldioxid
+- Benzol und Toluol
+- elementarer Kohlenstoff
+
+Die Übersicht wertet den aktuellen Berliner LQI aus und ergänzt ihn um veröffentlichte Meldungen sowie die kumulierten Überschreitungszahlen der Kurzzeit-Ziel- und Grenzwerte des laufenden Kalenderjahres. Meldungen und Überschreitungszahlen werden zusätzlich als responsive Webinhalt-Variablen mit transparentem Hintergrund und automatischer Anpassung an helle und dunkle Visualisierungen bereitgestellt. Die Überschreitungsansicht gruppiert die Werte nach Schadstoff und Regelwerk, erläutert die Zählweise und zeigt Schwellenwerte einschließlich Einheit. Ein weiterer responsiver Webinhalt vergleicht die jüngsten Stundenwerte ausgewählter Schadstoffe über alle aktiven Stationen und erstellt je Schadstoff eine absteigende Rangliste mit höchstem Wert, Berliner Mittelwert und niedrigstem Wert. Zusätzlich kombiniert ein Komponenten- und Schadstoffkatalog die Beschreibungen der Kernkomponenten aus `/api/cores` mit Einheiten, Messperioden und verfügbaren Messreihen aus `/api/components`. Zustandsorientierte Warnungen können auf einen konfigurierbaren Berliner LQI sowie auf die Annäherung, vollständige Ausschöpfung oder Überschreitung zulässiger Jahreskontingente reagieren und optional Push-Benachrichtigungen senden.
+
+## Technische Grundsätze
+
+- `declare(strict_types=1)` und `IPSModuleStrict` in allen Modulen
+- Mindestversion Symcon 8.1
+- Statische Formularstruktur in `form.json`
+- Dynamische Formulardaten über `GetConfigurationForm()`
+- Native Variablen-Darstellungen statt klassischer Profile
+- Einheitliche Status- und Fehlerbehandlung
+- Automatische Parent-Lifecycle-Verarbeitung über `FM_CONNECT` und `FM_DISCONNECT`
+- Locale-unabhängige und gegen Symcon-Stylekonflikte gekapselte SVG-Erzeugung für historische Diagramme
+- Interaktive Zeitraumwahl der Stationsverläufe über das abgesicherte Symcon HTML-SDK
+- Verzögerte Parent-Initialisierung nach Kernel- und Datenflussbereitschaft
+- Cache-Fallback im Stationsformular während eines Modulupdates
+- Komponentenbezogene Aktualitäts- und Störungsbewertung mit eigenem Minutentimer
+- Benutzerdefinierte Datenstatus- und Schadstoffgrenzwertwarnungen mit Hysterese, Wiederholung und Entwarnung
+- Responsiver Komponenten- und Schadstoffkatalog aus Kernkomponenten- und Messreihenmetadaten der API
+- LQI- und Überschreitungswarnungen mit Warnstufen, Annäherungskriterien, Wiederholung und Entwarnung
+
+## Dokumentation
+
+Jedes Modul enthält eine eigene, auf seinen Funktionsumfang abgestimmte README-Datei:
+
+- [LMNB Api](LMNB%20Api/README.md)
+- [LMNB Konfigurator](LMNB%20Konfigurator/README.md)
+- [LMNB Station](LMNB%20Station/README.md)
+- [LMNB Übersicht](LMNB%20Uebersicht/README.md)
+- [Changelog](CHANGELOG.md)
+
+## Lizenz
+
+Siehe [MIT-LICENSE](LICENSE).
