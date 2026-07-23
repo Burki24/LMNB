@@ -358,6 +358,14 @@ class LMNBStation extends IPSModuleStrict
         $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
         $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
 
+        // Fixed status and visualization variables must not depend on an
+        // already populated API cache. Repository updates call ApplyChanges()
+        // before the deferred parent initialization may have completed.
+        // Register the base variables immediately and show placeholders until
+        // station metadata is available.
+        $this->maintainVariables([]);
+        $this->maintainHistoryVariables();
+
         $stationCode = trim($this->ReadPropertyString('StationCode'));
         if (!$this->isValidCode($stationCode)) {
             $this->SetSummary('');
@@ -380,7 +388,6 @@ class LMNBStation extends IPSModuleStrict
 
         if ($station !== []) {
             $this->applyStationContext($station, $componentDefinitions);
-            $this->maintainHistoryVariables();
             $stationActive = ($station['active'] ?? false) === true;
             $this->setStationActive($stationActive);
             if ($stationActive) {

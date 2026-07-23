@@ -109,7 +109,7 @@ Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `M
 
 ## Stationsinformationskarte
 
-Die Webinhalt-Variable `StationInfoHtml` fasst die wichtigsten Informationen der Station in einer responsiven Darstellung zusammen. Sie wird automatisch aus den zwischengespeicherten Stations- und Komponentenmetadaten sowie den aktuellen Statusvariablen aufgebaut und nach jeder relevanten Aktualisierung nachgeführt.
+Die Webinhalt-Variable `StationInfoHtml` fasst die wichtigsten Informationen der Station in einer responsiven Darstellung zusammen. Sie wird bereits während `ApplyChanges()` unabhängig vom Zustand des API-Caches angelegt. Solange Stations- und Komponentenmetadaten noch nicht verfügbar sind, zeigt sie einen Platzhalter. Nach der verzögerten Parent-Initialisierung wird die Karte automatisch aus den zwischengespeicherten Metadaten und den aktuellen Statusvariablen aufgebaut und bei jeder relevanten Aktualisierung nachgeführt.
 
 Die Karte enthält:
 
@@ -162,7 +162,7 @@ Verfügbare Voreinstellungen:
 
 In der interaktiven Kachel stehen Schaltflächen für **24 Stunden**, **7 Tage**, **31 Tage**, **aktueller Monat**, **Monatswerte** und **Jahreswerte** zur Verfügung. Auf schmalen Kacheln wechselt die Bedienung automatisch zu einem Auswahlfeld. Während des API-Abrufs wird ein Ladezustand angezeigt. Die Auswahl wird instanzbezogen gespeichert und bei den folgenden automatischen Verlaufsaktualisierungen beibehalten. Die Eigenschaft `HistoryPreset` definiert weiterhin den Standardzeitraum und setzt die Laufzeitauswahl auf diesen Wert zurück, sobald die Konfiguration geändert und übernommen wird.
 
-Die Variable `HistoryHtml` bleibt als statische Darstellung für bestehende Visualisierungen erhalten. Für die interaktive Zeitraumwahl muss in der Kachelvisualisierung die **Instanz LMNB Station** anstelle der Variablen `HistoryHtml` verwendet werden.
+Die Variable `HistoryHtml` bleibt als statische Darstellung für bestehende Visualisierungen erhalten. Bei aktivierter Verlaufsfunktion wird sie bereits während `ApplyChanges()` angelegt, auch wenn die Stationsmetadaten zu diesem Zeitpunkt noch nicht geladen wurden. Für die interaktive Zeitraumwahl muss in der Kachelvisualisierung die **Instanz LMNB Station** anstelle der Variablen `HistoryHtml` verwendet werden.
 
 Die interaktive Instanzkachel berücksichtigt den von Symcon überlagerten Titelbereich mit einem eigenen oberen Abstand. Dadurch beginnen Überschrift und Zeitraumwahl unterhalb der nativen Kachelüberschrift und bleiben vollständig sichtbar sowie bedienbar.
 Der Verlauf besitzt einen eigenen Scrollbereich. Mausrad- und Touchbewegungen scrollen zunächst ausschließlich den Inhalt der Kachel. Sobald der obere oder untere Rand erreicht ist und in der jeweiligen Richtung kein weiterer Kachel-Inhalt vorhanden ist, wird die Bewegung wieder an die umgebende Symcon-Seite weitergereicht.

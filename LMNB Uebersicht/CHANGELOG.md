@@ -5,6 +5,23 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.22] - 2026-07-23
+
+### Behoben
+
+- Feste Statusvariablen der LMNB-Station, insbesondere die Webinhalt-Variable `StationInfoHtml`, werden nun bei jedem `ApplyChanges()` unabhängig vom bereits gefüllten Stations- und Komponenten-Cache registriert.
+- Bei einer noch ausstehenden Parent-Initialisierung wird die Stationsinformationskarte sofort mit einem Platzhalter angelegt und nach erfolgreichem Laden der Metadaten automatisch aktualisiert.
+- Die optionale Webinhalt-Variable `HistoryHtml` wird bei aktivierter Verlaufsfunktion ebenfalls bereits während `ApplyChanges()` angelegt und ist nicht mehr von vorhandenen Stationsmetadaten abhängig.
+
+### Bereinigt
+
+- Veraltete Kopien von `module.php`, `module.json`, `form.json` und `locale.json` des Übersichtsmoduls im Hauptverzeichnis wurden entfernt. Sie duplizierten die Modul-GUID der regulären `LMNB Uebersicht` und enthielten einen älteren Entwicklungsstand.
+
+### Dokumentation
+
+- Haupt-README und README der LMNB-Station erläutern die cache-unabhängige Variablenanlage und den anfänglichen Platzhalter der Stationsinformationskarte.
+- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden auf notwendige Folgeänderungen geprüft; dort waren keine inhaltlichen Anpassungen erforderlich.
+
 ## [1.21] - 2026-07-23
 
 ### Hinzugefügt

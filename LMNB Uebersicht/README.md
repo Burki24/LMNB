@@ -6,6 +6,8 @@ Die Library setzt **Symcon ab Version 8.1** voraus, verwendet durchgehend `IPSMo
 
 ## Module
 
+Feste Status- und Webinhalt-Variablen der Stationsinstanzen werden bei `ApplyChanges()` unabhängig vom API-Cache angelegt. Bis zur verzögerten Initialisierung zeigen HTML-Karten einen Platzhalter.
+
 | Modul | Aufgabe |
 |---|---|
 | [LMNB Api](LMNB%20Api) | Zentraler REST-Zugriff auf die Berliner Luftdaten-API und einheitliche Fehlerbehandlung. |
