@@ -1,0 +1,285 @@
+{
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "This instance summarizes the current Berlin air quality index across all available monitoring stations."
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "UpdateInterval",
+            "caption": "Update interval",
+            "suffix": " minutes",
+            "minimum": 0,
+            "maximum": 1440
+        },
+        {
+            "type": "Label",
+            "caption": "The Berlin air quality index is calculated hourly. A value of 0 means that no conclusive overall assessment is currently possible."
+        },
+        {
+            "type": "Label",
+            "caption": "Notices are published by the monitoring network. Exceedance data contain cumulative counts for the current calendar year and are compared with the permitted count supplied by the API."
+        },
+        {
+            "type": "Label",
+            "caption": "The notice and exceedance summaries are also provided as responsive Web Content variables with a transparent background."
+        },
+        {
+            "type": "Label",
+            "caption": "The component and pollutant catalog is provided as a responsive Web Content variable and combines information from /api/cores and /api/components."
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "WarningSettings",
+            "caption": "LQI and exceedance warnings",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "WarningsEnabled",
+                    "caption": "Enable overview warnings"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Warnings are evaluated after each successful overview update. State changes trigger one notification; optional reminders can repeat warnings that remain active."
+                },
+                {
+                    "type": "SelectInstance",
+                    "name": "WarningVisualizationID",
+                    "caption": "Tile visualization for push notifications"
+                },
+                {
+                    "type": "SelectObject",
+                    "name": "WarningTargetID",
+                    "caption": "Object to open when tapping the notification"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "NotifyAllClear",
+                    "caption": "Send an all-clear notification when all warnings are cleared"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "WarningReminderInterval",
+                    "caption": "Repeat active warnings after",
+                    "suffix": " minutes",
+                    "minimum": 0,
+                    "maximum": 10080
+                },
+                {
+                    "type": "Label",
+                    "caption": "A reminder interval of 0 sends notifications only for a new warning or a higher warning level."
+                },
+                {
+                    "type": "ExpansionPanel",
+                    "name": "LQIWarningSettings",
+                    "caption": "Berlin air quality index",
+                    "expanded": true,
+                    "items": [
+                        {
+                            "type": "CheckBox",
+                            "name": "WarnOnLQI",
+                            "caption": "Warn when the Berlin LQI reaches the configured level"
+                        },
+                        {
+                            "type": "Select",
+                            "name": "LQIWarningThreshold",
+                            "caption": "Warning level",
+                            "options": [
+                                {
+                                    "caption": "1 – Very good",
+                                    "value": 1
+                                },
+                                {
+                                    "caption": "2 – Good",
+                                    "value": 2
+                                },
+                                {
+                                    "caption": "3 – Satisfactory",
+                                    "value": 3
+                                },
+                                {
+                                    "caption": "4 – Sufficient",
+                                    "value": 4
+                                },
+                                {
+                                    "caption": "5 – Poor",
+                                    "value": 5
+                                },
+                                {
+                                    "caption": "6 – Very poor",
+                                    "value": 6
+                                }
+                            ]
+                        },
+                        {
+                            "type": "CheckBox",
+                            "name": "LQIOnlyOnDeterioration",
+                            "caption": "Within the warning range, notify only when the LQI deteriorates"
+                        },
+                        {
+                            "type": "Label",
+                            "caption": "The warning remains active while the highest Berlin LQI is at or above the selected level. An improvement below the warning level clears it."
+                        }
+                    ]
+                },
+                {
+                    "type": "ExpansionPanel",
+                    "name": "ExceedanceWarningSettings",
+                    "caption": "Permitted annual exceedance counts",
+                    "expanded": true,
+                    "items": [
+                        {
+                            "type": "CheckBox",
+                            "name": "WarnOnExceedanceApproach",
+                            "caption": "Warn when a permitted annual count is being approached"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "ExceedanceWarningPercent",
+                            "caption": "First warning from utilization",
+                            "suffix": " %",
+                            "minimum": 0,
+                            "maximum": 100
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "ExceedanceCriticalPercent",
+                            "caption": "Escalate from utilization",
+                            "suffix": " %",
+                            "minimum": 0,
+                            "maximum": 100
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "ExceedanceWarningRemainingCount",
+                            "caption": "Warn when this many permitted exceedances remain",
+                            "suffix": " occurrences",
+                            "minimum": 0,
+                            "maximum": 1000
+                        },
+                        {
+                            "type": "Label",
+                            "caption": "The first utilization threshold creates an approach warning. The second threshold or the remaining-count criterion escalates it. A value of 0 disables the respective criterion."
+                        },
+                        {
+                            "type": "CheckBox",
+                            "name": "WarnOnExceedanceLimitReached",
+                            "caption": "Warn when the permitted annual count is fully used"
+                        },
+                        {
+                            "type": "CheckBox",
+                            "name": "WarnOnExceedanceLimitExceeded",
+                            "caption": "Warn when the permitted annual count is exceeded"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "PollutantComparisonSettings",
+            "caption": "Berlin-wide pollutant comparison",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Select the pollutants to be compared using their latest available hourly values at all active monitoring stations."
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "ComparePM10",
+                    "caption": "Particulate matter PM10"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "ComparePM2",
+                    "caption": "Particulate matter PM2.5"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareNO2",
+                    "caption": "Nitrogen dioxide (NO₂)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareO3",
+                    "caption": "Ozone (O₃)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareCO",
+                    "caption": "Carbon monoxide (CO)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareNO",
+                    "caption": "Nitrogen monoxide (NO)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareNOX",
+                    "caption": "Nitrogen oxides (NOₓ)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareSO2",
+                    "caption": "Sulphur dioxide (SO₂)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareCHB",
+                    "caption": "Benzene"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareCHT",
+                    "caption": "Toluene"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "CompareEBC",
+                    "caption": "Elemental carbon (EBC)"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Only pollutants with usable hourly values are shown. Within each pollutant, stations are ranked from the highest to the lowest concentration."
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Update overview now",
+            "onClick": "echo LMNBU_UpdateOverviewMessage($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "Send test warning",
+            "onClick": "echo LMNBU_SendTestWarning($id);"
+        }
+    ],
+    "status": [
+        {
+            "code": 200,
+            "icon": "error",
+            "caption": "LMNB API splitter not connected"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "API communication error"
+        },
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "Invalid API response"
+        },
+        {
+            "code": 203,
+            "icon": "error",
+            "caption": "No current air quality index data"
+        }
+    ]
+}
