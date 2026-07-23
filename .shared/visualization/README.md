@@ -1,61 +1,74 @@
 # Symcon Visualization Helper
+Wiederverwendbarer Helper für konsistente responsive HTML-Darstellungen in Symcon. Der Helper ist kein eigenes Symcon-Modul.
 
-Der Ordner enthält eine **repository-unabhängige Basis für HTML-SDK- und Web-Content-Darstellungen** in Symcon.
+### Inhaltsverzeichnis
 
-## Dateien
+1. [Funktionsumfang](#1-funktionsumfang)
+2. [Voraussetzungen](#2-voraussetzungen)
+3. [Software-Installation](#3-software-installation)
+4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
+5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
+6. [Visualisierung](#6-visualisierung)
+7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
 
-- `SymconVisualization.php` lädt die gemeinsamen Assets und erzeugt Konfiguration, Asset-Tags oder vollständige HTML-Dokumente.
-- `symcon-visualization.js` erkennt das Symcon-Design über `--content-color`, unterstützt `auto`, `light` und `dark` und setzt einheitliche Dokumentklassen und Diagnoseattribute.
-- `symcon-visualization.css` enthält kohärente Hell-/Dunkel-Paletten, Theme-Variablen, Basistypografie, Flächen, Karten, Raster, Buttons, Formulare, Hinweise und Scrollcontainer.
+### 1. Funktionsumfang
 
-## Wiederverwendung in anderen Repositories
+* Automatische Hell-/Dunkel-Erkennung anhand von `--content-color`
+* Manuelle Modi `auto`, `light` und `dark`
+* Gemeinsame Farb-, Flächen- und Typografievariablen
+* Karten, Raster, Buttons, Formularelemente, Hinweise und Scrollcontainer
+* Einbindung gemeinsamer CSS- und JavaScript-Assets
+* Erzeugung vollständiger HTML-Dokumente
 
-Den vollständigen Ordner `.shared/visualization` in die Wurzel einer anderen Symcon-Library kopieren. Der führende Punkt verhindert, dass Symcon den Ordner als Modul interpretiert.
+### 2. Voraussetzungen
 
-Im Modul laden:
+- Symcon ab Version 8.1 für die LMNB-Verwendung
+- PHP-Projekt, das den Helper per `require_once` einbindet
 
-```php
-require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
-```
+### 3. Software-Installation
 
-Assets in eine vorhandene HTML-Ausgabe einfügen:
+* Den Ordner `.shared/visualization` in die Wurzel der Ziel-Library kopieren.
+* Aus einem Modulordner einbinden mit:
 
-```php
-$html = SymconVisualizationHelper::assets('auto', $moduleSpecificCss)
-    . '<main class="sv-page">...</main>';
-```
+`require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';`
 
-Ein vollständiges Dokument erzeugen:
+### 4. Einrichten der Instanzen in Symcon
 
-```php
-$html = SymconVisualizationHelper::document(
-    '<main class="sv-page">...</main>',
-    'auto',
-    $moduleSpecificCss
-);
-```
+Der Helper legt keine eigene Symcon-Instanz an. Er wird von vorhandenen Modulen verwendet.
 
-Für eine feste Darstellung können `light` oder `dark` übergeben werden. Im Modus `auto` gilt:
+__Konfigurationsseite__:
 
-- dunkle Symcon-Schriftfarbe → helles Kacheldesign
-- helle Symcon-Schriftfarbe → dunkles Kacheldesign
-- fehlt `--content-color`, wird deterministisch das helle Design verwendet
+Name | Beschreibung
+---- | ------------
+Theme-Modus | `auto`, `light` oder `dark`; wird vom aufrufenden Modul festgelegt
+Modulspezifisches CSS | Kann zusätzlich zu den gemeinsamen Styles eingebunden werden
 
-`--content-color` dient dabei als Theme-Signal und als Schriftfarbe, `--accent-color` als Akzent. `--card-color` wird bewusst **nicht** direkt als Dokumenthintergrund verwendet: In isolierten Webinhalt-Frames kann diese Variable einen verschachtelten oder zeitlich veralteten Kartenwert enthalten, der nicht zur Schriftfarbe passt. Der Helper wählt deshalb nach der erkannten Schrifthelligkeit eine vollständig zusammenpassende helle oder dunkle Flächenpalette. Das Browser- oder Betriebssystemschema wird ebenfalls nicht als Theme-Quelle verwendet.
+### 5. Statusvariablen und Profile
 
-`SymconVisualizationHelper::VERSION` kennzeichnet Änderungen an den eingebetteten Assets. Module mit zwischengespeicherten vollständigen HTML-Dokumenten können diese Versionsnummer in ihre Cache-Signatur aufnehmen und Darstellungen nach einem Helper-Update automatisch neu erzeugen.
+Der Helper legt keine Statusvariablen und keine Variablenprofile an.
 
-## Gemeinsame CSS-Schnittstelle
+#### Statusvariablen
 
-Wichtige Variablen:
+Name | Typ | Beschreibung
+---- | --- | ------------
+- | - | Keine Statusvariablen
 
-- `--sv-page-background`
-- `--sv-surface` und `--sv-surface-strong`
-- `--sv-text` und `--sv-muted`
-- `--sv-border`, `--sv-grid` und `--sv-shadow`
-- `--sv-accent` und `--sv-accent-soft`
-- `--sv-info`, `--sv-success`, `--sv-warning`, `--sv-danger`, `--sv-neutral`
+#### Profile
 
-Wiederverwendbare Klassen beginnen mit `sv-`, beispielsweise `sv-page`, `sv-scroll`, `sv-header`, `sv-grid`, `sv-card`, `sv-metrics`, `sv-button`, `sv-input`, `sv-badge` und `sv-notice`.
+Name | Typ
+---- | ---
+- | Keine
 
-Repository-spezifisches Layout bleibt in den jeweiligen Modulen und baut ausschließlich auf diesen gemeinsamen Variablen und Grundbausteinen auf.
+### 6. Visualisierung
+
+Die gemeinsame CSS-Schnittstelle verwendet Variablen wie `--sv-page-background`, `--sv-surface`, `--sv-text`, `--sv-border`, `--sv-accent`, `--sv-success`, `--sv-warning` und `--sv-danger`. Wiederverwendbare Klassen beginnen mit `sv-`.
+
+Im Automatikmodus wird die aufgelöste Symcon-Schriftfarbe `--content-color` ausgewertet. Dunkle Schrift steht für ein helles Kacheldesign, helle Schrift für ein dunkles Kacheldesign.
+
+### 7. PHP-Befehlsreferenz
+
+`string SymconVisualizationHelper::assets(string $Theme = 'auto', string $AdditionalCss = '');`  
+Liefert die gemeinsamen CSS- und JavaScript-Assets.
+
+`string SymconVisualizationHelper::document(string $Content, string $Theme = 'auto', string $AdditionalCss = '');`  
+Erzeugt ein vollständiges HTML-Dokument.

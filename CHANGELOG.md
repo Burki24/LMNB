@@ -5,6 +5,32 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.41] - 2026-07-23
+
+### Dokumentation
+
+- Sämtliche README-Dateien wurden auf die gewünschte schlanke Symcon-Struktur mit genau sieben Abschnitten reduziert: Funktionsumfang, Voraussetzungen, Software-Installation, Einrichten der Instanzen in Symcon, Statusvariablen und Profile, Visualisierung sowie PHP-Befehlsreferenz.
+- Zusätzliche Kapitel wie Kompatibilität, Statuscodes, technische Hinweise oder weiterführende Dokumentation wurden aus den READMEs entfernt; notwendige Konfigurationsangaben stehen jetzt direkt im Abschnitt zur Einrichtung der Instanzen.
+- Auch die READMEs der gemeinsamen Visualisierungs- und CSV-Helper verwenden dieselbe Grundstruktur, ohne die Helper als eigenständige Symcon-Module darzustellen.
+
+### Qualitätssicherung
+
+- Die Strukturprüfung akzeptiert künftig nur noch exakt diese sieben nummerierten README-Abschnitte und verhindert damit ein erneutes Anwachsen der Moduldokumentation.
+
+
+## [1.40] - 2026-07-23
+
+### Dokumentation
+
+- Haupt-README und alle vier Modul-READMEs wurden auf eine einheitliche, Symcon-typische Dokumentationsstruktur mit Inhaltsverzeichnis, Funktionsumfang, Voraussetzungen, Kompatibilität, Software-Installation, Einrichtung, Konfiguration, Statusvariablen/Profile, PHP-Befehlsreferenz, Statuscodes und weiterführender Dokumentation gebracht.
+- Jede Modul-README nennt jetzt explizit Modultyp, Modul-ID, Prefix, Modul-URL und Kompatibilitätsrahmen. Die Beschreibungen wurden auf benutzerrelevante Bedienung und Konfiguration konzentriert; interne Implementierungsdetails wurden aus den Modul-READMEs reduziert.
+- Die Haupt-README wurde als Library-Einstieg gestrafft und verweist direkt auf die modulspezifischen Dokumentationen, Visualisierungen, Exporte und gemeinsamen Helper.
+- Die READMEs der gemeinsamen Visualisierungs- und CSV-Helper wurden als wiederverwendbare Entwicklerdokumentationen vereinheitlicht und ausdrücklich als nicht eigenständige Symcon-Module gekennzeichnet.
+
+### Qualitätssicherung
+
+- Die Repository-Strukturprüfung kontrolliert nun zusätzlich die für Symcon-Moduldokumentationen erwarteten Kernabschnitte und Modul-URLs in allen vier Modul-READMEs.
+- Alle lokalen README-Verweise wurden auf existierende Ziele geprüft; PHP-, JSON-, Theme-, Berichts-, CSV-, Parent-Lifecycle- und Metadatenregressionstests bleiben erfolgreich.
 
 ## [1.39] - 2026-07-23
 

@@ -20,6 +20,18 @@ FORBIDDEN_MODULE_CHILDREN = {
 }
 GUID_PATTERN = re.compile(r'^\{[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}$')
 
+MODULE_README_REQUIRED_MARKERS = [
+    '### Inhaltsverzeichnis',
+    '### 1. Funktionsumfang',
+    '### 2. Voraussetzungen',
+    '### 3. Software-Installation',
+    '### 4. Einrichten der Instanzen in Symcon',
+    '### 5. Statusvariablen und Profile',
+    '### 6. Visualisierung',
+    '### 7. PHP-Befehlsreferenz',
+]
+
+
 REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'LMNB Station': {
         'module.php': [
@@ -39,14 +51,14 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'private function buildHistoryCsvExport(',
         ],
         'README.md': [
-            '`StationInfoHtml`',
-            'CSV',
+            '### 1. Funktionsumfang',
+            '### 4. Einrichten der Instanzen in Symcon',
+            '### 5. Statusvariablen und Profile',
+            '### 6. Visualisierung',
             'Stationsinformationskarte',
-            'Frei wählbarer Start- und Endzeitpunkt',
-            'visualization/StationVisualization.php',
-            'bedienbare Webinhalt-Variable',
-            'SymconVisualizationHelper',
+            'Historische Messwertverläufe',
             'CSV',
+            '### 7. PHP-Befehlsreferenz',
         ],
         'visualization/StationVisualization.php': [
             'trait LMNBStationVisualization',
@@ -128,12 +140,14 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'Automatic (Symcon)',
         ],
         'README.md': [
-            '`DailyReportHtml`',
-            '`MonthlyReportHtml`',
-            'Tages- und Monatsberichte',
-            'LMNBU_UpdateReports',
-            'SymconVisualizationHelper',
-            'CSV herunterladen',
+            '### 1. Funktionsumfang',
+            '### 4. Einrichten der Instanzen in Symcon',
+            '### 5. Statusvariablen und Profile',
+            '### 6. Visualisierung',
+            'Tagesbericht',
+            'Monatsbericht',
+            'CSV',
+            '### 7. PHP-Befehlsreferenz',
         ],
         'visualization/OverviewVisualization.php': [
             'trait LMNBOverviewVisualization',
@@ -190,10 +204,11 @@ SHARED_MARKERS = {
         '.sv-button',
     ],
     '.shared/visualization/README.md': [
-        'repository-unabhängige Basis',
+        '### 1. Funktionsumfang',
         '.shared/visualization',
         'SymconVisualizationHelper::assets',
         '--sv-page-background',
+        '### 6. Visualisierung',
     ],
     '.shared/export/SymconCsvExport.php': [
         'final class SymconCsvExportHelper',
@@ -205,8 +220,10 @@ SHARED_MARKERS = {
     ],
     '.shared/export/README.md': [
         'Symcon CSV Export Helper',
+        '### 1. Funktionsumfang',
         'Semikolon',
         'SymconCsvExportHelper::sendDownload',
+        '### 7. PHP-Befehlsreferenz',
     ],
 }
 
@@ -237,6 +254,25 @@ def validate_markers(path: Path, markers: list[str]) -> None:
             fail(f'{path.relative_to(ROOT)} is missing required marker {marker!r}')
 
 
+def validate_readme_sections(path: Path) -> None:
+    content = path.read_text(encoding='utf-8')
+    expected = [
+        '### 1. Funktionsumfang',
+        '### 2. Voraussetzungen',
+        '### 3. Software-Installation',
+        '### 4. Einrichten der Instanzen in Symcon',
+        '### 5. Statusvariablen und Profile',
+        '### 6. Visualisierung',
+        '### 7. PHP-Befehlsreferenz',
+    ]
+    numbered = re.findall(r'^### [0-9]+\. .+$', content, flags=re.MULTILINE)
+    if numbered != expected:
+        fail(
+            f'{path.relative_to(ROOT)} must use exactly the seven Symcon README sections; '
+            f'found: {numbered!r}'
+        )
+
+
 def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> None:
     module_json = directory / 'module.json'
     module_php = directory / 'module.php'
@@ -261,6 +297,9 @@ def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> No
     if module_id in module_ids:
         fail(f'Duplicate module id {module_id}: {module_ids[module_id]} and {directory.name}')
 
+    validate_markers(directory / 'README.md', MODULE_README_REQUIRED_MARKERS)
+    validate_readme_sections(directory / 'README.md')
+
     for filename, markers in REQUIRED_FEATURE_MARKERS.get(directory.name, {}).items():
         validate_markers(directory / filename, markers)
 
@@ -276,6 +315,25 @@ def main() -> None:
     for filename in ['module.php', 'module.json', 'form.json', 'locale.json']:
         if (ROOT / filename).exists():
             fail(f'Obsolete module file in library root: {filename}')
+
+    validate_markers(ROOT / 'README.md', [
+        '### Inhaltsverzeichnis',
+        '### 1. Funktionsumfang',
+        '### 2. Voraussetzungen',
+        '### 3. Software-Installation',
+        '### 4. Einrichten der Instanzen in Symcon',
+        '### 5. Statusvariablen und Profile',
+        '### 6. Visualisierung',
+        '### 7. PHP-Befehlsreferenz',
+        'LMNB%20Api/README.md',
+        'LMNB%20Konfigurator/README.md',
+        'LMNB%20Station/README.md',
+        'LMNB%20Uebersicht/README.md',
+    ])
+    validate_readme_sections(ROOT / 'README.md')
+
+    for helper_readme in [ROOT / '.shared/visualization/README.md', ROOT / '.shared/export/README.md']:
+        validate_readme_sections(helper_readme)
 
     visible_directories = {
         path.name for path in ROOT.iterdir()

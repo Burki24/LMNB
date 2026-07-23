@@ -1,71 +1,70 @@
 # LMNB Konfigurator
+Der Konfigurator lädt die verfügbaren Messstationen des Berliner Luftgütemessnetzes und legt daraus LMNB-Station-Instanzen an.
 
-Der Konfigurator lädt die öffentlich verfügbaren Messstationen des Berliner Luftgütemessnetzes über die verbundene Instanz **LMNB Api** und legt daraus **LMNB Station**-Instanzen an.
+### Inhaltsverzeichnis
 
-## Funktionsumfang
+1. [Funktionsumfang](#1-funktionsumfang)
+2. [Voraussetzungen](#2-voraussetzungen)
+3. [Software-Installation](#3-software-installation)
+4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
+5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
+6. [Visualisierung](#6-visualisierung)
+7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
 
-- Abruf der Stationsliste über den API-Splitter
-- Anzeige von Stationscode, Name, Typ, Status, EU-Code, Adresse, aktiven Komponenten und Messbeginn
-- Standardmäßig Anzeige nur aktiver Messstationen
-- Optionales Einblenden inaktiver und historischer Stationen
-- Bereits angelegte inaktive Stationsinstanzen bleiben sichtbar
-- Erkennung bereits vorhandener Stationsinstanzen am gleichen API-Splitter
-- Anlegen und Löschen von Stationsinstanzen
-- Automatische Übergabe des API-Stationscodes an die neue Instanz
-- Automatische Reaktion auf Verbinden und Trennen des API-Splitters
+### 1. Funktionsumfang
 
-## Voraussetzungen
+* Abruf der Stationsliste über LMNB Api
+* Anzeige von Stationscode, Name, Typ, Status, EU-Code, Adresse, Komponenten und Messbeginn
+* Standardmäßig Anzeige aktiver Messstationen
+* Optionales Einblenden inaktiver und historischer Stationen
+* Erkennung bereits angelegter Stationsinstanzen
+* Anlegen und Löschen von LMNB-Station-Instanzen
+* Automatische Übergabe des Stationscodes und der API-Verbindung
+
+### 2. Voraussetzungen
 
 - Symcon ab Version 8.1
-- Verbundene Instanz **LMNB Api**
+- Verbundene Instanz 'LMNB Api'
 
-## Einrichtung
+### 3. Software-Installation
 
-1. Eine Instanz **LMNB Konfigurator** anlegen.
-2. Im Verbindungsassistenten **LMNB Api** erstellen oder auswählen.
-3. Optional **Inaktive/historische Stationen anzeigen** aktivieren.
-4. In der Stationsliste die gewünschten Messstationen auswählen und anlegen.
+* Über den Module Store die Library 'Luftmessnetz Berlin LMNB' installieren, sofern dort verfügbar.
+* Alternativ über die Modulverwaltung folgende URL hinzufügen:
 
-Die Stationsliste wird beim Öffnen des Formulars neu geladen. Bereits angelegte Stationen werden über Stationscode und verbundenen API-Splitter erkannt.
+`https://github.com/Burki24/IPS_LMNB`
 
-## Zusammenspiel mit den anderen Modulen
+### 4. Einrichten der Instanzen in Symcon
 
-Der Konfigurator verwaltet ausschließlich Instanzen vom Typ **LMNB Station**. Die **LMNB Übersicht** wird bei Bedarf separat angelegt und mit derselben **LMNB Api** verbunden. Einstellungen für Messwerte, Aktualitätsprüfung, historische Verläufe und benutzerdefinierte Stationswarnungen werden anschließend in der jeweiligen Stationsinstanz vorgenommen.
+Unter 'Instanz hinzufügen' kann das 'LMNB Konfigurator'-Modul mithilfe des Schnellfilters gefunden werden. Anschließend LMNB Api als übergeordnete Instanz auswählen oder neu anlegen.  
+- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
 
-## Konfiguration
+__Konfigurationsseite__:
 
-| Eigenschaft | Beschreibung | Standard |
-|---|---|---|
-| `ShowInactiveStations` | Zeigt zusätzlich inaktive und historische Messstationen an | `false` |
+Name | Beschreibung
+---- | ------------
+Inaktive/historische Stationen anzeigen | Zeigt zusätzlich inaktive und historische Messstationen an
+Stationsliste | Zeigt die gefundenen Stationen und ermöglicht das Anlegen oder Löschen der zugehörigen LMNB-Station-Instanzen
 
-## Spalten der Stationsliste
+### 5. Statusvariablen und Profile
 
-| Spalte | Inhalt |
-|---|---|
-| Station | API-Stationscode, beispielsweise `mc124` |
-| Name | Bezeichnung der Messstation |
-| Typ | Hintergrund, Stadtrand oder Verkehr |
-| Status | Aktiv oder inaktiv |
-| EU-Code | Europäischer Stationscode |
-| Adresse | Standort der Messstation |
-| Komponenten | Anzahl aktuell aktiver Messkomponenten |
-| Messbeginn | Beginn der Messreihe |
+Das Modul legt keine Statusvariablen und keine klassischen Variablenprofile an.
 
-## Statuscodes
+#### Statusvariablen
 
-| Code | Bedeutung |
-|---|---|
-| `102` | Instanz aktiv |
-| `200` | Kommunikation mit der API fehlgeschlagen |
-| `201` | Antwort des API-Splitters ist ungültig |
-| `202` | LMNB-API-Splitter ist nicht verbunden |
+Name | Typ | Beschreibung
+---- | --- | ------------
+- | - | Keine Statusvariablen
 
-## Statusvariablen
+#### Profile
 
-Der Konfigurator legt keine Statusvariablen an.
+Name | Typ
+---- | ---
+- | Keine
 
-## Weitere Dokumentation
+### 6. Visualisierung
 
-- [Zurück zur Library-Dokumentation](../README.md)
-- [LMNB Api](../LMNB%20Api/README.md)
-- [LMNB Station](../LMNB%20Station/README.md)
+Das Modul stellt keine eigene Kachelvisualisierung bereit. Die Stationsliste befindet sich im Konfigurationsformular.
+
+### 7. PHP-Befehlsreferenz
+
+Das Modul stellt keine zusätzlichen öffentlichen Benutzerfunktionen bereit. Die Bedienung erfolgt über das Konfigurationsformular.
