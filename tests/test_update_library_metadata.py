@@ -59,6 +59,20 @@ def main() -> None:
         if updated['version'] != '1.17':
             raise SystemExit('Expected two source commits to advance 1.15 to 1.17.')
 
+        library_file.write_text(
+            json.dumps({**updated, 'version': '2.0'}),
+            encoding='utf-8',
+        )
+        updated = run_update(library_file, base_version='1.17', increment=1)
+        if updated['version'] != '2.0':
+            raise SystemExit(
+                'Expected an explicit version jump from 1.17 to 2.0 to be preserved.'
+            )
+
+        updated = run_update(library_file, base_version='2.0', increment=1)
+        if updated['version'] != '2.1':
+            raise SystemExit('Expected the next source commit after 2.0 to advance to 2.1.')
+
     print('Metadata updater regression tests passed')
 
 

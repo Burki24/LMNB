@@ -46,22 +46,25 @@ def load_library(path: Path) -> dict[str, Any]:
     return data
 
 
-def calculate_version(current_version: object, increment: int) -> string:
-    if not isinstance(current_version, str):
+def parse_version(version: object) -> tuple[int, int]:
+    if not isinstance(version, str):
         raise SystemExit("library.json field 'version' must be a string.")
 
-    match = VERSION_PATTERN.fullmatch(current_version)
+    match = VERSION_PATTERN.fullmatch(version)
     if match is None:
         raise SystemExit(
             "library.json field 'version' must use the format major.minor, "
             "for example 1.0."
         )
 
+    return int(match.group(1)), int(match.group(2))
+
+
+def calculate_version(current_version: object, increment: int) -> string:
     if increment < 1:
         raise SystemExit("--increment must be at least 1.")
 
-    major = int(match.group(1))
-    minor = int(match.group(2))
+    major, minor = parse_version(current_version)
 
     return f"{major}.{minor + increment}"
 
@@ -84,6 +87,9 @@ def main() -> None:
     file_version = library.get("version")
     base_version = args.base_version if args.base_version is not None else file_version
     new_version = calculate_version(base_version, args.increment)
+    if parse_version(file_version) > parse_version(new_version):
+        new_version = file_version
+
     new_build = calculate_build(args.sha)
 
     library["version"] = new_version
