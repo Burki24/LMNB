@@ -19,6 +19,17 @@ final class SymconVisualizationHelper
 
     private const ASSET_DIRECTORY = __DIR__;
 
+    /**
+     * themeFromInteger
+     *
+     * Wandelt die numerische Theme-Einstellung in einen Theme-Namen um.
+     *
+     * Ordnet die Symcon-Konfiguration den gemeinsamen Werten auto, light oder dark zu.
+     *
+     * @param int $value Zu verarbeitender Wert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public static function themeFromInteger(int $value): string
     {
         return match ($value) {
@@ -28,6 +39,17 @@ final class SymconVisualizationHelper
         };
     }
 
+    /**
+     * normalizeTheme
+     *
+     * Normalisiert eine Theme-Angabe.
+     *
+     * Akzeptiert nur die unterstützten Theme-Namen und verwendet bei unbekannten Werten automatisch den Auto-Modus.
+     *
+     * @param string $value Zu verarbeitender Wert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public static function normalizeTheme(string $value): string
     {
         $normalized = strtolower(trim($value));
@@ -37,16 +59,45 @@ final class SymconVisualizationHelper
             : self::THEME_AUTO;
     }
 
+    /**
+     * stylesheet
+     *
+     * Lädt das gemeinsame Visualisierungs-Stylesheet.
+     *
+     * Liest die zentralen CSS-Regeln des Symcon-Visualisierungshelpers und stellt sie zur Einbettung in HTML-Ausgaben bereit.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public static function stylesheet(): string
     {
         return self::asset('symcon-visualization.css');
     }
 
+    /**
+     * javascript
+     *
+     * Lädt das gemeinsame Visualisierungs-JavaScript.
+     *
+     * Liest die zentrale Theme- und Initialisierungslogik des Symcon-Visualisierungshelpers ein.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public static function javascript(): string
     {
         return self::asset('symcon-visualization.js');
     }
 
+    /**
+     * script
+     *
+     * Erzeugt den JavaScript-Block für die Visualisierung.
+     *
+     * Bettet das gemeinsame Visualisierungs-JavaScript ein und übergibt den gewünschten Theme-Modus an die Initialisierung.
+     *
+     * @param string $theme Gewünschter Darstellungsmodus
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public static function script(string $theme = self::THEME_AUTO): string
     {
         $configuration = [
@@ -65,6 +116,18 @@ final class SymconVisualizationHelper
         return 'window.SYMC_VISUALIZATION_CONFIG=' . $encoded . ";\n" . self::javascript();
     }
 
+    /**
+     * assets
+     *
+     * Erzeugt die gemeinsamen Visualisierungs-Assets.
+     *
+     * Kombiniert Basis-CSS, optionales Modul-CSS und das initialisierte Theme-JavaScript für eine HTML-Ausgabe.
+     *
+     * @param string $theme Gewünschter Darstellungsmodus
+     * @param string $additionalCss Zusätzliche modulspezifische CSS-Regeln
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public static function assets(string $theme = self::THEME_AUTO, string $additionalCss = ''): string
     {
         $styles = self::stylesheet();
@@ -78,6 +141,20 @@ final class SymconVisualizationHelper
         return '<style>' . $styles . '</style><script>' . self::script($theme) . '</script>';
     }
 
+    /**
+     * document
+     *
+     * Erzeugt ein vollständiges HTML-Dokument.
+     *
+     * Bettet Inhalt und gemeinsame Visualisierungs-Assets in ein responsives HTML-Grundgerüst ein.
+     *
+     * @param string $content Zu verarbeitender Inhalt
+     * @param string $theme Gewünschter Darstellungsmodus
+     * @param string $additionalCss Zusätzliche modulspezifische CSS-Regeln
+     * @param string $bodyClass Zusätzliche CSS-Klasse für das HTML-Dokument
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public static function document(
         string $content,
         string $theme = self::THEME_AUTO,
@@ -86,11 +163,22 @@ final class SymconVisualizationHelper
     ): string {
         return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . self::assets($theme, $additionalCss)
-            . '</head><body class="' . self::escapeAttribute($bodyClass) . '">'
+            . '</head><body class="' . self::escapeHtml($bodyClass) . '">'
             . $content
             . '</body></html>';
     }
 
+    /**
+     * asset
+     *
+     * Lädt ein Asset des gemeinsamen Visualisierungshelpers.
+     *
+     * Prüft den angeforderten Dateinamen und liest die zugehörige Datei aus dem gemeinsamen Visualisierungsverzeichnis ein.
+     *
+     * @param string $filename Name der zu verarbeitenden Datei
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private static function asset(string $filename): string
     {
         $path = self::ASSET_DIRECTORY . DIRECTORY_SEPARATOR . $filename;
@@ -99,7 +187,21 @@ final class SymconVisualizationHelper
         return $content === false ? '' : $content;
     }
 
-    private static function escapeAttribute(string $value): string
+    /**
+     * escapeHtml
+     *
+     * Maskiert Text für eine sichere HTML-Ausgabe.
+     *
+     * Kodiert HTML-Sonderzeichen einschließlich Anführungszeichen mit UTF-8 und kann dadurch für Text- und
+     * Attributwerte der gemeinsamen Visualisierungen verwendet werden.
+     *
+     * @param string $value Zu maskierender Text
+     *
+     * @return string HTML-sicher kodierter Text
+     *
+     * @see htmlspecialchars()
+     */
+    public static function escapeHtml(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
     }

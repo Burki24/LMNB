@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
+require_once __DIR__ . '/../.shared/module/SymconModuleSupport.php';
 require_once __DIR__ . '/../LMNB Uebersicht/visualization/OverviewVisualization.php';
 
 final class ReportRendererFixture
 {
     use LMNBOverviewVisualization;
+    use SymconVisualizationSupport;
 
     private const REPORT_TIMEZONE = 'Europe/Berlin';
     private const LQI_CAPTIONS = [
@@ -20,30 +22,117 @@ final class ReportRendererFixture
         6 => 'Very poor'
     ];
 
+    /**
+     * render
+     *
+     * Rendert einen Luftqualitätsbericht für den Regressionstest.
+     *
+     * Ruft den produktiven Berichtsrenderer mit den übergebenen Testdaten auf und liefert das erzeugte HTML zurück.
+     *
+     * @param array $report Aufbereitete Berichtsdaten
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function render(array $report): string
     {
         return $this->buildAirQualityReportHtml('daily', $report);
     }
 
+    /**
+     * Translate
+     *
+     * Gibt einen Testtext unverändert zurück.
+     *
+     * Stellt in der Testumgebung die von Symcon bereitgestellte Übersetzungsmethode nach, ohne eine tatsächliche Übersetzung auszuführen.
+     *
+     * @param string $value Zu verarbeitender Wert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function Translate(string $value): string
     {
         return $value;
     }
 
+    /**
+     * SendDebug
+     *
+     * Nimmt Debug-Ausgaben der Testumgebung entgegen.
+     *
+     * Bildet die Symcon-Methode SendDebug im isolierten Renderer-Test als absichtliche No-Op-Methode nach.
+     *
+     * @param string $message Name beziehungsweise Kontext der Debug-Ausgabe
+     * @param mixed $data Zu protokollierende Debug-Daten
+     * @param int $format Symcon-Darstellungsformat der Debug-Daten
+     *
+     * @return void Kein Rückgabewert
+     */
     public function SendDebug(string $message, mixed $data, int $format): void
     {
     }
 
+    /**
+     * ReadPropertyInteger
+     *
+     * Liest eine simulierte Ganzzahleigenschaft.
+     *
+     * Stellt die vom produktiven Renderer erwartete Theme-Eigenschaft in der isolierten Testumgebung bereit.
+     *
+     * @param string $name Name des zu verarbeitenden Elements
+     *
+     * @return int Ermittelter Ganzzahlwert
+     */
     public function ReadPropertyInteger(string $name): int
     {
         return 0;
     }
 
+    /**
+     * reportCsvHookUrl
+     *
+     * Erzeugt eine CSV-Hook-URL für den Renderer-Test.
+     *
+     * Stellt die URL-Erzeugung des produktiven Übersichtsmoduls innerhalb des isolierten Renderer-Tests nach.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function reportCsvHookUrl(string $reportType): string
     {
         return '/hook/test-report?report=' . $reportType;
     }
 
+    /**
+     * visualizationAsset
+     *
+     * Lädt ein Visualisierungsasset der Übersichtsansicht für den Regressionstest.
+     *
+     * Verwendet den produktiven Visualisierungsordner, damit der Renderer mit denselben CSS-Assets wie das Modul geprüft wird.
+     *
+     * @param string $filename Dateiname innerhalb des Visualisierungsordners
+     *
+     * @return string Inhalt des angeforderten Assets
+     */
+    private function visualizationAsset(string $filename): string
+    {
+        $content = file_get_contents(__DIR__ . '/../LMNB Uebersicht/visualization/' . $filename);
+
+        return is_string($content) ? $content : '';
+    }
+
+    /**
+     * stringValue
+     *
+     * Liest einen Stringwert für die Renderer-Testumgebung.
+     *
+     * Stellt die vom produktiven Modul verwendete String-Hilfsfunktion innerhalb des isolierten Renderer-Tests nach.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     * @param string $default Standardwert für fehlende oder ungültige Daten
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function stringValue(mixed $value, string $default = ''): string
     {
         return is_string($value) ? trim($value) : $default;

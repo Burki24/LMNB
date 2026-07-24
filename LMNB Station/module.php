@@ -5,11 +5,22 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../.shared/export/SymconCsvExport.php';
+require_once __DIR__ . '/../.shared/module/SymconModuleSupport.php';
+require_once __DIR__ . '/../.shared/module/LMNBModuleSupport.php';
 require_once __DIR__ . '/visualization/StationVisualization.php';
 
 class LMNBStation extends IPSModuleStrict
 {
     use LMNBStationVisualization;
+    use LMNBConnectedApiClientSupport;
+    use LMNBWarningSupport;
+    use SymconValueSupport;
+    use SymconDateSupport;
+    use SymconFormSupport;
+    use SymconPresentationSupport;
+    use SymconVisualizationSupport;
+    use SymconVisualizationAssetSupport;
+    use SymconHttpSupport;
 
     private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';
     private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
@@ -209,6 +220,17 @@ class LMNBStation extends IPSModuleStrict
         'ebc'
     ];
 
+    /**
+     * Create
+     *
+     * Initialisiert die Modulinstanz.
+     *
+     * Registriert Eigenschaften, Attribute, Timer und weitere Ressourcen, die das Modul für den Betrieb benötigt.
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::Create()
+     */
     public function Create(): void
     {
         parent::Create();
@@ -281,18 +303,20 @@ class LMNBStation extends IPSModuleStrict
         );
     }
 
-    public function GetCompatibleParents(): string
-    {
-        return sprintf('{"type":"connect","moduleIDs":["%s"]}', self::API_MODULE_ID);
-    }
-
-    public function ReceiveData(string $JSONString): string
-    {
-        $this->SendDebug(__FUNCTION__, $JSONString, 0);
-
-        return '';
-    }
-
+    /**
+     * RequestAction
+     *
+     * Verarbeitet eine Aktion aus Visualisierung oder Variablenbedienung.
+     *
+     * Ordnet den Ident einer unterstützten Aktion zu, validiert den Wert und führt die passende Moduloperation aus.
+     *
+     * @param string $Ident Ident der auszuführenden Aktion
+     * @param mixed $Value Übergebener Aktionswert
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::RequestAction()
+     */
     public function RequestAction(string $Ident, mixed $Value): void
     {
         $notice = $this->executeHistoryAction($Ident, $Value);
@@ -301,6 +325,15 @@ class LMNBStation extends IPSModuleStrict
         }
     }
 
+    /**
+     * ProcessHookData
+     *
+     * Verarbeitet einen eingehenden Modul-WebHook.
+     *
+     * Validiert die HTTP-Anfrage und leitet zulässige Aktionen oder Downloads an die zuständige Routine weiter.
+     *
+     * @return void Kein Rückgabewert
+     */
     protected function ProcessHookData(): void
     {
         $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
@@ -398,6 +431,22 @@ class LMNBStation extends IPSModuleStrict
         }
     }
 
+    /**
+     * executeHistoryAction
+     *
+     * Führt eine Aktion der historischen Verlaufsauswahl aus.
+     *
+     * Validiert Preset oder freien Zeitraum, aktualisiert die gespeicherte Auswahl und lädt die zugehörigen historischen Messdaten neu.
+     *
+     * @param string $Ident Ident der auszuführenden Aktion
+     * @param mixed $Value Übergebener Aktionswert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     *
+     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
+     *
+     * @throws \RuntimeException Wenn eine benötigte Ressource oder Schnittstelle nicht verfügbar ist
+     */
     private function executeHistoryAction(string $Ident, mixed $Value): string
     {
         switch ($Ident) {
@@ -454,6 +503,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
 
+    /**
+     * registerHistoryHook
+     *
+     * Registriert den WebHook für Verlauf und CSV-Export.
+     *
+     * Meldet die instanzspezifische Hook-Adresse bei Symcon an und protokolliert, wenn die Registrierung nicht möglich
+     * ist.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function registerHistoryHook(): void
     {
         if (!$this->RegisterHook($this->historyHookAddress())) {
@@ -461,21 +520,57 @@ class LMNBStation extends IPSModuleStrict
         }
     }
 
+    /**
+     * historyHookAddress
+     *
+     * Ermittelt die eindeutige Adresse des History-WebHooks.
+     *
+     * Kombiniert den Hook-Präfix, die Instanz-ID und das instanzspezifische Sicherheitstoken zu einer eindeutigen WebHook-Adresse.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function historyHookAddress(): string
     {
         return self::HISTORY_HOOK_PREFIX . $this->InstanceID . '-' . $this->historyHookToken();
     }
 
+    /**
+     * historyHookUrl
+     *
+     * Ermittelt die URL des History-WebHooks.
+     *
+     * Wandelt die registrierte History-WebHook-Adresse in den relativen Hook-Pfad für die Visualisierung um.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function historyHookUrl(): string
     {
         return '/hook/' . rawurlencode($this->historyHookAddress());
     }
 
+    /**
+     * historyCsvHookUrl
+     *
+     * Ermittelt die URL für den CSV-Export der Historie.
+     *
+     * Erweitert die History-WebHook-URL um den Parameter für den CSV-Download des aktuell geladenen Verlaufs.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function historyCsvHookUrl(): string
     {
         return $this->historyHookUrl() . '?download=csv';
     }
 
+    /**
+     * historyHookToken
+     *
+     * Ermittelt das Sicherheitstoken des History-WebHooks.
+     *
+     * Liest ein vorhandenes Token aus dem Instanzattribut oder erzeugt und speichert bei Bedarf ein neues zufälliges Token.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function historyHookToken(): string
     {
         $token = $this->ReadAttributeString('HistoryHookToken');
@@ -493,6 +588,16 @@ class LMNBStation extends IPSModuleStrict
         return $token;
     }
 
+    /**
+     * acquireHistoryHookRateLimit
+     *
+     * Prüft das Rate-Limit des History-WebHooks.
+     *
+     * Verhindert zu schnell aufeinanderfolgende interaktive Verlaufsanfragen und reserviert bei Erfolg den aktuellen
+     * Anfragezeitpunkt.
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     private function acquireHistoryHookRateLimit(): bool
     {
         $now = (int) round(microtime(true) * 1000);
@@ -506,6 +611,16 @@ class LMNBStation extends IPSModuleStrict
         return true;
     }
 
+    /**
+     * sendHistoryHookCorsHeaders
+     *
+     * Sendet die CORS-Header des History-WebHooks.
+     *
+     * Setzt die für eingebettete Webinhalte benötigten HTTP-Header, damit zulässige Anfragen aus der
+     * Symcon-Visualisierung verarbeitet werden können.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function sendHistoryHookCorsHeaders(): void
     {
         // Web-content variables are rendered in an isolated iframe context.
@@ -517,6 +632,20 @@ class LMNBStation extends IPSModuleStrict
         header('Access-Control-Max-Age: 600');
     }
 
+    /**
+     * sendHistoryHookResponse
+     *
+     * Sendet eine JSON-Antwort des History-WebHooks.
+     *
+     * Setzt HTTP-Status und Content-Type und liefert Erfolg, Meldung und aktualisierten Verlauf als JSON an die
+     * Visualisierung zurück.
+     *
+     * @param int $statusCode Zu sendender HTTP-Statuscode
+     * @param bool $success True für eine erfolgreiche WebHook-Antwort
+     * @param string $notice Optionaler Hinweistext für die Visualisierung
+     *
+     * @return void Kein Rückgabewert
+     */
     private function sendHistoryHookResponse(int $statusCode, bool $success, string $notice = ''): void
     {
         $this->sendHistoryHookCorsHeaders();
@@ -532,10 +661,20 @@ class LMNBStation extends IPSModuleStrict
     }
 
 
+    /**
+     * sendHistoryCsvDownload
+     *
+     * Sendet den historischen Verlauf als CSV-Datei.
+     *
+     * Erzeugt den CSV-Inhalt aus dem aktuellen Verlaufscache und übergibt ihn mit passenden Download-Headern an den
+     * Client.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function sendHistoryCsvDownload(): void
     {
         if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
-            $this->sendCsvError(409, $this->Translate('Historical measurement trends are disabled.'));
+            $this->sendPlainTextResponse(409, $this->Translate('Historical measurement trends are disabled.'));
             return;
         }
 
@@ -545,7 +684,7 @@ class LMNBStation extends IPSModuleStrict
         $preset = $cache['presetDefinition'] ?? null;
 
         if (!is_array($components) || !is_array($series) || !is_array($preset)) {
-            $this->sendCsvError(404, $this->Translate('Historical data has not been loaded yet.'));
+            $this->sendPlainTextResponse(404, $this->Translate('Historical data has not been loaded yet.'));
             return;
         }
 
@@ -554,16 +693,25 @@ class LMNBStation extends IPSModuleStrict
             SymconCsvExportHelper::sendDownload($filename, $csv);
         } catch (Throwable $exception) {
             $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->sendCsvError(500, $this->Translate('The CSV export could not be created.'));
+            $this->sendPlainTextResponse(500, $this->Translate('The CSV export could not be created.'));
         }
     }
 
     /**
-     * @param array<string, array<string, mixed>> $components
-     * @param array<string, list<array{timestamp: int, value: float}>> $series
-     * @param array<string, mixed> $preset
+     * buildHistoryCsvExport
      *
-     * @return array{0: string, 1: string}
+     * Erstellt den CSV-Export des historischen Verlaufs.
+     *
+     * Überführt die aktuell geladenen Messreihen mit Station, Zeitpunkt, Komponente, Messperiode, Wert und Einheit in
+     * das gemeinsame CSV-Exportformat.
+     *
+     * @param array<string, array<string, mixed>> $components Messkomponenten für die Verarbeitung
+     * @param array<string, list<array{timestamp: int, value: float}>> $series Aufbereitete Messreihe beziehungsweise Liste von Messreihen
+     * @param array<string, mixed> $preset Definition des ausgewählten Zeitraums
+     *
+     * @return array{0: string, 1: string} Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function buildHistoryCsvExport(array $components, array $series, array $preset): array
     {
@@ -658,28 +806,35 @@ class LMNBStation extends IPSModuleStrict
         return [$filename, SymconCsvExportHelper::render($rows)];
     }
 
-    private function sendCsvError(int $statusCode, string $message): void
-    {
-        http_response_code($statusCode);
-        header('Content-Type: text/plain; charset=utf-8');
-        header('Cache-Control: no-store, max-age=0');
-        header('X-Content-Type-Options: nosniff');
-        echo $message;
-    }
-
-
+    
+    /**
+     * MessageSink
+     *
+     * Verarbeitet registrierte Symcon-Systemmeldungen.
+     *
+     * Reagiert auf Kernel- und Verbindungsereignisse und passt Timer sowie Modulstatus entsprechend an.
+     *
+     * @param int $TimeStamp Zeitstempel der Symcon-Nachricht
+     * @param int $SenderID Objekt-ID des Absenders
+     * @param int $Message Symcon-Nachrichtencode
+     * @param array $Data Zusatzdaten der Symcon-Nachricht
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::MessageSink()
+     */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         switch ($Message) {
             case IPS_KERNELSTARTED:
                 $this->SendDebug(__FUNCTION__, 'Symcon kernel is ready.', 0);
-                $this->scheduleInitialization();
+                $this->scheduleParentConnectionCheck();
                 break;
 
             case FM_CONNECT:
             case IM_CONNECT:
                 $this->SendDebug(__FUNCTION__, 'LMNB data-flow interface is available.', 0);
-                $this->scheduleInitialization();
+                $this->scheduleParentConnectionCheck();
                 break;
 
             case FM_DISCONNECT:
@@ -695,6 +850,17 @@ class LMNBStation extends IPSModuleStrict
         }
     }
 
+    /**
+     * ApplyChanges
+     *
+     * Übernimmt die aktuelle Instanzkonfiguration.
+     *
+     * Aktualisiert nach Konfigurationsänderungen den Modulzustand, die Timer, Variablen und Verbindungen.
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::ApplyChanges()
+     */
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
@@ -769,9 +935,20 @@ class LMNBStation extends IPSModuleStrict
             return;
         }
 
-        $this->scheduleInitialization();
+        $this->scheduleParentConnectionCheck();
     }
 
+    /**
+     * GetConfigurationForm
+     *
+     * Erzeugt das dynamische Konfigurationsformular.
+     *
+     * Lädt die Formularvorlage, ergänzt Laufzeitdaten und gibt die vollständige JSON-Konfiguration an Symcon zurück.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     *
+     * @see \IPSModule::GetConfigurationForm()
+     */
     public function GetConfigurationForm(): string
     {
         try {
@@ -979,48 +1156,20 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    private function loadFormTemplate(): array
-    {
-        $formPath = __DIR__ . '/form.json';
-        if (!is_file($formPath) || !is_readable($formPath)) {
-            throw new RuntimeException('The form.json file could not be read.');
-        }
-
-        $formJson = file_get_contents($formPath);
-        if (!is_string($formJson) || $formJson === '') {
-            throw new RuntimeException('The form.json file could not be read.');
-        }
-
-        try {
-            $form = json_decode($formJson, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new UnexpectedValueException('The form.json file contains invalid JSON.', 0, $exception);
-        }
-
-        if (!is_array($form) || array_is_list($form)) {
-            throw new UnexpectedValueException('The form.json root element is not a JSON object.');
-        }
-
-        if (!isset($form['elements']) || !is_array($form['elements'])) {
-            throw new UnexpectedValueException('The form.json file does not contain a valid elements section.');
-        }
-
-        if (!isset($form['actions']) || !is_array($form['actions'])) {
-            throw new UnexpectedValueException('The form.json file does not contain a valid actions section.');
-        }
-
-        if (!isset($form['status']) || !is_array($form['status'])) {
-            throw new UnexpectedValueException('The form.json file does not contain a valid status section.');
-        }
-
-        return $form;
-    }
-
-    /**
-     * @param array<string, mixed> $form
-     * @param array<string, mixed> $properties
+     * setElementProperties
+     *
+     * Setzt Eigenschaften eines Formularelements.
+     *
+     * Sucht das benannte Element im Konfigurationsformular und überschreibt die angegebenen Eigenschaften mit den
+     * Laufzeitwerten.
+     *
+     * @param array<string, mixed> $form Konfigurationsformular als Array
+     * @param string $name Name des zu verarbeitenden Elements
+     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function setElementProperties(array &$form, string $name, array $properties): void
     {
@@ -1036,8 +1185,18 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<int, mixed>    $elements
-     * @param array<string, mixed> $properties
+     * updateElementProperties
+     *
+     * Aktualisiert Eigenschaften eines Formularelements.
+     *
+     * Ändert Eigenschaften eines bereits geöffneten Formularelements über UpdateFormField, ohne das gesamte Formular
+     * neu zu laden.
+     *
+     * @param array<int, mixed> $elements Liste der zu durchsuchenden Formularelemente
+     * @param string $name Name des zu verarbeitenden Elements
+     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
      */
     private function updateElementProperties(array &$elements, string $name, array $properties): bool
     {
@@ -1065,8 +1224,20 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $form
-     * @param array<string, mixed> $properties
+     * setActionProperties
+     *
+     * Setzt Eigenschaften eines Aktionsbereichs.
+     *
+     * Sucht die benannte Aktion im Konfigurationsformular und überschreibt die angegebenen Eigenschaften mit den
+     * Laufzeitwerten.
+     *
+     * @param array<string, mixed> $form Konfigurationsformular als Array
+     * @param string $name Name des zu verarbeitenden Elements
+     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function setActionProperties(array &$form, string $name, array $properties): void
     {
@@ -1090,8 +1261,20 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $form
-     * @param array<string, mixed> $properties
+     * setActionElementProperties
+     *
+     * Setzt Eigenschaften eines Elements innerhalb einer Aktion.
+     *
+     * Sucht ein untergeordnetes Element im angegebenen Aktionsbereich und aktualisiert dessen Eigenschaften in der
+     * Formularstruktur.
+     *
+     * @param array<string, mixed> $form Konfigurationsformular als Array
+     * @param string $name Name des zu verarbeitenden Elements
+     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function setActionElementProperties(array &$form, string $name, array $properties): void
     {
@@ -1106,6 +1289,18 @@ class LMNBStation extends IPSModuleStrict
         throw new UnexpectedValueException(sprintf('The form action element %s was not found in form.json.', $name));
     }
 
+    /**
+     * DeleteMeasurementVariable
+     *
+     * Löscht eine nicht mehr benötigte Messwertvariable.
+     *
+     * Prüft den übergebenen Ident und entfernt die dynamische Messwertvariable der Station, sofern sie vorhanden und
+     * löschbar ist.
+     *
+     * @param string $Core Kerncode der zu löschenden Messkomponente
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function DeleteMeasurementVariable(string $Core): string
     {
         $core = strtolower(trim($Core));
@@ -1145,6 +1340,15 @@ class LMNBStation extends IPSModuleStrict
         return $this->Translate('The variable was deleted successfully.');
     }
 
+    /**
+     * Initialize
+     *
+     * Initialisiert Stationsmetadaten und Laufzeitkontext.
+     *
+     * Lädt Station und Komponenten über den API-Splitter und richtet Variablen, Timer und Darstellungen für die Instanz ein.
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     public function Initialize(): bool
     {
         $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
@@ -1198,6 +1402,15 @@ class LMNBStation extends IPSModuleStrict
         return true;
     }
 
+    /**
+     * UpdateValues
+     *
+     * Aktualisiert die aktuellen Messwerte der Station.
+     *
+     * Ruft die gewählten Komponenten ab, schreibt Messwerte und Zeitstempel und aktualisiert Datenstatus sowie Warnungen.
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     public function UpdateValues(): bool
     {
         $stationCode = trim($this->ReadPropertyString('StationCode'));
@@ -1322,11 +1535,33 @@ class LMNBStation extends IPSModuleStrict
         return true;
     }
 
+    /**
+     * UpdateDataStatus
+     *
+     * Aktualisiert den Status der Messdaten.
+     *
+     * Bewertet Alter, Vollständigkeit und API-Zustand der zuletzt bekannten Messwerte und aktualisiert die zugehörigen
+     * Statusvariablen.
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     public function UpdateDataStatus(): bool
     {
         return $this->refreshDataStatus(true);
     }
 
+    /**
+     * refreshDataStatus
+     *
+     * Berechnet den Datenstatus aus den gespeicherten Messwertzuständen neu.
+     *
+     * Liest die komponentenbezogenen Zustände, ermittelt fehlende oder veraltete Werte und schreibt den
+     * zusammengefassten Stationsstatus.
+     *
+     * @param bool $sendNotifications True, wenn bei der Auswertung Benachrichtigungen versendet werden dürfen
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     private function refreshDataStatus(bool $sendNotifications): bool
     {
         $station = $this->readCachedStation();
@@ -1347,6 +1582,15 @@ class LMNBStation extends IPSModuleStrict
         return true;
     }
 
+    /**
+     * SendTestWarning
+     *
+     * Sendet eine Testwarnung.
+     *
+     * Prüft die Benachrichtigungskonfiguration mit einer kontrollierten Testmeldung ohne Warnzustände zu verändern.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function SendTestWarning(): string
     {
         if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
@@ -1370,6 +1614,15 @@ class LMNBStation extends IPSModuleStrict
             : $this->Translate('The test notification could not be sent. Please check the selected visualization and debug output.');
     }
 
+    /**
+     * UpdateHistory
+     *
+     * Aktualisiert die historischen Messwertverläufe.
+     *
+     * Lädt den ausgewählten Zeitraum, baut die Zeitreihen auf und aktualisiert die statische sowie interaktive Darstellung.
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     public function UpdateHistory(): bool
     {
         if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
@@ -1450,7 +1703,19 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>}
+     * loadContextFromApi
+     *
+     * Lädt Stations- und Komponentenmetadaten über die API.
+     *
+     * Ruft die benötigten Kontextdaten vom LMNB-API-Splitter ab, speichert sie im Cache und liefert Station sowie
+     * Komponentenbeschreibungen zurück.
+     *
+     * @param string $stationCode Code der Berliner Messstation
+     * @param bool $suppressInterfaceWarnings True, wenn vorübergehende Parent-Interfacefehler nicht protokolliert werden sollen
+     *
+     * @return array{0: array<string, mixed>, 1: list<array<string, mixed>>} Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function loadContextFromApi(string $stationCode, bool $suppressInterfaceWarnings = false): array
     {
@@ -1476,65 +1741,42 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>|list<array<string, mixed>>
+     * requestApi
+     *
+     * Ruft Daten über den LMNB-API-Splitter ab.
+     *
+     * Delegiert Transport und Antwortvalidierung an den gemeinsamen API-Client und ergänzt modulspezifische Prüfungen.
+     *
+     * @param string $command Auszuführender API-Befehl
+     * @param ?string $code Optionaler API- oder Stationscode
+     * @param array $parameters Zusätzliche Parameter für die Verarbeitung
+     * @param bool $suppressInterfaceWarnings True, wenn vorübergehende Parent-Interfacefehler nicht protokolliert werden sollen
+     *
+     * @return array<string, mixed>|list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function requestApi(
         string $command,
         ?string $code = null,
         array $parameters = [],
         bool $suppressInterfaceWarnings = false
-    ): array
-    {
-        $request = [
-            'DataID'    => self::DATA_ID_REQUEST,
-            'Command'   => $command,
-            'Parameters' => $parameters
-        ];
-
-        if ($code !== null) {
-            $request['Code'] = $code;
-        }
-
-        $requestJson = $this->encodeJson($request, '');
-        if ($requestJson === '') {
-            throw new RuntimeException('The API request could not be encoded.');
-        }
-
-        $responseJson = $suppressInterfaceWarnings
-            ? @$this->SendDataToParent($requestJson)
-            : $this->SendDataToParent($requestJson);
-
-        if (!is_string($responseJson) || $responseJson === '') {
-            throw new RuntimeException('The API splitter did not return a valid response.');
-        }
-
-        try {
-            $response = json_decode($responseJson, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new UnexpectedValueException('The API splitter returned invalid JSON.', 0, $exception);
-        }
-
-        if (!is_array($response) || array_is_list($response)) {
-            throw new UnexpectedValueException('The API splitter response is not a JSON object.');
-        }
-
-        if (($response['Success'] ?? false) !== true) {
-            $error = $response['Error'] ?? 'Unknown API error';
-            throw new RuntimeException(is_string($error) ? $error : 'Unknown API error');
-        }
-
-        $data = $response['Data'] ?? null;
-        if (!is_array($data)) {
-            throw new UnexpectedValueException('The API response does not contain valid data.');
-        }
-
-        return $data;
+    ): array {
+        return $this->requestLmnbApi($command, $code, $parameters, $suppressInterfaceWarnings);
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     * normalizeStation
      *
-     * @return array<string, mixed>
+     * Normalisiert einen Stationsdatensatz.
+     *
+     * Vereinheitlicht die von der API gelieferten Stationsfelder und stellt die für Konfiguration, Variablen und
+     * Visualisierung benötigten Standardwerte bereit.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData Geladene Stationsdaten der Berliner Luftdaten-API
+     * @param string $stationCode Code der Berliner Messstation
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function normalizeStation(array $stationData, string $stationCode): array
     {
@@ -1555,8 +1797,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>       $station
-     * @param list<array<string, mixed>> $componentDefinitions
+     * applyStationContext
+     *
+     * Übernimmt Stations- und Komponenteninformationen in die Instanz.
+     *
+     * Aktualisiert Stationsmetadaten, Komponentenauswahl, Variablen und Informationsdarstellung anhand der geladenen API-Daten.
+     *
+     * @param array<string, mixed> $station Metadaten der Messstation
+     * @param list<array<string, mixed>> $componentDefinitions Definitionen der Messkomponenten
+     *
+     * @return void Kein Rückgabewert
      */
     private function applyStationContext(array $station, array $componentDefinitions): void
     {
@@ -1569,10 +1819,17 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>       $station
-     * @param list<array<string, mixed>> $componentDefinitions
+     * buildAvailableComponents
      *
-     * @return array<string, array<string, mixed>>
+     * Erstellt die Liste der verfügbaren Messkomponenten.
+     *
+     * Verknüpft die Stationsmetadaten mit den Komponentenbeschreibungen und bereitet die auswählbaren Komponenten für
+     * das Konfigurationsformular auf.
+     *
+     * @param array<string, mixed> $station Metadaten der Messstation
+     * @param list<array<string, mixed>> $componentDefinitions Definitionen der Messkomponenten
+     *
+     * @return array<string, array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildAvailableComponents(array $station, array $componentDefinitions): array
     {
@@ -1633,9 +1890,15 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param list<array<string, mixed>> $componentDefinitions
+     * componentMetadataByCore
      *
-     * @return array<string, array<string, mixed>>
+     * Ordnet Komponentenmetadaten nach Kerncode.
+     *
+     * Bereitet die Komponentenbeschreibungen so auf, dass sie über ihren LMNB-Kerncode schnell für Variablen, Warnungen und Visualisierungen verfügbar sind.
+     *
+     * @param list<array<string, mixed>> $componentDefinitions Definitionen der Messkomponenten
+     *
+     * @return array<string, array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function componentMetadataByCore(array $componentDefinitions): array
     {
@@ -1657,9 +1920,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, array<string, mixed>> $availableComponents
+     * resolveSelectedComponents
      *
-     * @return array<string, array<string, mixed>>
+     * Ermittelt die wirksame Messkomponentenauswahl.
+     *
+     * Gleicht gespeicherte Auswahl und aktuell verfügbare Komponenten ab und liefert nur gültige, weiterhin
+     * verwendbare Kerncodes zurück.
+     *
+     * @param array<string, array<string, mixed>> $availableComponents Verfügbare Messkomponenten der Station
+     *
+     * @return array<string, array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function resolveSelectedComponents(array $availableComponents): array
     {
@@ -1698,9 +1968,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, array<string, mixed>> $availableComponents
+     * buildComponentRows
      *
-     * @return list<array<string, mixed>>
+     * Erstellt die Zeilen der Messkomponentenauswahl.
+     *
+     * Bereitet verfügbare Komponenten mit Bezeichnung, Einheit, Aktivstatus und Auswahlzustand für das
+     * Konfigurationsformular auf.
+     *
+     * @param array<string, array<string, mixed>> $availableComponents Verfügbare Messkomponenten der Station
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildComponentRows(array $availableComponents): array
     {
@@ -1721,7 +1998,13 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, true>
+     * selectedCoreMap
+     *
+     * Ermittelt die ausgewählten Messkomponenten.
+     *
+     * Liest die konfigurierte Komponentenauswahl und liefert sie als nach Kerncode indizierte Struktur für die weitere Verarbeitung.
+     *
+     * @return array<string, true> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function selectedCoreMap(): array
     {
@@ -1757,9 +2040,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, array<string, mixed>> $availableComponents
+     * resolveHistoryComponents
      *
-     * @return array<string, array<string, mixed>>
+     * Ermittelt die wirksame Auswahl für historische Verläufe.
+     *
+     * Gleicht die konfigurierte Historienauswahl mit den verfügbaren Komponenten ab und liefert die tatsächlich
+     * abrufbaren Kerncodes zurück.
+     *
+     * @param array<string, array<string, mixed>> $availableComponents Verfügbare Messkomponenten der Station
+     *
+     * @return array<string, array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function resolveHistoryComponents(array $availableComponents): array
     {
@@ -1798,9 +2088,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, array<string, mixed>> $availableComponents
+     * buildHistoryComponentRows
      *
-     * @return list<array<string, mixed>>
+     * Erstellt die Zeilen der Historienkomponentenauswahl.
+     *
+     * Bereitet die verfügbaren Komponenten und ihren Auswahlzustand für den Bereich der historischen Verläufe im
+     * Konfigurationsformular auf.
+     *
+     * @param array<string, array<string, mixed>> $availableComponents Verfügbare Messkomponenten der Station
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildHistoryComponentRows(array $availableComponents): array
     {
@@ -1846,9 +2143,15 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, array<string, mixed>> $selectedComponents
+     * buildWarningThresholdRows
      *
-     * @return list<array<string, mixed>>
+     * Erstellt die Zeilen der Schadstoff-Warnschwellen.
+     *
+     * Bereitet je auswählbarer Komponente Aktivierung, Grenzwert, Hysterese und Einheit für die Warnkonfiguration auf.
+     *
+     * @param array<string, array<string, mixed>> $selectedComponents Ausgewählte Kerncodes der Messkomponenten
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildWarningThresholdRows(array $selectedComponents): array
     {
@@ -1871,7 +2174,13 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, array{enabled: bool, threshold: float, hysteresis: float}>
+     * configuredWarningThresholdMap
+     *
+     * Ermittelt die konfigurierten Warnschwellen.
+     *
+     * Liest die Warnkonfiguration je Schadstoff und bereitet Grenzwert, Hysterese und Aktivierungszustand für die Auswertung auf.
+     *
+     * @return array<string, array{enabled: bool, threshold: float, hysteresis: float}> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function configuredWarningThresholdMap(): array
     {
@@ -1918,7 +2227,18 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, array<string, mixed>> $selectedComponents
+     * maintainVariables
+     *
+     * Pflegt die Status-, Messwert- und Webinhalt-Variablen der Stationsinstanz.
+     *
+     * Registriert die festen Stationsvariablen sowie die aktuell ausgewählten Messkomponenten und entfernt
+     * dynamische Messwertvariablen, die nach einer Konfigurationsänderung nicht mehr benötigt werden.
+     *
+     * @param array<string, array<string, mixed>> $selectedComponents Metadaten der aktuell ausgewählten Messkomponenten
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::MaintainVariable()
      */
     private function maintainVariables(array $selectedComponents): void
     {
@@ -2047,7 +2367,7 @@ class LMNBStation extends IPSModuleStrict
             'WarningDetails',
             $this->Translate('Warning details'),
             VARIABLETYPE_STRING,
-            $this->multilineTextPresentation(),
+            $this->textPresentation(true),
             110,
             true
         );
@@ -2105,6 +2425,16 @@ class LMNBStation extends IPSModuleStrict
         $this->refreshStationInformationHtml();
     }
 
+    /**
+     * maintainHistoryVariables
+     *
+     * Pflegt die Variablen der historischen Verlaufsdarstellung.
+     *
+     * Legt Webinhalt und Zeitstempelvariablen abhängig von der Historienkonfiguration an, aktualisiert sie oder
+     * entfernt nicht mehr benötigte Objekte.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function maintainHistoryVariables(): void
     {
         $maintain = $this->ReadPropertyBoolean('HistoryEnabled')
@@ -2143,30 +2473,13 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    private function booleanPresentation(string $trueCaption, string $falseCaption): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-            'OPTIONS'      => $this->encodeJson(
-                [
-                    [
-                        'Value'   => false,
-                        'Caption' => $falseCaption
-                    ],
-                    [
-                        'Value'   => true,
-                        'Caption' => $trueCaption
-                    ]
-                ],
-                '[]'
-            )
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
+     * dataStatusPresentation
+     *
+     * Erstellt die Darstellung für den Datenstatus.
+     *
+     * Erzeugt die native Symcon-Wertedarstellung für aktuelle, verzögerte, fehlende und gestörte Messdaten.
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function dataStatusPresentation(): array
     {
@@ -2210,7 +2523,13 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
+     * measurementAgePresentation
+     *
+     * Erstellt die Darstellung für das Messwertalter.
+     *
+     * Erzeugt die native Symcon-Zahlendarstellung für das Alter eines Messwertes in Minuten.
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function measurementAgePresentation(): array
     {
@@ -2245,29 +2564,13 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    private function textPresentation(): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-            'MULTILINE'    => false
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function multilineTextPresentation(): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-            'MULTILINE'    => true
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
+     * countPresentation
+     *
+     * Erstellt die Darstellung für eine Messwertanzahl.
+     *
+     * Liefert eine native Symcon-Wertedarstellung für nichtnegative Zählerwerte der Stationsinstanz.
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function countPresentation(): array
     {
@@ -2279,21 +2582,15 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    private function webContentPresentation(): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_WEB_CONTENT,
-            'HTML_TYPE'    => 0,
-            'PADDING'      => true
-        ];
-    }
-
-    /**
-     * @param array<string, mixed> $definition
+     * measurementPresentation
      *
-     * @return array<string, mixed>
+     * Erstellt die Darstellung für einen Messwert.
+     *
+     * Leitet Einheit, Nachkommastellen und Wertebereich aus der Komponentenbeschreibung ab und erzeugt die passende native Symcon-Präsentation.
+     *
+     * @param array<string, mixed> $definition Grenzwert- oder Komponentenbeschreibung für die Auswertung
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function measurementPresentation(array $definition): array
     {
@@ -2322,23 +2619,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    private function dateTimePresentation(): array
-    {
-        return [
-            'PRESENTATION'    => VARIABLE_PRESENTATION_DATE_TIME,
-            'DATE'            => 1,
-            'MONTH_TEXT'      => true,
-            'DAY_OF_THE_WEEK' => true,
-            'TIME'            => 1
-        ];
-    }
-
-    /**
-     * @param array<string, array<string, mixed>> $availableComponents
+     * buildRetainedVariableRows
      *
-     * @return list<array<string, mixed>>
+     * Erstellt die Liste beibehaltener Messwertvariablen.
+     *
+     * Bereitet vorhandene, aktuell nicht ausgewählte Messwertvariablen für die kontrollierte Beibehaltung oder
+     * Löschung im Formular auf.
+     *
+     * @param array<string, array<string, mixed>> $availableComponents Verfügbare Messkomponenten der Station
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildRetainedVariableRows(array $availableComponents): array
     {
@@ -2366,7 +2656,13 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, array{id: int, name: string}>
+     * existingMeasurementVariables
+     *
+     * Ermittelt bereits vorhandene Messwertvariablen.
+     *
+     * Durchsucht die untergeordneten Objekte der Instanz und liefert die vorhandenen dynamischen Messwertvariablen nach Ident geordnet zurück.
+     *
+     * @return array<string, array{id: int, name: string}> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function existingMeasurementVariables(): array
     {
@@ -2396,9 +2692,18 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $data
+     * findLatestMeasurement
      *
-     * @return array{value: float, timestamp: int}|null
+     * Ermittelt den neuesten Messwert einer Komponente.
+     *
+     * Durchsucht die gelieferten Messreihen nach dem jüngsten gültigen Datensatz für den angeforderten Kerncode.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $data Zu verarbeitende Datenstruktur
+     * @param string $core Code der Kernkomponente
+     *
+     * @return array{value: float, timestamp: int}|null Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function findLatestMeasurement(array $data, string $core): ?array
     {
@@ -2442,9 +2747,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $station
+     * buildStationInformationElements
      *
-     * @return list<array<string, mixed>>
+     * Erstellt die Stationsinformationen für das Konfigurationsformular.
+     *
+     * Bereitet Name, Adresse, Typ, Messbeginn, EU-Code und weitere Metadaten als Anzeigeelemente der Stationsinstanz
+     * auf.
+     *
+     * @param array<string, mixed> $station Metadaten der Messstation
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildStationInformationElements(array $station): array
     {
@@ -2514,7 +2826,15 @@ class LMNBStation extends IPSModuleStrict
 
 
 
-    /** @return array<string, mixed> */
+    /**
+     * readCachedStation
+     *
+     * Liest die zwischengespeicherten Stationsmetadaten.
+     *
+     * Dekodiert das Stationsattribut und liefert einen gültigen Stationsdatensatz oder eine leere Struktur zurück.
+     *
+     * @return array Aufbereitete Daten in der beschriebenen Struktur
+     */
     private function readCachedStation(): array
     {
         try {
@@ -2526,7 +2846,16 @@ class LMNBStation extends IPSModuleStrict
         return is_array($station) && !array_is_list($station) ? $station : [];
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * readCachedComponentDefinitions
+     *
+     * Liest die zwischengespeicherten Komponentenmetadaten.
+     *
+     * Dekodiert das Komponentenattribut und liefert die zuletzt erfolgreich geladenen Komponentenbeschreibungen
+     * zurück.
+     *
+     * @return array Aufbereitete Daten in der beschriebenen Struktur
+     */
     private function readCachedComponentDefinitions(): array
     {
         try {
@@ -2542,7 +2871,16 @@ class LMNBStation extends IPSModuleStrict
         return array_values(array_filter($definitions, 'is_array'));
     }
 
-    /** @return array<string, array{status: string, timestamp: int}> */
+    /**
+     * readComponentMeasurementStates
+     *
+     * Liest die gespeicherten Zustände der Messkomponenten.
+     *
+     * Dekodiert die komponentenbezogenen Zeitstempel und Statuswerte aus dem Instanzattribut und normalisiert die
+     * Struktur.
+     *
+     * @return array Aufbereitete Daten in der beschriebenen Struktur
+     */
     private function readComponentMeasurementStates(): array
     {
         try {
@@ -2581,7 +2919,15 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, array{status: string, timestamp: int}> $states
+     * writeComponentMeasurementStates
+     *
+     * Speichert die Zustände der Messkomponenten.
+     *
+     * Kodiert die komponentenbezogenen Zeitstempel und Statuswerte und schreibt sie in das zugehörige Instanzattribut.
+     *
+     * @param array<string, array{status: string, timestamp: int}> $states Zu verarbeitende Warnzustände
+     *
+     * @return void Kein Rückgabewert
      */
     private function writeComponentMeasurementStates(array $states): void
     {
@@ -2591,6 +2937,17 @@ class LMNBStation extends IPSModuleStrict
         );
     }
 
+    /**
+     * stateTimestamp
+     *
+     * Ermittelt den Zeitstempel eines Messzustands.
+     *
+     * Liest aus einer Zustandsstruktur den Messzeitpunkt und liefert bei fehlenden oder ungültigen Angaben den neutralen Zeitstempel zurück.
+     *
+     * @param mixed $state Gespeicherter Zustand einer Messkomponente
+     *
+     * @return int Ermittelter Ganzzahlwert
+     */
     private function stateTimestamp(mixed $state): int
     {
         if (!is_array($state)) {
@@ -2603,8 +2960,17 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, array<string, mixed>>                       $selectedComponents
-     * @param array<string, array{status: string, timestamp: int}>|null $states
+     * evaluateMeasurementStatus
+     *
+     * Bewertet Aktualität und Vollständigkeit der Messwerte.
+     *
+     * Vergleicht die komponentenbezogenen Zeitstempel mit der konfigurierten Altersgrenze und ermittelt daraus
+     * Gesamtstatus, Alter und fehlende Komponenten.
+     *
+     * @param array<string, array<string, mixed>> $selectedComponents Ausgewählte Kerncodes der Messkomponenten
+     * @param array<string, array{status: string, timestamp: int}>|null $states Zu verarbeitende Warnzustände
+     *
+     * @return void Kein Rückgabewert
      */
     private function evaluateMeasurementStatus(array $selectedComponents, ?array $states = null): void
     {
@@ -2702,8 +3068,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param list<string>                            $cores
-     * @param array<string, array<string, mixed>>      $components
+     * componentCaptionList
+     *
+     * Erstellt eine lesbare Liste von Komponentenbezeichnungen.
+     *
+     * Ordnet Kerncodes ihren bekannten Namen zu und fasst die resultierenden Bezeichnungen zu einer kompakten Textliste zusammen.
+     *
+     * @param list<string> $cores Liste der Kerncodes von Messkomponenten
+     * @param array<string, array<string, mixed>> $components Messkomponenten für die Verarbeitung
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function componentCaptionList(array $cores, array $components): string
     {
@@ -2718,6 +3092,17 @@ class LMNBStation extends IPSModuleStrict
         return implode(', ', $captions);
     }
 
+    /**
+     * markDataRetrievalFailure
+     *
+     * Markiert einen fehlgeschlagenen Messdatenabruf.
+     *
+     * Aktualisiert Datenstatus und Störungsvariablen und stößt bei aktivierter Option die Warnung für einen API-Abruffehler an.
+     *
+     * @param bool $sendNotifications True, wenn bei der Auswertung Benachrichtigungen versendet werden dürfen
+     *
+     * @return void Kein Rückgabewert
+     */
     private function markDataRetrievalFailure(bool $sendNotifications = true): void
     {
         $station = $this->readCachedStation();
@@ -2762,6 +3147,16 @@ class LMNBStation extends IPSModuleStrict
         $this->evaluateWarnings($sendNotifications);
     }
 
+    /**
+     * setMeasurementStatusUnknown
+     *
+     * Setzt den Messdatenstatus auf unbekannt.
+     *
+     * Initialisiert die Statusvariablen mit neutralen Werten, solange noch keine belastbare Bewertung der Messdaten
+     * möglich ist.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function setMeasurementStatusUnknown(): void
     {
         $this->setMeasurementStatusValues(
@@ -2773,6 +3168,22 @@ class LMNBStation extends IPSModuleStrict
         );
     }
 
+    /**
+     * setMeasurementStatusValues
+     *
+     * Schreibt die berechneten Messdatenstatuswerte.
+     *
+     * Aktualisiert Datenstatus, Aktualitätsflag, Störungsflag, maximales Alter und fehlende Komponenten in den
+     * Instanzvariablen.
+     *
+     * @param int $dataStatus Zusammengefasster Status der Messdaten
+     * @param bool $dataCurrent True, wenn alle relevanten Messdaten ausreichend aktuell sind
+     * @param bool $measurementFault True, wenn mindestens eine relevante Messung als gestört gilt
+     * @param int $maximumAge Maximales Alter der relevanten Messwerte in Minuten
+     * @param string $missingComponents Liste fehlender oder nicht verwertbarer Messkomponenten
+     *
+     * @return void Kein Rückgabewert
+     */
     private function setMeasurementStatusValues(
         int $dataStatus,
         bool $dataCurrent,
@@ -2800,6 +3211,17 @@ class LMNBStation extends IPSModuleStrict
         $this->refreshStationInformationHtml();
     }
 
+    /**
+     * setStationActive
+     *
+     * Aktualisiert den Aktivstatus der Station.
+     *
+     * Schreibt den von der API gemeldeten Aktiv- beziehungsweise Archivstatus in die zugehörige Statusvariable.
+     *
+     * @param bool $active Aktivstatus der Station
+     *
+     * @return void Kein Rückgabewert
+     */
     private function setStationActive(bool $active): void
     {
         if ($this->variableExists('StationActive')) {
@@ -2809,6 +3231,18 @@ class LMNBStation extends IPSModuleStrict
         $this->refreshStationInformationHtml();
     }
 
+    /**
+     * setLastMeasurement
+     *
+     * Speichert den Zeitpunkt des letzten Messwertes.
+     *
+     * Aktualisiert den jüngsten bekannten Messzeitpunkt der Station und erneuert anschließend die
+     * Stationsinformationskarte.
+     *
+     * @param int $timestamp Unix-Zeitstempel
+     *
+     * @return void Kein Rückgabewert
+     */
     private function setLastMeasurement(int $timestamp): void
     {
         if ($this->variableExists('LastMeasurement')) {
@@ -2816,6 +3250,18 @@ class LMNBStation extends IPSModuleStrict
         }
     }
 
+    /**
+     * setLastSuccessfulUpdate
+     *
+     * Speichert den Zeitpunkt der letzten erfolgreichen Aktualisierung.
+     *
+     * Schreibt den übergebenen Zeitstempel in die Statusvariable und aktualisiert anschließend die
+     * Stationsinformationskarte.
+     *
+     * @param int $timestamp Unix-Zeitstempel
+     *
+     * @return void Kein Rückgabewert
+     */
     private function setLastSuccessfulUpdate(int $timestamp): void
     {
         if ($this->variableExists('LastSuccessfulUpdate')) {
@@ -2825,30 +3271,16 @@ class LMNBStation extends IPSModuleStrict
         $this->refreshStationInformationHtml();
     }
 
-    private function variableExists(string $ident): bool
-    {
-        return @IPS_GetObjectIDByIdent($ident, $this->InstanceID) !== false;
-    }
-
-    private function scheduleInitialization(): void
-    {
-        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->hasParent()) {
-            return;
-        }
-
-        $staggerMilliseconds = ($this->InstanceID % 10) * 200;
-        $this->SetTimerInterval(
-            self::TIMER_PARENT_CONNECTION,
-            self::PARENT_CONNECTION_DELAY_MS + $staggerMilliseconds
-        );
-    }
-
-    private function setConfiguredTimer(): void
-    {
-        $intervalMinutes = max(0, min(1440, $this->ReadPropertyInteger('UpdateInterval')));
-        $this->SetTimerInterval(self::TIMER_UPDATE, $intervalMinutes * 60_000);
-    }
-
+        /**
+     * setFreshnessTimer
+     *
+     * Setzt den Timer für die Aktualitätsprüfung.
+     *
+     * Aktiviert die regelmäßige Neubewertung des Messwertalters nur für aktive Stationen und deaktiviert sie bei
+     * archivierten Stationen.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function setFreshnessTimer(): void
     {
         $station = $this->readCachedStation();
@@ -2859,6 +3291,16 @@ class LMNBStation extends IPSModuleStrict
         );
     }
 
+    /**
+     * setHistoryTimer
+     *
+     * Setzt den Timer für historische Verläufe.
+     *
+     * Übernimmt das konfigurierte Aktualisierungsintervall der Historie und deaktiviert den Timer, wenn die
+     * Verlaufsfunktion ausgeschaltet ist.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function setHistoryTimer(): void
     {
         if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
@@ -2870,40 +3312,17 @@ class LMNBStation extends IPSModuleStrict
         $this->SetTimerInterval(self::TIMER_HISTORY, $intervalMinutes * 60_000);
     }
 
-    private function hasParent(): bool
-    {
-        $parentID = $this->getParentID();
-
-        return $parentID > 0 && IPS_InstanceExists($parentID);
-    }
-
-    private function isParentReadyForRequests(): bool
-    {
-        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->hasParent() || !$this->HasActiveParent()) {
-            return false;
-        }
-
-        $parentID = $this->getParentID();
-        $parent = $parentID > 0 ? @IPS_GetInstance($parentID) : false;
-
-        if (!is_array($parent)) {
-            return false;
-        }
-
-        $parentModuleID = $parent['ModuleInfo']['ModuleID'] ?? null;
-
-        return ($parent['InstanceStatus'] ?? 0) === IS_ACTIVE
-            && is_string($parentModuleID)
-            && strcasecmp($parentModuleID, self::API_MODULE_ID) === 0;
-    }
-
-    private function getParentID(): int
-    {
-        $instance = IPS_GetInstance($this->InstanceID);
-
-        return (int) ($instance['ConnectionID'] ?? 0);
-    }
-
+    /**
+     * measurementIdent
+     *
+     * Erzeugt den Variablen-Ident eines Messwertes.
+     *
+     * Normalisiert den Kerncode einer Messkomponente und bildet daraus einen stabilen Symcon-Ident für die zugehörige Messwertvariable.
+     *
+     * @param string $core Code der Kernkomponente
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function measurementIdent(string $core): string
     {
         $normalized = preg_replace('/[^A-Za-z0-9_]/', '_', strtoupper($core));
@@ -2911,39 +3330,67 @@ class LMNBStation extends IPSModuleStrict
         return 'Measurement_' . ($normalized ?? strtoupper($core));
     }
 
+    /**
+     * isValidCode
+     *
+     * Prüft einen API- oder Stationscode.
+     *
+     * Akzeptiert nur nichtleere Codes aus Buchstaben, Ziffern, Unterstrich und Bindestrich, damit sie sicher in
+     * API-Pfaden verwendet werden können.
+     *
+     * @param string $code Optionaler API- oder Stationscode
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     private function isValidCode(string $code): bool
     {
         return $code !== '' && preg_match('/^[A-Za-z0-9_-]+$/', $code) === 1;
     }
 
-    private function stringValue(mixed $value, string $default = ''): string
-    {
-        return is_string($value) ? trim($value) : $default;
-    }
-
+    /**
+     * numericValue
+     *
+     * Liest einen numerischen Wert mit Fallback.
+     *
+     * Konvertiert gültige numerische Eingaben in eine Fließkommazahl und liefert andernfalls den angegebenen Standardwert zurück.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     * @param float $default Standardwert für fehlende oder ungültige Daten
+     *
+     * @return float Ermittelter Fließkommawert
+     */
     private function numericValue(mixed $value, float $default): float
     {
         return is_int($value) || is_float($value) ? (float) $value : $default;
     }
 
+    /**
+     * integerValue
+     *
+     * Liest einen Ganzzahlwert mit Fallback.
+     *
+     * Konvertiert gültige numerische Eingaben in eine Ganzzahl und liefert andernfalls den angegebenen Standardwert zurück.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     * @param int $default Standardwert für fehlende oder ungültige Daten
+     *
+     * @return int Ermittelter Ganzzahlwert
+     */
     private function integerValue(mixed $value, int $default): int
     {
         return is_int($value) ? $value : $default;
     }
 
-    private function formatDate(mixed $value): string
-    {
-        if (!is_string($value) || $value === '') {
-            return '';
-        }
-
-        try {
-            return (new DateTimeImmutable($value))->format('d.m.Y');
-        } catch (Exception) {
-            return $value;
-        }
-    }
-
+    /**
+     * synchronizeHistoryPresetSelection
+     *
+     * Synchronisiert Standard- und Laufzeitpreset der Historie.
+     *
+     * Übernimmt Änderungen am konfigurierten Standardzeitraum in die Laufzeitauswahl und verwirft nicht mehr gültige
+     * Presets.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function synchronizeHistoryPresetSelection(): void
     {
         $configuredPreset = $this->configuredHistoryPresetKey();
@@ -2959,6 +3406,15 @@ class LMNBStation extends IPSModuleStrict
         }
     }
 
+    /**
+     * configuredHistoryPresetKey
+     *
+     * Ermittelt das konfigurierte Standardpreset der Historie.
+     *
+     * Liest die Instanzeigenschaft für den Standardzeitraum und stellt sicher, dass nur ein bekanntes Preset zurückgegeben wird.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function configuredHistoryPresetKey(): string
     {
         $preset = $this->ReadPropertyString('HistoryPreset');
@@ -2968,6 +3424,15 @@ class LMNBStation extends IPSModuleStrict
             : 'lastweek';
     }
 
+    /**
+     * selectedHistoryPresetKey
+     *
+     * Ermittelt das aktuell ausgewählte Historienpreset.
+     *
+     * Liest die Laufzeitauswahl aus dem Attribut und fällt bei einer ungültigen Auswahl auf das konfigurierte Standardpreset zurück.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function selectedHistoryPresetKey(): string
     {
         $preset = $this->ReadAttributeString('SelectedHistoryPreset');
@@ -2976,7 +3441,15 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array{period: string, timespan: string, caption: string, buttonCaption: string}
+     * historyPreset
+     *
+     * Liefert die Definition eines Historienpresets.
+     *
+     * Ermittelt anhand des Preset-Schlüssels Zeitraum, Aggregationsperiode und weitere Parameter für die historische Abfrage.
+     *
+     * @param ?string $presetKey Schlüssel des ausgewählten Zeitraums
+     *
+     * @return array{period: string, timespan: string, caption: string, buttonCaption: string} Aufbereitete Daten in der beschriebenen Struktur
      */
     private function historyPreset(?string $presetKey = null): array
     {
@@ -2991,9 +3464,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset
+     * historyRequestParameters
      *
-     * @return array<string, mixed>
+     * Erstellt die API-Parameter für einen historischen Abruf.
+     *
+     * Überführt Preset oder freien Zeitraum in die von der Berliner Luftdaten-API erwarteten Start-, End- und Periodenparameter.
+     *
+     * @param string $presetKey Schlüssel des ausgewählten Zeitraums
+     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset Definition des ausgewählten Zeitraums
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function historyRequestParameters(string $presetKey, array $preset): array
     {
@@ -3022,7 +3502,13 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array{startDate: string, startHour: int, endDate: string, endHour: int, period: string}
+     * customHistorySelection
+     *
+     * Liest den gespeicherten freien Historienzeitraum.
+     *
+     * Dekodiert die persistierte Laufzeitauswahl und liefert einen validierten Start-, End- und Periodenbereich zurück.
+     *
+     * @return array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} Aufbereitete Daten in der beschriebenen Struktur
      */
     private function customHistorySelection(): array
     {
@@ -3062,13 +3548,30 @@ class LMNBStation extends IPSModuleStrict
         ];
     }
 
+    /**
+     * ensureCustomHistorySelectionStored
+     *
+     * Stellt eine gültige freie Historienauswahl sicher.
+     *
+     * Prüft das gespeicherte Attribut und legt bei fehlenden oder ungültigen Daten einen sinnvollen Standardzeitraum ab.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function ensureCustomHistorySelectionStored(): void
     {
         $this->writeCustomHistorySelection($this->customHistorySelection());
     }
 
     /**
-     * @param array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} $selection
+     * writeCustomHistorySelection
+     *
+     * Speichert einen frei gewählten Historienzeitraum.
+     *
+     * Kodiert Start, Ende und Messperiode der validierten Auswahl und schreibt sie in das zugehörige Instanzattribut.
+     *
+     * @param array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} $selection Ausgewählte Zeitraumkonfiguration
+     *
+     * @return void Kein Rückgabewert
      */
     private function writeCustomHistorySelection(array $selection): void
     {
@@ -3080,7 +3583,17 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array{startDate: string, startHour: int, endDate: string, endHour: int, period: string}
+     * decodeCustomHistorySelection
+     *
+     * Dekodiert und validiert einen freien Historienzeitraum.
+     *
+     * Prüft Datum, Stunde und Messperiode aus der übergebenen Nutzlast und liefert eine normalisierte Auswahlstruktur zurück.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     *
+     * @return array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
      */
     private function decodeCustomHistorySelection(mixed $value): array
     {
@@ -3112,7 +3625,18 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} $selection
+     * validateCustomHistoryRange
+     *
+     * Validiert einen frei gewählten Historienzeitraum.
+     *
+     * Prüft Reihenfolge, maximale Spannweite und zulässige Messperiode und weist ungültige oder zu große Abfragen
+     * zurück.
+     *
+     * @param array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} $selection Ausgewählte Zeitraumkonfiguration
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
      */
     private function validateCustomHistoryRange(array $selection): void
     {
@@ -3144,6 +3668,17 @@ class LMNBStation extends IPSModuleStrict
         }
     }
 
+    /**
+     * isIsoHistoryDate
+     *
+     * Prüft ein Datum im ISO-Format.
+     *
+     * Validiert, ob der übergebene Text exakt ein gültiges Kalenderdatum im Format YYYY-MM-DD beschreibt.
+     *
+     * @param string $value Zu verarbeitender Wert
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     private function isIsoHistoryDate(string $value): bool
     {
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
@@ -3158,6 +3693,20 @@ class LMNBStation extends IPSModuleStrict
             && $date->format('Y-m-d') === $value;
     }
 
+    /**
+     * customHistoryDateTime
+     *
+     * Erzeugt einen Zeitpunkt für einen freien Historienbereich.
+     *
+     * Kombiniert ISO-Datum und Stunde zu einem validierten DateTimeImmutable-Objekt in der lokalen Zeitzone.
+     *
+     * @param string $date Kalenderdatum im Format YYYY-MM-DD
+     * @param int $hour Stunde des Tages von 0 bis 23
+     *
+     * @return DateTimeImmutable Ergebnis von customHistoryDateTime
+     *
+     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
+     */
     private function customHistoryDateTime(string $date, int $hour): DateTimeImmutable
     {
         $dateTime = DateTimeImmutable::createFromFormat(
@@ -3173,15 +3722,33 @@ class LMNBStation extends IPSModuleStrict
         return $dateTime;
     }
 
+    /**
+     * apiHistoryDate
+     *
+     * Formatiert ein Datum für die historische API-Abfrage.
+     *
+     * Wandelt ein ISO-Datum in das von der Berliner Luftdaten-API erwartete Datumsformat um.
+     *
+     * @param string $isoDate Kalenderdatum im ISO-Format YYYY-MM-DD
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function apiHistoryDate(string $isoDate): string
     {
         return $this->customHistoryDateTime($isoDate, 0)->format('d.m.Y');
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $data
+     * normalizeHistoryRows
      *
-     * @return list<array<string, mixed>>
+     * Normalisiert historische API-Datensätze.
+     *
+     * Vereinheitlicht unterschiedliche Antwortformen der API und liefert eine flache Liste historischer Messdatensätze
+     * zurück.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $data Zu verarbeitende Datenstruktur
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function normalizeHistoryRows(array $data): array
     {
@@ -3192,8 +3759,17 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $value
-     * @param list<array<string, mixed>>                      $rows
+     * collectHistoryRows
+     *
+     * Sammelt historische Messdatensätze rekursiv.
+     *
+     * Durchläuft verschachtelte API-Strukturen und übernimmt alle erkannten Messdatensätze in eine gemeinsame
+     * Ergebnisliste.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $value Zu verarbeitender Wert
+     * @param list<array<string, mixed>> $rows Zu verarbeitende Datenzeilen
+     *
+     * @return void Kein Rückgabewert
      */
     private function collectHistoryRows(array $value, array &$rows): void
     {
@@ -3219,10 +3795,18 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param list<array<string, mixed>>                  $rows
-     * @param array<string, array<string, mixed>>         $components
+     * buildHistorySeries
      *
-     * @return array<string, list<array{timestamp: int, value: float}>>
+     * Erstellt die historischen Messreihen.
+     *
+     * Ordnet normalisierte Messdatensätze den ausgewählten Komponenten zu und bereitet Zeitpunkte, Werte und Metadaten
+     * für Diagramm und CSV-Export auf.
+     *
+     * @param list<array<string, mixed>> $rows Zu verarbeitende Datenzeilen
+     * @param array<string, array<string, mixed>> $components Messkomponenten für die Verarbeitung
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return array<string, list<array{timestamp: int, value: float}>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildHistorySeries(array $rows, array $components, string $period): array
     {
@@ -3298,6 +3882,17 @@ class LMNBStation extends IPSModuleStrict
 
 
 
+    /**
+     * evaluateWarnings
+     *
+     * Bewertet warnings.
+     *
+     * Analysiert die Eingangsdaten und leitet daraus den benötigten Zustand ab.
+     *
+     * @param bool $sendNotifications True, wenn bei der Auswertung Benachrichtigungen versendet werden dürfen
+     *
+     * @return void Kein Rückgabewert
+     */
     private function evaluateWarnings(bool $sendNotifications): void
     {
         if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
@@ -3369,9 +3964,16 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, array<string, mixed>> $previousStates
+     * buildCurrentWarningStates
      *
-     * @return array<string, array{detail: string, notifiedAt: int, type: string}>
+     * Erstellt die aktuellen Warnzustände der Übersicht.
+     *
+     * Bewertet LQI-Schwelle und gestufte Überschreitungskriterien und erzeugt daraus die persistierbare
+     * Zustandsstruktur für Warnung, Eskalation und Entwarnung.
+     *
+     * @param array<string, array<string, mixed>> $previousStates Zuvor gespeicherte Warnzustände
+     *
+     * @return array<string, array{detail: string, notifiedAt: int, type: string}> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildCurrentWarningStates(array $previousStates): array
     {
@@ -3484,61 +4086,18 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, array<string, mixed>>
-     */
-    private function readWarningStates(): array
-    {
-        $json = $this->ReadAttributeString('WarningStates');
-        if ($json === '' || $json === '{}') {
-            return [];
-        }
-
-        try {
-            $states = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            return [];
-        }
-
-        return is_array($states) && !array_is_list($states) ? $states : [];
-    }
-
-    /**
-     * @param array<string, array<string, mixed>> $states
-     */
-    private function setWarningValues(array $states): void
-    {
-        $details = [];
-        foreach ($states as $state) {
-            if (!is_array($state)) {
-                continue;
-            }
-            $detail = $this->stringValue($state['detail'] ?? null);
-            if ($detail !== '') {
-                $details[] = $detail;
-            }
-        }
-
-        if ($this->variableExists('WarningActive')) {
-            $this->SetValue('WarningActive', $states !== []);
-        }
-        if ($this->variableExists('ActiveWarningCount')) {
-            $this->SetValue('ActiveWarningCount', count($states));
-        }
-        if ($this->variableExists('WarningDetails')) {
-            $this->SetValue('WarningDetails', implode(PHP_EOL, $details));
-        }
-    }
-
-    private function setLastWarning(int $timestamp): void
-    {
-        $this->WriteAttributeInteger('LastWarningNotification', $timestamp);
-        if ($this->variableExists('LastWarning')) {
-            $this->SetValue('LastWarning', $timestamp);
-        }
-    }
-
-    /**
-     * @param array<string, array<string, mixed>> $states
+     * sendWarningStateNotification
+     *
+     * Sendet eine Benachrichtigung zu Stationswarnungen.
+     *
+     * Fasst Schadstoff- und Datenstatuswarnungen zu Titel und Meldung zusammen, protokolliert sie und übermittelt sie
+     * an die konfigurierte Visualisierung.
+     *
+     * @param array<string, array<string, mixed>> $states Zu verarbeitende Warnzustände
+     * @param bool $recovery True für eine Entwarnung, false für eine Warnmeldung
+     * @param bool $reminder True, wenn die Meldung als wiederholte Erinnerung versendet wird
+     *
+     * @return void Kein Rückgabewert
      */
     private function sendWarningStateNotification(array $states, bool $recovery, bool $reminder): void
     {
@@ -3574,38 +4133,15 @@ class LMNBStation extends IPSModuleStrict
         $this->postWarningNotification($title, $text, false);
     }
 
-    private function postWarningNotification(string $title, string $text, bool $recovery): bool
-    {
-        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
-        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
-            $this->SendDebug(__FUNCTION__, 'No valid tile visualization selected; notification was only written to the log.', 0);
-            return false;
-        }
-
-        $targetID = $this->ReadPropertyInteger('WarningTargetID');
-        if ($targetID > 0 && !IPS_ObjectExists($targetID)) {
-            $targetID = 0;
-        }
-
-        $title = $this->truncateNotificationText($title, self::WARNING_TITLE_MAX_LENGTH);
-        $text = $this->truncateNotificationText($text, self::WARNING_TEXT_MAX_LENGTH);
-
-        try {
-            $result = VISU_PostNotification(
-                $visualizationID,
-                $title,
-                $text,
-                $recovery ? 'Info' : 'Warning',
-                $targetID
-            );
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            return false;
-        }
-
-        return $result !== false;
-    }
-
+    /**
+     * warningStationName
+     *
+     * Ermittelt den Stationsnamen für Warnmeldungen.
+     *
+     * Verwendet den bekannten Stationsnamen und fällt bei fehlenden Metadaten auf den Stationscode oder eine neutrale Bezeichnung zurück.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function warningStationName(): string
     {
         $station = $this->readCachedStation();
@@ -3615,39 +4151,17 @@ class LMNBStation extends IPSModuleStrict
         );
     }
 
-    private function truncateNotificationText(string $value, int $maximumLength): string
-    {
-        if ($maximumLength < 1) {
-            return '';
-        }
-
-        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
-            if (mb_strlen($value, 'UTF-8') <= $maximumLength) {
-                return $value;
-            }
-
-            $truncated = mb_substr($value, 0, max(1, $maximumLength - 1), 'UTF-8');
-            return rtrim($truncated) . '…';
-        }
-
-        $characters = [];
-        if (preg_match_all('/./us', $value, $matches) === 1 || $matches[0] !== []) {
-            $characters = $matches[0];
-        }
-
-        if ($characters === []) {
-            return strlen($value) <= $maximumLength
-                ? $value
-                : rtrim(substr($value, 0, max(1, $maximumLength - 1))) . '…';
-        }
-
-        if (count($characters) <= $maximumLength) {
-            return $value;
-        }
-
-        return rtrim(implode('', array_slice($characters, 0, max(1, $maximumLength - 1)))) . '…';
-    }
-
+    /**
+     * measurementVariableValue
+     *
+     * Liest den aktuellen Wert einer Messkomponente.
+     *
+     * Ermittelt die Messwertvariable über den Kerncode und liefert ihren numerischen Wert oder null, wenn kein gültiger Wert vorhanden ist.
+     *
+     * @param string $core Code der Kernkomponente
+     *
+     * @return ?float Ermittelter Fließkommawert
+     */
     private function measurementVariableValue(string $core): ?float
     {
         $variableID = @IPS_GetObjectIDByIdent($this->measurementIdent($core), $this->InstanceID);
@@ -3659,6 +4173,18 @@ class LMNBStation extends IPSModuleStrict
         return is_int($value) || is_float($value) ? (float) $value : null;
     }
 
+    /**
+     * integerVariableValue
+     *
+     * Liest einen Ganzzahlwert aus einer Instanzvariable.
+     *
+     * Prüft die Variable über ihren Ident und liefert ihren aktuellen Ganzzahlwert oder den angegebenen Fallback zurück.
+     *
+     * @param string $ident Ident des zugehörigen Symcon-Objekts
+     * @param int $fallback Rückgabewert für den Fehlerfall
+     *
+     * @return int Ermittelter Ganzzahlwert
+     */
     private function integerVariableValue(string $ident, int $fallback): int
     {
         $variableID = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
@@ -3670,6 +4196,17 @@ class LMNBStation extends IPSModuleStrict
         return is_int($value) ? $value : $fallback;
     }
 
+    /**
+     * stringVariableValue
+     *
+     * Liest einen Stringwert aus einer Instanzvariable.
+     *
+     * Prüft die Variable über ihren Ident und liefert ihren aktuellen Textwert oder einen leeren String zurück.
+     *
+     * @param string $ident Ident des zugehörigen Symcon-Objekts
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function stringVariableValue(string $ident): string
     {
         $variableID = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
@@ -3681,23 +4218,4 @@ class LMNBStation extends IPSModuleStrict
         return is_string($value) ? $value : '';
     }
 
-    private function statusForException(Throwable $exception): int
-    {
-        return $exception instanceof UnexpectedValueException
-            ? self::STATUS_INVALID_RESPONSE
-            : self::STATUS_API_ERROR;
-    }
-
-    private function encodeJson(mixed $value, string $fallback): string
-    {
-        try {
-            return json_encode(
-                $value,
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-            );
-        } catch (JsonException $exception) {
-            $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
-            return $fallback;
         }
-    }
-}

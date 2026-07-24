@@ -5,16 +5,15 @@ declare(strict_types=1);
 trait LMNBOverviewVisualization
 {
     /**
-     * @param array<string, array{
-     *     core: string,
-     *     formula: string,
-     *     name: string,
-     *     description: string,
-     *     units: array<string, true>,
-     *     periods: array<string, true>,
-     *     series: array<string, array{code: string, period: string, unit: string}>,
-     *     activity: int
-     * }> $catalog
+     * buildComponentCatalogHtml
+     *
+     * Erstellt die HTML-Darstellung des Komponenten- und Schadstoffkatalogs.
+     *
+     * Rendert Katalogeinträge, Metadaten und Statusgruppen als responsive, Theme-fähige Webinhalt-Darstellung.
+     *
+     * @param array<string, array{ core: string, formula: string, name: string, description: string, units: array<string, true>, periods: array<string, true>, series: array<string, array{code: string, period: string, unit: string}>, activity: int }> $catalog Aufbereiteter Komponenten- und Schadstoffkatalog
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildComponentCatalogHtml(array $catalog): string
     {
@@ -114,16 +113,17 @@ trait LMNBOverviewVisualization
     }
 
     /**
-     * @param array<string, array{
-     *     core: string,
-     *     formula: string,
-     *     name: string,
-     *     description: string,
-     *     units: array<string, true>,
-     *     periods: array<string, true>,
-     *     series: array<string, array{code: string, period: string, unit: string}>,
-     *     activity: int
-     * }> $entries
+     * buildCatalogSection
+     *
+     * Erstellt einen Abschnitt des Komponenten- und Schadstoffkatalogs.
+     *
+     * Rendert Überschrift, Beschreibung und Kartenraster für eine Gruppe von Katalogeinträgen.
+     *
+     * @param string $title Titel der Ausgabe oder Benachrichtigung
+     * @param string $description Beschreibung des dargestellten Katalogabschnitts
+     * @param array<string, array{ core: string, formula: string, name: string, description: string, units: array<string, true>, periods: array<string, true>, series: array<string, array{code: string, period: string, unit: string}>, activity: int }> $entries Katalogeinträge des darzustellenden Abschnitts
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildCatalogSection(string $title, string $description, array $entries): string
     {
@@ -146,16 +146,16 @@ trait LMNBOverviewVisualization
     }
 
     /**
-     * @param array{
-     *     core: string,
-     *     formula: string,
-     *     name: string,
-     *     description: string,
-     *     units: array<string, true>,
-     *     periods: array<string, true>,
-     *     series: array<string, array{code: string, period: string, unit: string}>,
-     *     activity: int
-     * } $entry
+     * buildCatalogCard
+     *
+     * Erstellt eine Karte des Komponenten- und Schadstoffkatalogs.
+     *
+     * Rendert Name, Formel, Beschreibung, Einheiten, Messperioden, Seriencodes und Aktivstatus eines einzelnen
+     * Katalogeintrags.
+     *
+     * @param array{ core: string, formula: string, name: string, description: string, units: array<string, true>, periods: array<string, true>, series: array<string, array{code: string, period: string, unit: string}>, activity: int } $entry Einzelner Eintrag des Komponenten- und Schadstoffkatalogs
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildCatalogCard(array $entry): string
     {
@@ -243,17 +243,17 @@ trait LMNBOverviewVisualization
     }
 
     /**
-     * @param list<array{
-     *     core: string,
-     *     caption: string,
-     *     unit: string,
-     *     digits: int,
-     *     records: list<array{stationCode: string, station: string, value: float, timestamp: int}>,
-     *     mean: float,
-     *     maximum: float,
-     *     minimum: float
-     * }> $sections
-     * @param list<string> $unavailableComponents
+     * buildPollutantComparisonHtml
+     *
+     * Erstellt die HTML-Darstellung des berlinweiten Schadstoffvergleichs.
+     *
+     * Rendert Kennzahlen, Stationsranglisten und Hinweise für alle ausgewählten Vergleichskomponenten.
+     *
+     * @param list<array{ core: string, caption: string, unit: string, digits: int, records: list<array{stationCode: string, station: string, value: float, timestamp: int}>, mean: float, maximum: float, minimum: float }> $sections Aufbereitete Abschnitte des Schadstoffvergleichs
+     * @param list<string> $unavailableComponents Schadstoffe ohne verwertbare Vergleichsdaten
+     * @param int $selectedComponentCount Anzahl der für den Vergleich ausgewählten Schadstoffe
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildPollutantComparisonHtml(
         array $sections,
@@ -380,11 +380,36 @@ trait LMNBOverviewVisualization
             . '</section>';
     }
 
+    /**
+     * formatComparisonValue
+     *
+     * Formatiert einen Messwert des Schadstoffvergleichs.
+     *
+     * Rundet den Wert entsprechend der Komponente und ergänzt die zugehörige Einheit für die Webinhalt-Darstellung.
+     *
+     * @param float $value Zu verarbeitender Wert
+     * @param int $digits Anzahl der Nachkommastellen
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatComparisonValue(float $value, int $digits): string
     {
         return number_format($value, max(0, min(3, $digits)), ',', '.');
     }
 
+    /**
+     * comparisonDifferenceText
+     *
+     * Formatiert die Differenz eines Vergleichswerts.
+     *
+     * Bereitet Vorzeichen, Nachkommastellen und Einheit für die Abweichungsanzeige im berlinweiten Schadstoffvergleich auf.
+     *
+     * @param float $difference Zu formatierende Differenz zwischen Messwerten
+     * @param string $unit Einheit des Messwertes
+     * @param int $digits Anzahl der Nachkommastellen
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function comparisonDifferenceText(float $difference, string $unit, int $digits): string
     {
         $threshold = 0.5 * (10 ** (-max(0, $digits)));
@@ -406,15 +431,16 @@ trait LMNBOverviewVisualization
     }
 
     /**
-     * @param array<string, mixed> $row
-     * @param array{
-     *     code: string,
-     *     core: string,
-     *     name: string,
-     *     maxCount: int|null,
-     *     threshold: float|null,
-     *     unit: string
-     * } $definition
+     * exceedancePollutantCaption
+     *
+     * Ermittelt die Schadstoffbezeichnung einer Überschreitung.
+     *
+     * Verwendet die verfügbaren Reihen- und Definitionsdaten, um eine verständliche Bezeichnung für den betroffenen Schadstoff zu erzeugen.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     * @param array{ code: string, core: string, name: string, maxCount: int|null, threshold: float|null, unit: string } $definition Grenzwert- oder Komponentenbeschreibung für die Auswertung
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function exceedancePollutantCaption(array $row, array $definition): string
     {
@@ -427,6 +453,17 @@ trait LMNBOverviewVisualization
             : strtoupper($this->stringValue($definition['core'] ?? $definition['code'] ?? null, '?'));
     }
 
+    /**
+     * exceedancePeriodCaption
+     *
+     * Ermittelt die Bezeichnung eines Überschreitungszeitraums.
+     *
+     * Übersetzt den Periodencode einer Grenzwertdefinition in eine lesbare zeitliche Bezugsangabe.
+     *
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function exceedancePeriodCaption(string $period): string
     {
         return match ($period) {
@@ -437,6 +474,18 @@ trait LMNBOverviewVisualization
         };
     }
 
+    /**
+     * formatExceedanceCount
+     *
+     * Formatiert eine Anzahl von Überschreitungen.
+     *
+     * Erzeugt aus Anzahl, Bezugsperiode und Grenzwertdefinition eine kompakte, grammatikalisch passende Beschriftung.
+     *
+     * @param int $count Zu formatierende Anzahl
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatExceedanceCount(int $count, string $period): string
     {
         $caption = match ($period) {
@@ -454,6 +503,20 @@ trait LMNBOverviewVisualization
         return sprintf('%d %s', $count, $caption);
     }
 
+    /**
+     * formatNumber
+     *
+     * Formatiert einen Zahlenwert für die Übersichtsvisualisierung.
+     *
+     * Wählt abhängig vom Zahlenwert null oder eine Nachkommastelle und erzeugt eine deutsch formatierte Ausgabe
+     * für Kennzahlen, Grenzwerte und Vergleichswerte der HTML-Darstellungen.
+     *
+     * @param float $value Zu formatierender Zahlenwert
+     *
+     * @return string Lokalisiert formatierter Zahlenwert
+     *
+     * @see number_format()
+     */
     private function formatNumber(float $value): string
     {
         $digits = floor($value) === $value ? 0 : 1;
@@ -462,7 +525,15 @@ trait LMNBOverviewVisualization
     }
 
     /**
-     * @param list<array{level: string, levelCaption: string, title: string, summary: string, body: string}> $alerts
+     * buildAlertHtml
+     *
+     * Erstellt die HTML-Darstellung der aktuellen Meldungen.
+     *
+     * Rendert veröffentlichte LMNB-Hinweise mit Schweregrad, Titel und Beschreibung als responsive Karten.
+     *
+     * @param list<array{level: string, levelCaption: string, title: string, summary: string, body: string}> $alerts Aufbereitete Liste der aktuellen Meldungen
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildAlertHtml(array $alerts): string
     {
@@ -544,19 +615,18 @@ trait LMNBOverviewVisualization
     }
 
     /**
-     * @param list<array{
-     *     station: string,
-     *     componentCode: string,
-     *     pollutant: string,
-     *     definitionName: string,
-     *     period: string,
-     *     periodCaption: string,
-     *     threshold: float|null,
-     *     thresholdUnit: string,
-     *     count: int,
-     *     maxCount: int|null,
-     *     exceeded: bool
-     * }> $records
+     * buildExceedanceHtml
+     *
+     * Erstellt die HTML-Darstellung der Grenzwertüberschreitungen.
+     *
+     * Rendert Grenzwertgruppen, Stationskarten, aktuelle Anzahlen und verbleibende zulässige Überschreitungen.
+     *
+     * @param list<array{ station: string, componentCode: string, pollutant: string, definitionName: string, period: string, periodCaption: string, threshold: float|null, thresholdUnit: string, count: int, maxCount: int|null, exceeded: bool }> $records Aufbereitete Datensätze für die Darstellung
+     * @param int $stationCount Anzahl der ausgewerteten Stationen
+     * @param int $seriesCount Anzahl der ausgewerteten Messreihen
+     * @param int $exceededCount Anzahl der bereits überschrittenen Grenzwertdefinitionen
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildExceedanceHtml(
         array $records,
@@ -755,6 +825,18 @@ trait LMNBOverviewVisualization
             . '</section>';
     }
 
+    /**
+     * exceedanceUnitLabel
+     *
+     * Ermittelt die Einheit für eine Überschreitungsanzahl.
+     *
+     * Erzeugt abhängig von Anzahl und Bezugsperiode eine grammatikalisch passende Beschriftung für die Überschreitungszählung.
+     *
+     * @param int $count Zu formatierende Anzahl
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function exceedanceUnitLabel(int $count, string $period): string
     {
         return match ($period) {
@@ -771,7 +853,17 @@ trait LMNBOverviewVisualization
     }
 
     /**
-     * @param array<string, mixed> $report
+     * buildAirQualityReportHtml
+     *
+     * Erstellt die HTML-Darstellung eines Luftqualitätsberichts.
+     *
+     * Rendert Zeitraum, Schadstoffkennzahlen, auffällige Stationen, LQI-Verlauf und CSV-Aktion für Tages- oder
+     * Monatsbericht.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     * @param array<string, mixed> $report Aufbereitete Berichtsdaten
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildAirQualityReportHtml(string $reportType, array $report): string
     {
@@ -944,6 +1036,19 @@ trait LMNBOverviewVisualization
             . '</section>';
     }
 
+    /**
+     * reportMetric
+     *
+     * Erzeugt ein Kennzahlenfeld für einen Bericht.
+     *
+     * Baut aus Wert und Beschriftung ein HTML-Element für die kompakte Kennzahlenübersicht des Tages- oder Monatsberichts.
+     *
+     * @param string $value Zu verarbeitender Wert
+     * @param string $caption Anzuzeigende Beschriftung
+     * @param bool $wide True für ein Kennzahlenfeld über die volle verfügbare Breite
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function reportMetric(string $value, string $caption, bool $wide = false): string
     {
         return '<div class="lmnb-metric' . ($wide ? ' lmnb-report-metric-wide' : '') . '"><strong>'
@@ -953,6 +1058,20 @@ trait LMNBOverviewVisualization
             . '</span></div>';
     }
 
+    /**
+     * reportValue
+     *
+     * Formatiert einen Messwert für einen Bericht.
+     *
+     * Formatiert Zahlenwert, Nachkommastellen und Einheit und bindet das Ergebnis als beschrifteten Berichtswert ein.
+     *
+     * @param string $caption Anzuzeigende Beschriftung
+     * @param float $value Zu verarbeitender Wert
+     * @param string $unit Einheit des Messwertes
+     * @param int $digits Anzahl der Nachkommastellen
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function reportValue(string $caption, float $value, string $unit, int $digits): string
     {
         return '<div><span>'
@@ -964,7 +1083,16 @@ trait LMNBOverviewVisualization
     }
 
     /**
-     * @param array<string, mixed> $lqi
+     * buildReportLqiHtml
+     *
+     * Erstellt den HTML-Bereich für den LQI-Verlauf eines Berichts.
+     *
+     * Bereitet höchsten LQI, zeitliche Entwicklung und verfügbare Verlaufspunkte für die Berichtsansicht auf.
+     *
+     * @param array<string, mixed> $lqi Aufbereitete LQI-Daten des Berichts
+     * @param bool $isMonthly True für einen Monatsbericht, false für einen Tagesbericht
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildReportLqiHtml(array $lqi, bool $isMonthly): string
     {
@@ -1003,7 +1131,16 @@ trait LMNBOverviewVisualization
     }
 
     /**
-     * @param list<array<string, mixed>> $points
+     * buildReportLqiChart
+     *
+     * Erstellt das SVG-Diagramm des LQI-Verlaufs.
+     *
+     * Skaliert die LQI-Zeitreihe in den Zeichenbereich und rendert Linie, Punkte, Raster und Achsenbeschriftungen.
+     *
+     * @param list<array<string, mixed>> $points Zu verarbeitende Messpunkte
+     * @param bool $isMonthly True für einen Monatsbericht, false für einen Tagesbericht
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildReportLqiChart(array $points, bool $isMonthly): string
     {
@@ -1075,6 +1212,19 @@ trait LMNBOverviewVisualization
             . '</g></svg></div>';
     }
 
+    /**
+     * formatReportDate
+     *
+     * Formatiert ein Datum für die Berichtsdarstellung.
+     *
+     * Wandelt einen gespeicherten Datumswert abhängig von der gewünschten Ausgabeform in eine lesbare lokale
+     * Beschriftung um.
+     *
+     * @param int $timestamp Unix-Zeitstempel
+     * @param string $format Gewünschtes Ausgabeformat des Datums
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatReportDate(int $timestamp, string $format): string
     {
         $date = (new DateTimeImmutable('@' . $timestamp))->setTimezone(new DateTimeZone(self::REPORT_TIMEZONE));
@@ -1082,6 +1232,15 @@ trait LMNBOverviewVisualization
         return $date->format($format);
     }
 
+    /**
+     * webContentStyles
+     *
+     * Lädt das CSS der Übersichts-Webinhalte.
+     *
+     * Liest die gemeinsamen modulspezifischen Styles für Meldungen, Überschreitungen, Vergleiche, Katalog und Berichte ein.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function webContentStyles(): string
     {
         return SymconVisualizationHelper::assets(
@@ -1090,6 +1249,17 @@ trait LMNBOverviewVisualization
         );
     }
 
+    /**
+     * formatHtmlText
+     *
+     * Bereitet einen Text für die HTML-Ausgabe auf.
+     *
+     * Bereinigt den übergebenen Text und maskiert ihn für die sichere Verwendung innerhalb der Übersichts-Webinhalte.
+     *
+     * @param string $text Textinhalt der Ausgabe oder Benachrichtigung
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatHtmlText(string $text): string
     {
         $escaped = $this->escapeHtml($text);
@@ -1112,20 +1282,4 @@ trait LMNBOverviewVisualization
         return nl2br($linked, false);
     }
 
-    private function escapeHtml(string $value): string
-    {
-        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
-    }
-
-    private function visualizationAsset(string $filename): string
-    {
-        $path = __DIR__ . '/' . $filename;
-        $content = @file_get_contents($path);
-        if ($content === false) {
-            $this->SendDebug(__FUNCTION__, 'Visualization asset could not be loaded: ' . $path, 0);
-            return '';
         }
-
-        return $content;
-    }
-}

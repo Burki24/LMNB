@@ -4,11 +4,33 @@ declare(strict_types=1);
 
 class IPSModuleStrict
 {
+    /**
+     * Translate
+     *
+     * Gibt einen Testtext unverändert zurück.
+     *
+     * Stellt in der Testumgebung die von Symcon bereitgestellte Übersetzungsmethode nach, ohne eine tatsächliche Übersetzung auszuführen.
+     *
+     * @param string $value Zu verarbeitender Wert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function Translate(string $value): string
     {
         return $value;
     }
 
+    /**
+     * ReadAttributeString
+     *
+     * Liest ein simuliertes Stringattribut.
+     *
+     * Stellt die für den CSV-Regressionstest benötigten Stationsmetadaten ohne eine laufende Symcon-Instanz bereit.
+     *
+     * @param string $name Name des zu verarbeitenden Elements
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function ReadAttributeString(string $name): string
     {
         return match ($name) {
@@ -17,6 +39,17 @@ class IPSModuleStrict
         };
     }
 
+    /**
+     * ReadPropertyString
+     *
+     * Liest eine simulierte Stringeigenschaft.
+     *
+     * Stellt den für den CSV-Regressionstest benötigten Stationscode ohne eine laufende Symcon-Instanz bereit.
+     *
+     * @param string $name Name des zu verarbeitenden Elements
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function ReadPropertyString(string $name): string
     {
         return $name === 'StationCode' ? 'mc042' : '';

@@ -49,6 +49,15 @@ jobs:
       - name: Test overview parent lifecycle
         run: python3 .tests/test_overview_parent_lifecycle.py
 
+      - name: Test shared module helpers
+        run: python3 .tests/test_shared_module_helpers.py
+
+      - name: Validate PHPDoc coverage
+        run: php .tests/test_phpdoc.php
+
+      - name: Check duplicate method bodies
+        run: php .tests/test_duplicate_methods.php
+
       - name: Test metadata updater
         run: python3 .tests/test_update_library_metadata.py
 

@@ -5,6 +5,24 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+## [1.42] - 2026-07-23
+
+### Refactoring
+
+- Wiederkehrende technische Logik aus `LMNB Station`, `LMNB Übersicht` und `LMNB Konfigurator` wurde unter `.shared/module` zentralisiert. Dazu gehören Modulpfad- und Parent-Ermittlung, Formularladen, Wertkonvertierung, native Symcon-Präsentationen, LMNB-API-Kommunikation, Parent-Bereitschaft, Timer-Hilfen sowie gemeinsame Warnzustände und Push-Benachrichtigungen.
+- Die zuvor doppelte Funktion zum Laden lokaler Visualisierungsassets wurde ebenfalls in den gemeinsamen Modul-Helper verschoben. Stations- und Übersichtsrenderer verwenden damit dieselbe Pfad- und Fehlerbehandlung.
+- Weitere im Gesamtaudit gefundene exakte Duplikate wurden beseitigt: die verzögerte Parent-Initialisierung liegt jetzt vollständig in `LMNBConnectedApiClientSupport`, Klartext-HTTP-Fehlerantworten in `SymconHttpSupport` und die HTML-Zeichenmaskierung verwendet zentral `SymconVisualizationHelper::escapeHtml()`.
+- Die öffentlichen Eigenschaften, Variablen-Idents, WebHooks, API-Kommandos und PHP-Funktionsnamen der vier Module bleiben unverändert; das Refactoring ändert ausschließlich die interne Struktur.
+
+### PHPDoc und Qualitätssicherung
+
+- Sämtliche benannten PHP-Funktionen und Methoden der Library, der gemeinsamen Helper und der Regressionstests besitzen nun eine einheitliche deutschsprachige PHPDoc mit Methodenname, Kurzbeschreibung, Erläuterung, Parametern und Rückgabewert. Explizit ausgelöste Exceptions werden zusätzlich mit `@throws` dokumentiert; wichtige Symcon-Lifecycle-Methoden enthalten passende `@see`-Verweise.
+- Die automatisch erzeugten Platzhaltertexte wurden im abschließenden Audit fachlich überarbeitet; insbesondere Methodenbeschreibungen und Parametertexte benennen jetzt ihren tatsächlichen Zweck statt interner Variablennamen.
+- Ein neuer PHPDoc-Regressionstest verhindert künftig fehlende, unvollständige oder erneut generisch erzeugte Methodendokumentation. Ein zusätzlicher Helper-Test stellt sicher, dass zentralisierte Methoden nicht wieder in einzelne Module zurückkopiert werden; ein Duplikat-Test erkennt erneut identische produktive Methodenrümpfe. Der Abschlussaudit findet keine identischen produktiven Methodenrümpfe mehr.
+- Die bestehende Parent-Lifecycle-Prüfung wurde an den gemeinsamen API-Client angepasst. Die GitHub Action führt Struktur-, Helper-, PHPDoc-, Visualisierungs-, Theme-, Berichts-, CSV-, Parent- und Versionsprüfungen weiterhin vor der automatischen Metadatenaktualisierung aus.
+- Alle README-Dateien wurden geprüft. Ihre vereinbarte Symcon-Struktur mit exakt sieben Abschnitten bleibt unverändert; die neue `.shared/module/README.md` dokumentiert den wiederverwendbaren Modul-Helper in derselben Struktur.
+
+
 ## [1.41] - 2026-07-23
 
 ### Dokumentation

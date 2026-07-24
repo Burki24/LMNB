@@ -72,3 +72,7 @@ Liefert die gemeinsamen CSS- und JavaScript-Assets.
 
 `string SymconVisualizationHelper::document(string $Content, string $Theme = 'auto', string $AdditionalCss = '');`  
 Erzeugt ein vollständiges HTML-Dokument.
+
+
+`string SymconVisualizationHelper::escapeHtml(string $Value);`  
+Maskiert einen Text zentral für die sichere Ausgabe innerhalb von HTML-Inhalten.

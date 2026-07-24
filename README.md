@@ -21,6 +21,7 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 * Berliner Luftqualitätsindex, Meldungen und Überschreitungszahlen
 * Berlinweiter Schadstoffvergleich und Komponenten-/Schadstoffkatalog
 * Tages- und Monatsberichte mit CSV-Export
+* Gemeinsame interne Helper für Parent/API-Kommunikation, Formulare, Darstellungen, Warnungen, Visualisierung und CSV-Export
 
 ### 2. Voraussetzungen
 

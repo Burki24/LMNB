@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 trait LMNBStationVisualization
 {
+    /**
+     * GetVisualizationTile
+     *
+     * Liefert die interaktive Visualisierungskachel.
+     *
+     * Erzeugt das HTML-SDK-Dokument der Stationshistorie mit den aktuellen Daten, Assets und Aktionsparametern.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function GetVisualizationTile(): string
     {
         $message = $this->buildHistoryVisualizationMessage();
@@ -26,6 +35,16 @@ trait LMNBStationVisualization
         ]);
     }
 
+    /**
+     * refreshStationInformationHtml
+     *
+     * Aktualisiert die Stationsinformationskarte.
+     *
+     * Rendert die Karte aus den aktuell zwischengespeicherten Metadaten und Messzuständen und schreibt das Ergebnis in
+     * StationInfoHtml.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function refreshStationInformationHtml(): void
     {
         if (!$this->variableExists('StationInfoHtml')) {
@@ -56,6 +75,18 @@ trait LMNBStationVisualization
         }
     }
 
+    /**
+     * buildStationInformationPlaceholderHtml
+     *
+     * Erstellt den Platzhalter der Stationsinformationskarte.
+     *
+     * Erzeugt die Theme-fähige HTML-Ausgabe, die angezeigt wird, solange Stationsmetadaten noch nicht erfolgreich
+     * geladen wurden.
+     *
+     * @param string $message Text der Meldung oder Fehlermeldung
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function buildStationInformationPlaceholderHtml(string $message): string
     {
         $content = '<main class="lmnb-station-info"><section class="lmnb-info-card lmnb-info-empty">'
@@ -71,8 +102,16 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array<string, mixed>       $station
-     * @param list<array<string, mixed>> $componentDefinitions
+     * buildStationInformationHtml
+     *
+     * Erstellt die Stationsinformationskarte.
+     *
+     * Rendert Metadaten, Datenstatus, Komponenten und Messzustände als responsive, Theme-fähige HTML-Darstellung.
+     *
+     * @param array<string, mixed> $station Metadaten der Messstation
+     * @param list<array<string, mixed>> $componentDefinitions Definitionen der Messkomponenten
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildStationInformationHtml(array $station, array $componentDefinitions): string
     {
@@ -203,10 +242,16 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array<string, mixed>       $station
-     * @param list<array<string, mixed>> $componentDefinitions
+     * stationComponentSummaries
      *
-     * @return list<array{core: string, caption: string, unit: string, periods: array<string, string>}>
+     * Erstellt die Komponentenübersicht einer Station.
+     *
+     * Verknüpft Stations- und Komponentendaten und bereitet Namen, Einheiten, Perioden und Status für die Informationskarte auf.
+     *
+     * @param array<string, mixed> $station Metadaten der Messstation
+     * @param list<array<string, mixed>> $componentDefinitions Definitionen der Messkomponenten
+     *
+     * @return list<array{core: string, caption: string, unit: string, periods: array<string, string>}> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function stationComponentSummaries(array $station, array $componentDefinitions): array
     {
@@ -292,8 +337,17 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array<string, mixed>       $station
-     * @param list<array<string, mixed>> $componentDefinitions
+     * buildSelectedComponentStatusCards
+     *
+     * Erstellt die Statuskarten der ausgewählten Messkomponenten.
+     *
+     * Bereitet Wert, Zeitstempel, Alter und Zustand jeder ausgewählten Komponente als einzelne Karte der
+     * Stationsinformation auf.
+     *
+     * @param array<string, mixed> $station Metadaten der Messstation
+     * @param list<array<string, mixed>> $componentDefinitions Definitionen der Messkomponenten
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildSelectedComponentStatusCards(array $station, array $componentDefinitions): string
     {
@@ -353,7 +407,17 @@ trait LMNBStationVisualization
         return implode('', $cards);
     }
 
-    /** @return list<string> */
+    /**
+     * stationGroupCaptions
+     *
+     * Ermittelt lesbare Bezeichnungen der Stationsgruppen.
+     *
+     * Normalisiert die von der API gelieferten Gruppenangaben und übersetzt bekannte Gruppen in kompakte Beschriftungen.
+     *
+     * @param mixed $groups Von der API gelieferte Stationsgruppen
+     *
+     * @return array Aufbereitete Daten in der beschriebenen Struktur
+     */
     private function stationGroupCaptions(mixed $groups): array
     {
         if (!is_array($groups)) {
@@ -377,7 +441,17 @@ trait LMNBStationVisualization
         return array_values(array_unique($captions));
     }
 
-    /** @param array<string, mixed> $station */
+    /**
+     * stationCoordinateText
+     *
+     * Formatiert die Koordinaten einer Station.
+     *
+     * Liest Breiten- und Längengrad aus den Stationsmetadaten und erzeugt daraus eine lesbare Koordinatenangabe.
+     *
+     * @param array<string, mixed> $station Metadaten der Messstation
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function stationCoordinateText(array $station): string
     {
         $coordinatePairs = [
@@ -417,6 +491,17 @@ trait LMNBStationVisualization
         return '';
     }
 
+    /**
+     * coordinateValue
+     *
+     * Liest einen gültigen Koordinatenwert.
+     *
+     * Akzeptiert numerische Koordinatenangaben, konvertiert sie in eine Fließkommazahl und verwirft ungültige Werte.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     *
+     * @return ?float Ermittelter Fließkommawert
+     */
     private function coordinateValue(mixed $value): ?float
     {
         if (is_int($value) || is_float($value)) {
@@ -430,17 +515,51 @@ trait LMNBStationVisualization
         return null;
     }
 
+    /**
+     * stationInformationItem
+     *
+     * Erzeugt einen Eintrag der Stationsinformationskarte.
+     *
+     * Baut aus Beschriftung und Wert ein semantisches HTML-Element für die Metadatenübersicht der Station.
+     *
+     * @param string $caption Anzuzeigende Beschriftung
+     * @param string $value Zu verarbeitender Wert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function stationInformationItem(string $caption, string $value): string
     {
         return '<div><dt>' . $this->escapeHtml($caption) . '</dt><dd>'
             . $this->escapeHtml($value !== '' ? $value : '—') . '</dd></div>';
     }
 
+    /**
+     * formatStationTimestamp
+     *
+     * Formatiert einen Stationszeitstempel.
+     *
+     * Wandelt einen Unix-Zeitstempel in eine lesbare lokale Datums- und Uhrzeitangabe für die Stationsinformation um.
+     *
+     * @param int $timestamp Unix-Zeitstempel
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatStationTimestamp(int $timestamp): string
     {
         return $timestamp > 0 ? date('d.m.Y H:i', $timestamp) : $this->Translate('Not available');
     }
 
+    /**
+     * dataStatusCaption
+     *
+     * Ermittelt die Bezeichnung eines Datenstatus.
+     *
+     * Ordnet dem internen Statuscode die übersetzte Kurzbezeichnung für die Stationsinformationskarte zu.
+     *
+     * @param int $status Interner Statuscode oder Statuswert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function dataStatusCaption(int $status): string
     {
         return $this->Translate(match ($status) {
@@ -453,6 +572,17 @@ trait LMNBStationVisualization
         });
     }
 
+    /**
+     * dataStatusDescription
+     *
+     * Ermittelt die Beschreibung eines Datenstatus.
+     *
+     * Ordnet dem internen Statuscode einen erklärenden Text für die Stationsinformationskarte zu.
+     *
+     * @param int $status Interner Statuscode oder Statuswert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function dataStatusDescription(int $status): string
     {
         return $this->Translate(match ($status) {
@@ -465,6 +595,17 @@ trait LMNBStationVisualization
         });
     }
 
+    /**
+     * dataStatusCssClass
+     *
+     * Ermittelt die CSS-Klasse eines Datenstatus.
+     *
+     * Ordnet dem internen Statuscode die semantische CSS-Klasse für Farbe und Hervorhebung zu.
+     *
+     * @param int $status Interner Statuscode oder Statuswert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function dataStatusCssClass(int $status): string
     {
         return match ($status) {
@@ -477,6 +618,17 @@ trait LMNBStationVisualization
         };
     }
 
+    /**
+     * componentStateCaption
+     *
+     * Ermittelt die Bezeichnung eines Komponentenstatus.
+     *
+     * Übersetzt den internen Zustand einer Messkomponente in eine kurze, verständliche Statusbeschriftung.
+     *
+     * @param string $status Interner Statuscode oder Statuswert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function componentStateCaption(string $status): string
     {
         return $this->Translate(match ($status) {
@@ -488,6 +640,17 @@ trait LMNBStationVisualization
         });
     }
 
+    /**
+     * componentPeriodCaption
+     *
+     * Ermittelt die Bezeichnung einer Messperiode.
+     *
+     * Übersetzt den API-Code einer Messperiode in eine lesbare Beschriftung für die Stationsinformation.
+     *
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function componentPeriodCaption(string $period): string
     {
         return $this->Translate(match (strtolower($period)) {
@@ -501,6 +664,17 @@ trait LMNBStationVisualization
         });
     }
 
+    /**
+     * periodSortValue
+     *
+     * Ermittelt den Sortierwert einer Messperiode.
+     *
+     * Ordnet bekannten Messperioden eine feste Reihenfolge zu, damit sie konsistent von fein nach grob dargestellt werden.
+     *
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return int Ermittelter Ganzzahlwert
+     */
     private function periodSortValue(string $period): int
     {
         return match (strtolower($period)) {
@@ -514,16 +688,34 @@ trait LMNBStationVisualization
         };
     }
 
+    /**
+     * stationInformationCss
+     *
+     * Lädt das CSS der Stationsinformationskarte.
+     *
+     * Liest die modulspezifischen Styles der Informationskarte über den gemeinsamen Visualisierungs-Asset-Helper ein.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function stationInformationCss(): string
     {
         return $this->visualizationAsset('station-info.css');
     }
 
     /**
-     * @param array<string, mixed>                                  $station
-     * @param array<string, array<string, mixed>>                    $components
-     * @param array<string, list<array{timestamp: int, value: float}>> $series
-     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset
+     * buildHistoryHtml
+     *
+     * Erstellt die HTML-Ausgabe eines historischen Verlaufs.
+     *
+     * Rendert Kopfbereich, Zeitraumwahl, Statistik, Messwertkarten und Diagramme für den aktuell geladenen Verlauf.
+     *
+     * @param array<string, mixed> $station Metadaten der Messstation
+     * @param array<string, array<string, mixed>> $components Messkomponenten für die Verarbeitung
+     * @param array<string, list<array{timestamp: int, value: float}>> $series Aufbereitete Messreihe beziehungsweise Liste von Messreihen
+     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset Definition des ausgewählten Zeitraums
+     * @param string $presetKey Schlüssel des ausgewählten Zeitraums
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildHistoryHtml(
         array $station,
@@ -538,6 +730,15 @@ trait LMNBStationVisualization
         );
     }
 
+    /**
+     * refreshHistoryHtmlDocument
+     *
+     * Aktualisiert das Webinhalt-Dokument der Historie.
+     *
+     * Erzeugt HistoryHtml aus dem vorhandenen Verlaufscache neu, ohne dafür einen zusätzlichen API-Abruf auszulösen.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function refreshHistoryHtmlDocument(): void
     {
         if (!$this->variableExists('HistoryHtml')) {
@@ -551,10 +752,22 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array<string, mixed>                                  $station
-     * @param array<string, array<string, mixed>>                    $components
-     * @param array<string, list<array{timestamp: int, value: float}>> $series
-     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset
+     * buildHistoryContent
+     *
+     * Erstellt den sichtbaren Inhalt der Verlaufsdarstellung.
+     *
+     * Fasst Zeitraumsteuerung, Hinweise und gerenderte Messwertkarten zu dem in Kachel und Webinhalt verwendeten
+     * HTML-Inhalt zusammen.
+     *
+     * @param array<string, mixed> $station Metadaten der Messstation
+     * @param array<string, array<string, mixed>> $components Messkomponenten für die Verarbeitung
+     * @param array<string, list<array{timestamp: int, value: float}>> $series Aufbereitete Messreihe beziehungsweise Liste von Messreihen
+     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset Definition des ausgewählten Zeitraums
+     * @param string $presetKey Schlüssel des ausgewählten Zeitraums
+     * @param bool $interactive True für eine bedienbare Darstellung, false für statischen Webinhalt
+     * @param string $notice Optionaler Hinweistext für die Visualisierung
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildHistoryContent(
         array $station,
@@ -595,7 +808,18 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset
+     * buildHistoryPeriodSelector
+     *
+     * Erstellt die Bedienelemente der Zeitraumwahl.
+     *
+     * Rendert Preset-Schaltflächen, kompakte Auswahl, CSV-Download und bei Bedarf das Formular für einen freien
+     * Zeitraum.
+     *
+     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset Definition des ausgewählten Zeitraums
+     * @param string $presetKey Schlüssel des ausgewählten Zeitraums
+     * @param bool $interactive True für eine bedienbare Darstellung, false für statischen Webinhalt
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildHistoryPeriodSelector(array $preset, string $presetKey, bool $interactive): string
     {
@@ -651,7 +875,16 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset
+     * historyPresetCaption
+     *
+     * Ermittelt die Bezeichnung eines Historienpresets.
+     *
+     * Liefert die übersetzte Kurzbezeichnung für ein vordefiniertes oder frei gewähltes Verlaufsintervall.
+     *
+     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset Definition des ausgewählten Zeitraums
+     * @param string $presetKey Schlüssel des ausgewählten Zeitraums
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function historyPresetCaption(array $preset, string $presetKey): string
     {
@@ -659,7 +892,16 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset
+     * historySelectionSummary
+     *
+     * Erstellt die Zusammenfassung der aktuellen Historienauswahl.
+     *
+     * Formatiert Zeitraum und Aggregationsperiode der aktiven Auswahl als kompakten Informationstext für die Verlaufskachel.
+     *
+     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset Definition des ausgewählten Zeitraums
+     * @param string $presetKey Schlüssel des ausgewählten Zeitraums
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function historySelectionSummary(array $preset, string $presetKey): string
     {
@@ -675,7 +917,16 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} $selection
+     * formatCustomHistorySelection
+     *
+     * Formatiert den frei gewählten Historienzeitraum.
+     *
+     * Bereitet Start, Ende und Messperiode der aktuellen freien Auswahl für Beschriftungen und Eingabefelder der
+     * Visualisierung auf.
+     *
+     * @param array{startDate: string, startHour: int, endDate: string, endHour: int, period: string} $selection Ausgewählte Zeitraumkonfiguration
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function formatCustomHistorySelection(array $selection): string
     {
@@ -687,6 +938,15 @@ trait LMNBStationVisualization
             : $start->format('d.m.Y') . ' – ' . $end->format('d.m.Y');
     }
 
+    /**
+     * buildCustomHistoryRangeForm
+     *
+     * Erstellt das Formular für einen freien Historienzeitraum.
+     *
+     * Rendert Datums-, Stunden- und Periodenauswahl sowie die Aktion zum Laden des benutzerdefinierten Zeitbereichs.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function buildCustomHistoryRangeForm(): string
     {
         $selection = $this->customHistorySelection();
@@ -733,6 +993,18 @@ trait LMNBStationVisualization
             )) . '</p></form>';
     }
 
+    /**
+     * buildHistoryVisualizationMessage
+     *
+     * Erstellt eine Nachricht für die HTML-SDK-Verlaufskachel.
+     *
+     * Kodiert aktualisierten HTML-Inhalt und optionale Hinweise in das von UpdateVisualizationValue erwartete
+     * Nachrichtenformat.
+     *
+     * @param string $notice Optionaler Hinweistext für die Visualisierung
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function buildHistoryVisualizationMessage(string $notice = ''): string
     {
         return $this->encodeJson(
@@ -741,6 +1013,17 @@ trait LMNBStationVisualization
         );
     }
 
+    /**
+     * buildHistoryVisualizationContent
+     *
+     * Erstellt den Inhalt der HTML-SDK-Verlaufskachel.
+     *
+     * Rendert den aktuellen Verlauf mit interaktiver Steuerung und dem für die Instanzkachel benötigten Layout.
+     *
+     * @param string $notice Optionaler Hinweistext für die Visualisierung
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function buildHistoryVisualizationContent(string $notice = ''): string
     {
         $presetKey = $this->selectedHistoryPresetKey();
@@ -801,8 +1084,21 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array<string, mixed> $station
-     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset
+     * buildHistoryPlaceholderContent
+     *
+     * Erstellt einen Platzhalter für die Verlaufskachel.
+     *
+     * Zeigt einen verständlichen Hinweis, solange die Historie deaktiviert ist oder noch keine verwertbaren
+     * Verlaufsdaten vorliegen.
+     *
+     * @param array<string, mixed> $station Metadaten der Messstation
+     * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset Definition des ausgewählten Zeitraums
+     * @param string $presetKey Schlüssel des ausgewählten Zeitraums
+     * @param string $message Text der Meldung oder Fehlermeldung
+     * @param string $notice Optionaler Hinweistext für die Visualisierung
+     * @param bool $interactive True für eine bedienbare Darstellung, false für statischen Webinhalt
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildHistoryPlaceholderContent(
         array $station,
@@ -831,8 +1127,19 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array<string, array<string, mixed>>                    $components
-     * @param array<string, list<array{timestamp: int, value: float}>> $series
+     * writeHistoryVisualizationCache
+     *
+     * Speichert den gerenderten Verlaufscache.
+     *
+     * Kodiert die aufbereiteten Verlaufsergebnisse und legt sie für Webinhalt, Instanzkachel und CSV-Export im
+     * Instanzattribut ab.
+     *
+     * @param string $presetKey Schlüssel des ausgewählten Zeitraums
+     * @param array $preset Definition des ausgewählten Zeitraums
+     * @param array<string, array<string, mixed>> $components Messkomponenten für die Verarbeitung
+     * @param array<string, list<array{timestamp: int, value: float}>> $series Aufbereitete Messreihe beziehungsweise Liste von Messreihen
+     *
+     * @return void Kein Rückgabewert
      */
     private function writeHistoryVisualizationCache(
         string $presetKey,
@@ -857,7 +1164,14 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @return array<string, mixed>
+     * readHistoryVisualizationCache
+     *
+     * Liest den gerenderten Verlaufscache.
+     *
+     * Dekodiert die zuletzt gespeicherten Verlaufsdaten und liefert eine validierte Struktur für Darstellung und
+     * Export zurück.
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function readHistoryVisualizationCache(): array
     {
@@ -870,6 +1184,17 @@ trait LMNBStationVisualization
         return is_array($cache) && !array_is_list($cache) ? $cache : [];
     }
 
+    /**
+     * pushHistoryVisualizationUpdate
+     *
+     * Aktualisiert die interaktive Verlaufskachel.
+     *
+     * Überträgt den neu gerenderten Verlauf und optional einen Hinweis über UpdateVisualizationValue an die HTML-SDK-Darstellung.
+     *
+     * @param string $notice Optionaler Hinweistext für die Visualisierung
+     *
+     * @return void Kein Rückgabewert
+     */
     private function pushHistoryVisualizationUpdate(string $notice = ''): void
     {
         try {
@@ -879,16 +1204,43 @@ trait LMNBStationVisualization
         }
     }
 
+    /**
+     * historyVisualizationScript
+     *
+     * Lädt das JavaScript der Verlaufsdarstellung.
+     *
+     * Liest die modulspezifische Interaktionslogik für Presets, freie Zeiträume, CSV-Export und Scrollverhalten ein.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function historyVisualizationScript(): string
     {
         return $this->visualizationAsset('history.js');
     }
 
+    /**
+     * visualizationThemeScript
+     *
+     * Erzeugt das gemeinsame Theme-Skript.
+     *
+     * Bindet die zentrale Symcon-Theme-Erkennung mit dem für die Stationsinstanz konfigurierten Darstellungsmodus ein.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function visualizationThemeScript(): string
     {
         return SymconVisualizationHelper::script($this->visualizationThemeMode());
     }
 
+    /**
+     * visualizationThemeMode
+     *
+     * Ermittelt den konfigurierten Theme-Modus.
+     *
+     * Liest die Theme-Eigenschaft der Station und normalisiert sie auf automatisch, hell oder dunkel.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function visualizationThemeMode(): string
     {
         return SymconVisualizationHelper::themeFromInteger(
@@ -897,8 +1249,18 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param array<string, mixed>                    $definition
-     * @param list<array{timestamp: int, value: float}> $points
+     * buildHistoryCard
+     *
+     * Erstellt eine Messwertkarte des historischen Verlaufs.
+     *
+     * Rendert Statistik, Einheit, Zeitraum und SVG-Diagramm einer einzelnen ausgewählten Messkomponente.
+     *
+     * @param string $core Code der Kernkomponente
+     * @param array<string, mixed> $definition Grenzwert- oder Komponentenbeschreibung für die Auswertung
+     * @param list<array{timestamp: int, value: float}> $points Zu verarbeitende Messpunkte
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildHistoryCard(string $core, array $definition, array $points, string $period): string
     {
@@ -938,6 +1300,20 @@ trait LMNBStationVisualization
             ) . '</footer></article>';
     }
 
+    /**
+     * historyStat
+     *
+     * Erzeugt ein Statistikfeld für den Verlauf.
+     *
+     * Formatiert Beschriftung, Zahlenwert und Einheit als kompakte Statistik innerhalb einer Messwertkarte.
+     *
+     * @param string $caption Anzuzeigende Beschriftung
+     * @param float $value Zu verarbeitender Wert
+     * @param int $digits Anzahl der Nachkommastellen
+     * @param string $unit Einheit des Messwertes
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function historyStat(string $caption, float $value, int $digits, string $unit): string
     {
         return '<div><span>' . $this->escapeHtml($caption) . '</span><strong>'
@@ -947,7 +1323,20 @@ trait LMNBStationVisualization
     }
 
     /**
-     * @param list<array{timestamp: int, value: float}> $allPoints
+     * buildHistorySvg
+     *
+     * Erstellt das SVG-Diagramm einer Messreihe.
+     *
+     * Skaliert Zeit- und Messwerte in den Zeichenbereich und rendert Raster, Achsen, Linie sowie Beschriftungen als
+     * responsives SVG.
+     *
+     * @param list<array{timestamp: int, value: float}> $allPoints Vollständige Liste der verfügbaren Messpunkte
+     * @param int $digits Anzahl der Nachkommastellen
+     * @param string $period Mess- oder Aggregationsperiode
+     * @param string $unit Einheit des Messwertes
+     * @param string $caption Anzuzeigende Beschriftung
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildHistorySvg(array $allPoints, int $digits, string $period, string $unit, string $caption): string
     {
@@ -1056,15 +1445,34 @@ trait LMNBStationVisualization
             . '</svg></div>';
     }
 
+    /**
+     * formatSvgNumber
+     *
+     * Formatiert eine Zahl für SVG-Koordinaten.
+     *
+     * Erzeugt eine locale-unabhängige Dezimaldarstellung mit Punkt als Trennzeichen und entfernt überflüssige
+     * Nachkommastellen.
+     *
+     * @param float $value Zu verarbeitender Wert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatSvgNumber(float $value): string
     {
         return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
     }
 
     /**
-     * @param list<array{timestamp: int, value: float}> $points
+     * sampleHistoryPoints
      *
-     * @return list<array{timestamp: int, value: float}>
+     * Reduziert eine Messpunktreihe für die Diagrammdarstellung.
+     *
+     * Wählt bei großen Datenmengen repräsentative Punkte aus und bewahrt dabei Anfang, Ende und den zeitlichen Verlauf.
+     *
+     * @param list<array{timestamp: int, value: float}> $points Zu verarbeitende Messpunkte
+     * @param int $maximum Maximale Anzahl der zurückzugebenden Messpunkte
+     *
+     * @return list<array{timestamp: int, value: float}> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function sampleHistoryPoints(array $points, int $maximum): array
     {
@@ -1088,6 +1496,18 @@ trait LMNBStationVisualization
         return $sampled;
     }
 
+    /**
+     * buildHistoryEmptyHtml
+     *
+     * Erstellt die Leerdarstellung eines Verlaufs.
+     *
+     * Rendert einen Hinweis, wenn für die ausgewählte Komponente oder den gewählten Zeitraum keine Messwerte vorhanden
+     * sind.
+     *
+     * @param string $message Text der Meldung oder Fehlermeldung
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function buildHistoryEmptyHtml(string $message): string
     {
         $presetKey = $this->selectedHistoryPresetKey();
@@ -1103,6 +1523,18 @@ trait LMNBStationVisualization
         );
     }
 
+    /**
+     * buildHistoryWebContentDocument
+     *
+     * Erstellt das vollständige HistoryHtml-Dokument.
+     *
+     * Kombiniert gemeinsamen Visualisierungshelper, modulspezifische Styles, Interaktionsskript und gerenderten
+     * Verlaufsinhalt zu einem eigenständigen Webinhalt.
+     *
+     * @param string $content Zu verarbeitender Inhalt
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function buildHistoryWebContentDocument(string $content): string
     {
         return strtr($this->visualizationAsset('history-web-content.html'), [
@@ -1118,6 +1550,17 @@ trait LMNBStationVisualization
         ]);
     }
 
+    /**
+     * encodeJavascriptValue
+     *
+     * Kodiert einen Wert für JavaScript.
+     *
+     * Serialisiert den übergebenen Wert JSON-sicher zur direkten Einbettung in den generierten JavaScript-Code.
+     *
+     * @param string $value Zu verarbeitender Wert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function encodeJavascriptValue(string $value): string
     {
         try {
@@ -1130,11 +1573,31 @@ trait LMNBStationVisualization
         }
     }
 
+    /**
+     * historyCss
+     *
+     * Lädt das CSS der historischen Verlaufsdarstellung.
+     *
+     * Liest die modulspezifischen Styles für Kachel, Webinhalt, Diagramme und responsive Bedienelemente ein.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function historyCss(): string
     {
         return SymconVisualizationHelper::stylesheet() . "\n" . $this->visualizationAsset('history.css');
     }
 
+    /**
+     * historyPeriodCaption
+     *
+     * Ermittelt die Bezeichnung einer Historienperiode.
+     *
+     * Übersetzt den API-Code der Aggregationsperiode in eine lesbare Beschriftung für die Verlaufsausgabe.
+     *
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function historyPeriodCaption(string $period): string
     {
         return match ($period) {
@@ -1146,11 +1609,37 @@ trait LMNBStationVisualization
         };
     }
 
+    /**
+     * formatHistoryRange
+     *
+     * Formatiert den Zeitraum eines Verlaufs.
+     *
+     * Erzeugt abhängig von Preset und Messperiode eine lesbare Start-/Endangabe für den Kopf der Verlaufsdarstellung.
+     *
+     * @param int $start Beginn des auszuwertenden Zeitraums
+     * @param int $end Ende des auszuwertenden Zeitraums
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatHistoryRange(int $start, int $end, string $period): string
     {
         return $this->formatHistoryTimestamp($start, $period) . ' – ' . $this->formatHistoryTimestamp($end, $period);
     }
 
+    /**
+     * formatHistoryTimestamp
+     *
+     * Formatiert einen Zeitstempel des Verlaufs.
+     *
+     * Wandelt einen Unix-Zeitstempel passend zur verwendeten Messperiode in eine kompakte Datums- oder Uhrzeitangabe
+     * um.
+     *
+     * @param int $timestamp Unix-Zeitstempel
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatHistoryTimestamp(int $timestamp, string $period): string
     {
         return match ($period) {
@@ -1162,6 +1651,19 @@ trait LMNBStationVisualization
         };
     }
 
+    /**
+     * formatHistoryNumber
+     *
+     * Formatiert einen Messwert des Verlaufs.
+     *
+     * Rundet den Zahlenwert auf die vorgegebenen Nachkommastellen und erzeugt eine lokalisierte Ausgabe für Statistik
+     * und Diagramm.
+     *
+     * @param float $value Zu verarbeitender Wert
+     * @param int $digits Anzahl der Nachkommastellen
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatHistoryNumber(float $value, int $digits): string
     {
         $formatted = number_format($value, $digits, '.', '');
@@ -1173,20 +1675,4 @@ trait LMNBStationVisualization
         return $formatted;
     }
 
-    private function escapeHtml(string $value): string
-    {
-        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
-
-    private function visualizationAsset(string $filename): string
-    {
-        $path = __DIR__ . '/' . $filename;
-        $content = @file_get_contents($path);
-        if ($content === false) {
-            $this->SendDebug(__FUNCTION__, 'Visualization asset could not be loaded: ' . $path, 0);
-            return '';
         }
-
-        return $content;
-    }
-}

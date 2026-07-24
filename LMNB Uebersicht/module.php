@@ -5,11 +5,20 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../.shared/export/SymconCsvExport.php';
+require_once __DIR__ . '/../.shared/module/SymconModuleSupport.php';
+require_once __DIR__ . '/../.shared/module/LMNBModuleSupport.php';
 require_once __DIR__ . '/visualization/OverviewVisualization.php';
 
 class LMNBUebersicht extends IPSModuleStrict
 {
     use LMNBOverviewVisualization;
+    use LMNBConnectedApiClientSupport;
+    use LMNBWarningSupport;
+    use SymconValueSupport;
+    use SymconPresentationSupport;
+    use SymconVisualizationSupport;
+    use SymconVisualizationAssetSupport;
+    use SymconHttpSupport;
 
     private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';
     private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
@@ -109,6 +118,17 @@ class LMNBUebersicht extends IPSModuleStrict
     private const EXCEEDANCE_SEVERITY_REACHED = 3;
     private const EXCEEDANCE_SEVERITY_EXCEEDED = 4;
 
+    /**
+     * Create
+     *
+     * Initialisiert die Modulinstanz.
+     *
+     * Registriert Eigenschaften, Attribute, Timer und weitere Ressourcen, die das Modul für den Betrieb benötigt.
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::Create()
+     */
     public function Create(): void
     {
         parent::Create();
@@ -168,18 +188,15 @@ class LMNBUebersicht extends IPSModuleStrict
         );
     }
 
-    public function GetCompatibleParents(): string
-    {
-        return sprintf('{"type":"connect","moduleIDs":["%s"]}', self::API_MODULE_ID);
-    }
-
-    public function ReceiveData(string $JSONString): string
-    {
-        $this->SendDebug(__FUNCTION__, $JSONString, 0);
-
-        return '';
-    }
-
+    /**
+     * ProcessHookData
+     *
+     * Verarbeitet einen eingehenden Modul-WebHook.
+     *
+     * Validiert die HTTP-Anfrage und leitet zulässige Aktionen oder Downloads an die zuständige Routine weiter.
+     *
+     * @return void Kein Rückgabewert
+     */
     protected function ProcessHookData(): void
     {
         $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
@@ -193,13 +210,23 @@ class LMNBUebersicht extends IPSModuleStrict
 
         $reportType = strtolower((string) ($_GET['report'] ?? ''));
         if (!in_array($reportType, ['daily', 'monthly'], true)) {
-            $this->sendReportCsvError(400, $this->Translate('Invalid report type.'));
+            $this->sendPlainTextResponse(400, $this->Translate('Invalid report type.'));
             return;
         }
 
         $this->sendReportCsvDownload($reportType);
     }
 
+    /**
+     * registerReportHook
+     *
+     * Registriert den WebHook für Berichtsexporte.
+     *
+     * Meldet die instanzspezifische Hook-Adresse bei Symcon an, über die Tages- und Monatsberichte als CSV
+     * heruntergeladen werden können.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function registerReportHook(): void
     {
         if (!$this->RegisterHook($this->reportHookAddress())) {
@@ -207,11 +234,29 @@ class LMNBUebersicht extends IPSModuleStrict
         }
     }
 
+    /**
+     * reportHookAddress
+     *
+     * Ermittelt die eindeutige Adresse des Berichts-WebHooks.
+     *
+     * Kombiniert Hook-Präfix, Instanz-ID und Sicherheitstoken zu einer eindeutigen Adresse für CSV-Downloads.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function reportHookAddress(): string
     {
         return self::REPORT_HOOK_PREFIX . $this->InstanceID . '-' . $this->reportHookToken();
     }
 
+    /**
+     * reportHookToken
+     *
+     * Ermittelt das Sicherheitstoken des Berichts-WebHooks.
+     *
+     * Liest ein vorhandenes Token aus dem Instanzattribut oder erzeugt und speichert bei Bedarf ein neues zufälliges Token.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function reportHookToken(): string
     {
         $token = $this->ReadAttributeString('ReportHookToken');
@@ -229,11 +274,34 @@ class LMNBUebersicht extends IPSModuleStrict
         return $token;
     }
 
+    /**
+     * reportCsvHookUrl
+     *
+     * Ermittelt die Download-URL für einen Berichts-CSV-Export.
+     *
+     * Erzeugt aus der WebHook-Adresse und dem Berichtstyp die URL, über die der Tages- oder Monatsbericht als CSV abgerufen wird.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function reportCsvHookUrl(string $reportType): string
     {
         return '/hook/' . rawurlencode($this->reportHookAddress()) . '?report=' . rawurlencode($reportType);
     }
 
+    /**
+     * sendReportCsvDownload
+     *
+     * Sendet einen Bericht als CSV-Datei.
+     *
+     * Liest die gespeicherten Berichtsdaten, erzeugt den CSV-Inhalt und liefert ihn mit passenden Download-Headern an
+     * den Client aus.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     *
+     * @return void Kein Rückgabewert
+     */
     private function sendReportCsvDownload(string $reportType): void
     {
         $enabled = $this->ReadPropertyBoolean('ReportsEnabled')
@@ -241,13 +309,13 @@ class LMNBUebersicht extends IPSModuleStrict
                 ? $this->ReadPropertyBoolean('DailyReportEnabled')
                 : $this->ReadPropertyBoolean('MonthlyReportEnabled'));
         if (!$enabled) {
-            $this->sendReportCsvError(409, $this->Translate('The selected report is disabled.'));
+            $this->sendPlainTextResponse(409, $this->Translate('The selected report is disabled.'));
             return;
         }
 
         $report = $this->readReportData($reportType);
         if ($report === []) {
-            $this->sendReportCsvError(404, $this->Translate('No report data is available for CSV export.'));
+            $this->sendPlainTextResponse(404, $this->Translate('No report data is available for CSV export.'));
             return;
         }
 
@@ -256,14 +324,24 @@ class LMNBUebersicht extends IPSModuleStrict
             SymconCsvExportHelper::sendDownload($filename, $csv);
         } catch (Throwable $exception) {
             $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->sendReportCsvError(500, $this->Translate('The CSV export could not be created.'));
+            $this->sendPlainTextResponse(500, $this->Translate('The CSV export could not be created.'));
         }
     }
 
     /**
-     * @param array<string, mixed> $report
+     * buildReportCsvExport
      *
-     * @return array{0: string, 1: string}
+     * Erstellt den CSV-Export eines Berichts.
+     *
+     * Überführt Kennzahlen, Stationsbezug, Messpunktanzahlen und LQI-Verlauf des Tages- oder Monatsberichts in das
+     * gemeinsame CSV-Exportformat.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     * @param array<string, mixed> $report Aufbereitete Berichtsdaten
+     *
+     * @return array{0: string, 1: string} Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function buildReportCsvExport(string $reportType, array $report): array
     {
@@ -388,6 +466,18 @@ class LMNBUebersicht extends IPSModuleStrict
         return [$filename, SymconCsvExportHelper::render($rows)];
     }
 
+    /**
+     * formatReportCsvTimestamp
+     *
+     * Formatiert einen Zeitstempel für den Berichtsexport.
+     *
+     * Wandelt den gespeicherten Unix-Zeitstempel in eine lesbare lokale Datums- und Uhrzeitangabe für die CSV-Datei
+     * um.
+     *
+     * @param int $timestamp Unix-Zeitstempel
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatReportCsvTimestamp(int $timestamp): string
     {
         if ($timestamp <= 0) {
@@ -399,6 +489,18 @@ class LMNBUebersicht extends IPSModuleStrict
             ->format('Y-m-d H:i:s');
     }
 
+    /**
+     * writeReportData
+     *
+     * Speichert aufbereitete Berichtsdaten.
+     *
+     * Kodiert Tages- oder Monatsbericht und legt ihn für Webinhalt und CSV-Export im zugehörigen Instanzattribut ab.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     * @param array $report Aufbereitete Berichtsdaten
+     *
+     * @return void Kein Rückgabewert
+     */
     private function writeReportData(string $reportType, array $report): void
     {
         $attribute = $reportType === 'monthly' ? 'MonthlyReportData' : 'DailyReportData';
@@ -406,7 +508,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
+     * readReportData
+     *
+     * Liest gespeicherte Berichtsdaten.
+     *
+     * Dekodiert den Tages- oder Monatsbericht aus dem zugehörigen Attribut und liefert eine validierte Datenstruktur
+     * zurück.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function readReportData(string $reportType): array
     {
@@ -421,21 +532,39 @@ class LMNBUebersicht extends IPSModuleStrict
         return is_array($report) && !array_is_list($report) ? $report : [];
     }
 
+    /**
+     * clearReportData
+     *
+     * Löscht gespeicherte Berichtsdaten.
+     *
+     * Setzt Cache, Zeitraum und Erzeugungszeit der angegebenen Berichtsart zurück und leert die zugehörigen Ausgaben.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     *
+     * @return void Kein Rückgabewert
+     */
     private function clearReportData(string $reportType): void
     {
         $attribute = $reportType === 'monthly' ? 'MonthlyReportData' : 'DailyReportData';
         $this->WriteAttributeString($attribute, '{}');
     }
 
-    private function sendReportCsvError(int $statusCode, string $message): void
-    {
-        http_response_code($statusCode);
-        header('Content-Type: text/plain; charset=utf-8');
-        header('Cache-Control: no-store, max-age=0');
-        header('X-Content-Type-Options: nosniff');
-        echo $message;
-    }
-
+        /**
+     * MessageSink
+     *
+     * Verarbeitet registrierte Symcon-Systemmeldungen.
+     *
+     * Reagiert auf Kernel- und Verbindungsereignisse und passt Timer sowie Modulstatus entsprechend an.
+     *
+     * @param int $TimeStamp Zeitstempel der Symcon-Nachricht
+     * @param int $SenderID Objekt-ID des Absenders
+     * @param int $Message Symcon-Nachrichtencode
+     * @param array $Data Zusatzdaten der Symcon-Nachricht
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::MessageSink()
+     */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         switch ($Message) {
@@ -460,6 +589,22 @@ class LMNBUebersicht extends IPSModuleStrict
         }
     }
 
+    /**
+     * RequestAction
+     *
+     * Verarbeitet eine Aktion aus Visualisierung oder Variablenbedienung.
+     *
+     * Ordnet den Ident einer unterstützten Aktion zu, validiert den Wert und führt die passende Moduloperation aus.
+     *
+     * @param string $Ident Ident der auszuführenden Aktion
+     * @param mixed $Value Übergebener Aktionswert
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::RequestAction()
+     *
+     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
+     */
     public function RequestAction(string $Ident, mixed $Value): void
     {
         switch ($Ident) {
@@ -473,6 +618,17 @@ class LMNBUebersicht extends IPSModuleStrict
         }
     }
 
+    /**
+     * ApplyChanges
+     *
+     * Übernimmt die aktuelle Instanzkonfiguration.
+     *
+     * Aktualisiert nach Konfigurationsänderungen den Modulzustand, die Timer, Variablen und Verbindungen.
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::ApplyChanges()
+     */
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
@@ -510,6 +666,16 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->scheduleParentConnectionCheck();
     }
 
+    /**
+     * UpdateOverviewMessage
+     *
+     * Aktualisiert die Übersicht und liefert einen Ergebnistext.
+     *
+     * Startet eine sofortige Aktualisierung der berlinweiten Übersicht und gibt eine übersetzte Erfolgs- oder
+     * Fehlermeldung für das Konfigurationsformular zurück.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function UpdateOverviewMessage(): string
     {
         return $this->UpdateOverview()
@@ -517,6 +683,16 @@ class LMNBUebersicht extends IPSModuleStrict
             : $this->Translate('The overview could not be updated. Please check the module status and debug output.');
     }
 
+    /**
+     * UpdateReportsMessage
+     *
+     * Aktualisiert die Berichte und liefert einen Ergebnistext.
+     *
+     * Prüft die Berichtskonfiguration, startet eine sofortige Neuerzeugung der aktivierten Berichte und gibt eine
+     * übersetzte Rückmeldung zurück.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function UpdateReportsMessage(): string
     {
         if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
@@ -532,6 +708,15 @@ class LMNBUebersicht extends IPSModuleStrict
             : $this->Translate('The reports could not be updated completely. Please check the debug output.');
     }
 
+    /**
+     * UpdateReports
+     *
+     * Aktualisiert Tages- und Monatsberichte.
+     *
+     * Erzeugt die aktivierten Berichte unabhängig von der regulären Fälligkeitsprüfung neu.
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     public function UpdateReports(): bool
     {
         if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
@@ -553,6 +738,15 @@ class LMNBUebersicht extends IPSModuleStrict
         }
     }
 
+    /**
+     * SendTestWarning
+     *
+     * Sendet eine Testwarnung.
+     *
+     * Prüft die Benachrichtigungskonfiguration mit einer kontrollierten Testmeldung ohne Warnzustände zu verändern.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function SendTestWarning(): string
     {
         if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
@@ -575,6 +769,15 @@ class LMNBUebersicht extends IPSModuleStrict
             : $this->Translate('The test notification could not be sent. Please check the selected visualization and debug output.');
     }
 
+    /**
+     * UpdateOverview
+     *
+     * Aktualisiert die berlinweite Luftqualitätsübersicht.
+     *
+     * Ruft LQI-, Stations-, Meldungs- und Überschreitungsdaten ab und schreibt daraus die Status- und HTML-Ausgaben.
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     public function UpdateOverview(): bool
     {
         if (!$this->isParentReadyForRequests()) {
@@ -678,6 +881,18 @@ class LMNBUebersicht extends IPSModuleStrict
         }
     }
 
+    /**
+     * maintainVariables
+     *
+     * Pflegt die Status- und Webinhalt-Variablen der Übersichtsinstanz.
+     *
+     * Registriert alle von der Übersicht benötigten Symcon-Variablen mit ihren nativen Darstellungen und setzt
+     * Initialwerte für neu angelegte Objekte.
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::MaintainVariable()
+     */
     private function maintainVariables(): void
     {
         $created = $this->MaintainVariable(
@@ -1081,6 +1296,16 @@ class LMNBUebersicht extends IPSModuleStrict
         }
     }
 
+    /**
+     * synchronizeReportConfiguration
+     *
+     * Synchronisiert die Berichtskonfiguration.
+     *
+     * Vergleicht die wirksame Berichtskonfiguration mit der gespeicherten Signatur und invalidiert Berichte, wenn
+     * relevante Einstellungen geändert wurden.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function synchronizeReportConfiguration(): void
     {
         $signature = sha1($this->encodeJson([
@@ -1118,7 +1343,17 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     * updateReportsIfDue
+     *
+     * Aktualisiert fällige Tages- und Monatsberichte.
+     *
+     * Prüft Berichtszeitraum, Erzeugungszeit und Konfiguration und erstellt nur die Berichte neu, die fällig oder
+     * ausdrücklich erzwungen sind.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData Geladene Stationsdaten der Berliner Luftdaten-API
+     * @param bool $force True, wenn die Berichtserzeugung unabhängig vom gespeicherten Zeitraum erzwungen wird
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
      */
     private function updateReportsIfDue(array $stationData, bool $force): bool
     {
@@ -1206,9 +1441,21 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, string> $activeStations
+     * buildAirQualityReportSummary
      *
-     * @return array<string, mixed>
+     * Erstellt die Zusammenfassung eines Luftqualitätsberichts.
+     *
+     * Aggregiert historische Schadstoffdaten über aktive Stationen und ermittelt Maximum, Minimum, Mittelwerte,
+     * Stationsrangfolge und LQI-Verlauf.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     * @param DateTimeImmutable $start Beginn des auszuwertenden Zeitraums
+     * @param DateTimeImmutable $end Ende des auszuwertenden Zeitraums
+     * @param array<string, string> $activeStations Nach Stationscode indizierte aktive Messstationen
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function buildAirQualityReportSummary(
         string $reportType,
@@ -1333,7 +1580,19 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
+     * buildReportLqiSummary
+     *
+     * Erstellt die LQI-Zusammenfassung eines Berichts.
+     *
+     * Verdichtet historische LQI-Daten auf Stunden- oder Tagesebene und ermittelt den höchsten Index sowie den Verlauf
+     * im Berichtszeitraum.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     * @param DateTimeImmutable $start Beginn des auszuwertenden Zeitraums
+     * @param DateTimeImmutable $end Ende des auszuwertenden Zeitraums
+     * @param array $activeStations Nach Stationscode indizierte aktive Messstationen
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildReportLqiSummary(
         string $reportType,
@@ -1442,7 +1701,17 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
+     * reportRequestParameters
+     *
+     * Erstellt die API-Parameter für einen Bericht.
+     *
+     * Formatiert Start, Ende und optionale Messperiode in die Parameterstruktur für historische Berichtsabfragen.
+     *
+     * @param ?string $period Mess- oder Aggregationsperiode
+     * @param DateTimeImmutable $start Beginn des auszuwertenden Zeitraums
+     * @param DateTimeImmutable $end Ende des auszuwertenden Zeitraums
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function reportRequestParameters(
         ?string $period,
@@ -1470,10 +1739,21 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $data
-     * @param array<string, string> $activeStations
+     * buildReportPollutantRecords
      *
-     * @return list<array{stationCode: string, station: string, value: float, timestamp: int}>
+     * Erstellt die Messdatensätze eines Berichtsschadstoffs.
+     *
+     * Normalisiert historische Messwerte, filtert den Berichtszeitraum und ordnet jedem Messpunkt Station, Wert und
+     * Zeitstempel zu.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $data Zu verarbeitende Datenstruktur
+     * @param string $core Code der Kernkomponente
+     * @param string $period Mess- oder Aggregationsperiode
+     * @param array<string, string> $activeStations Nach Stationscode indizierte aktive Messstationen
+     * @param int $startTimestamp Unix-Zeitstempel des Zeitraumstarts
+     * @param int $endTimestamp Unix-Zeitstempel des Zeitraumendes
+     *
+     * @return list<array{stationCode: string, station: string, value: float, timestamp: int}> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildReportPollutantRecords(
         array $data,
@@ -1532,7 +1812,13 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
+     * lqiPresentation
+     *
+     * Erstellt die Darstellung für den Berliner Luftgüteindex.
+     *
+     * Erzeugt die native Symcon-Wertedarstellung mit Beschriftungen und Farben für die LQI-Stufen von 0 bis 6.
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function lqiPresentation(): array
     {
@@ -1570,50 +1856,15 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    private function booleanPresentation(string $trueCaption, string $falseCaption): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-            'OPTIONS'      => $this->encodeJson(
-                [
-                    [
-                        'Value'   => false,
-                        'Caption' => $falseCaption
-                    ],
-                    [
-                        'Value'   => true,
-                        'Caption' => $trueCaption
-                    ]
-                ],
-                '[]'
-            )
-        ];
-    }
-
-    private function textPresentation(bool $multiline): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-            'MULTILINE'    => $multiline
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function webContentPresentation(): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_WEB_CONTENT,
-            'HTML_TYPE'    => 0,
-            'PADDING'      => true
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
+     * countPresentation
+     *
+     * Erstellt die Darstellung für eine Übersichtszahl.
+     *
+     * Liefert eine native Symcon-Wertedarstellung für nichtnegative Zählerwerte und ergänzt die übersetzte Einheit.
+     *
+     * @param string $suffix Übersetzbarer Einheitentext der Zählerdarstellung
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function countPresentation(string $suffix = 'stations'): array
     {
@@ -1625,21 +1876,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    private function dateTimePresentation(): array
-    {
-        return [
-            'PRESENTATION'    => VARIABLE_PRESENTATION_DATE_TIME,
-            'DATE'            => 1,
-            'MONTH_TEXT'      => true,
-            'DAY_OF_THE_WEEK' => true,
-            'TIME'            => 1
-        ];
-    }
-
-    /**
-     * @param array<string, mixed> $summary
+     * writeSummaryValues
+     *
+     * Schreibt die Werte der aktuellen Übersicht.
+     *
+     * Überträgt LQI, Stationsverteilung, Meldungen, Überschreitungen und HTML-Darstellungen aus der berechneten
+     * Zusammenfassung in die Instanzvariablen.
+     *
+     * @param array<string, mixed> $summary Aufbereitete Zusammenfassung
+     *
+     * @return void Kein Rückgabewert
      */
     private function writeSummaryValues(array $summary): void
     {
@@ -1672,9 +1918,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     * buildStationMap
      *
-     * @return array<string, string>
+     * Erstellt eine Stationszuordnung nach Code.
+     *
+     * Bereitet die geladenen Stationsmetadaten als schnell zugreifbare Map für Auswertungen, Beschriftungen und
+     * Warnungen auf.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData Geladene Stationsdaten der Berliner Luftdaten-API
+     *
+     * @return array<string, string> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildStationMap(array $stationData): array
     {
@@ -1696,13 +1949,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * Station metadata must not be passed through normalizeRows(), because the
-     * station response itself contains list fields such as "lqis". Those lists
-     * are measurement capabilities, not nested station records.
+     * normalizeStationRows
      *
-     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     * Normalisiert Stationsdatensätze.
      *
-     * @return list<array<string, mixed>>
+     * Vereinheitlicht unterschiedliche API-Antwortstrukturen und liefert eine flache Liste verwertbarer
+     * Stationsobjekte zurück.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData Geladene Stationsdaten der Berliner Luftdaten-API
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function normalizeStationRows(array $stationData): array
     {
@@ -1744,18 +2000,17 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $lqiData
-     * @param array<string, string>                           $stationMap
+     * buildOverviewSummary
      *
-     * @return array{
-     *     airQualityIndex: int,
-     *     worstStations: list<string>,
-     *     determiningComponents: list<string>,
-     *     lastMeasurement: int,
-     *     evaluatedStations: int,
-     *     indeterminateStations: int,
-     *     classCounts: array<int, int>
-     * }
+     * Erstellt die aktuelle Berliner Luftqualitätsübersicht.
+     *
+     * Fasst LQI-Daten, Meldungen, Überschreitungen, Stationsinformationen und Visualisierungsinhalte zu einer
+     * gemeinsamen Ergebnisstruktur zusammen.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $lqiData Von der API geladene Daten des Berliner Luftgüteindex
+     * @param array<string, string> $stationMap Nach Stationscode indizierte Stationsinformationen
+     *
+     * @return array{ airQualityIndex: int, worstStations: list<string>, determiningComponents: list<string>, lastMeasurement: int, evaluatedStations: int, indeterminateStations: int, classCounts: array<int, int> } Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildOverviewSummary(array $lqiData, array $stationMap): array
     {
@@ -1904,9 +2159,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $alertData
+     * buildAlertSummary
      *
-     * @return array{alertCount: int, alertDetails: string, alertHtml: string}
+     * Erstellt die Zusammenfassung der veröffentlichten Meldungen.
+     *
+     * Normalisiert und klassifiziert die aktuellen LMNB-Meldungen und bereitet Anzahl, Detailtext und HTML-Darstellung
+     * auf.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $alertData Von der API geladene aktuelle Meldungen
+     *
+     * @return array{alertCount: int, alertDetails: string, alertHtml: string} Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildAlertSummary(array $alertData): array
     {
@@ -1964,16 +2226,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $definitionData
+     * buildExceedanceDefinitionMap
      *
-     * @return array<string, array{
-     *     code: string,
-     *     core: string,
-     *     name: string,
-     *     maxCount: int|null,
-     *     threshold: float|null,
-     *     unit: string
-     * }>
+     * Erstellt die Zuordnung der Überschreitungsdefinitionen.
+     *
+     * Ordnet Grenzwertdefinitionen anhand ihrer Codes, Schadstoffe und zulässigen Anzahlen für die spätere Auswertung
+     * zu.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $definitionData Von der API geladene Überschreitungsdefinitionen
+     *
+     * @return array<string, array{ code: string, core: string, name: string, maxCount: int|null, threshold: float|null, unit: string }> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildExceedanceDefinitionMap(array $definitionData): array
     {
@@ -2005,27 +2267,18 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $exceedanceData
-     * @param array<string, array{
-     *     code: string,
-     *     core: string,
-     *     name: string,
-     *     maxCount: int|null,
-     *     threshold: float|null,
-     *     unit: string
-     * }> $definitions
-     * @param array<string, string> $stationMap
+     * buildExceedanceSummary
      *
-     * @return array{
-     *     exceedanceStations: int,
-     *     exceedanceSeries: int,
-     *     exceededAllowedCounts: int,
-     *     exceedanceDetails: string,
-     *     exceededAllowedCountDetails: string,
-     *     exceedanceHtml: string,
-     *     exceedanceDataTime: int,
-     *     exceedanceWarningRecords: list<array<string, mixed>>
-     * }
+     * Erstellt die Zusammenfassung der Grenzwertüberschreitungen.
+     *
+     * Verknüpft Überschreitungsdaten mit Definitionen und Stationen und berechnet aktuelle Anzahl, Restkontingent und
+     * Überschreitungsstatus.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $exceedanceData Von der API geladene Überschreitungsdaten
+     * @param array<string, array{ code: string, core: string, name: string, maxCount: int|null, threshold: float|null, unit: string }> $definitions Nach Code indizierte Überschreitungsdefinitionen
+     * @param array<string, string> $stationMap Nach Stationscode indizierte Stationsinformationen
+     *
+     * @return array{ exceedanceStations: int, exceedanceSeries: int, exceededAllowedCounts: int, exceedanceDetails: string, exceededAllowedCountDetails: string, exceedanceHtml: string, exceedanceDataTime: int, exceedanceWarningRecords: list<array<string, mixed>> } Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildExceedanceSummary(array $exceedanceData, array $definitions, array $stationMap): array
     {
@@ -2173,15 +2426,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     * buildPollutantComparisonSummary
      *
-     * @return array{
-     *     pollutantComparisonHtml: string,
-     *     pollutantComparisonDataTime: int,
-     *     comparisonSelectedComponents: int,
-     *     comparisonAvailableComponents: int,
-     *     comparisonStationCount: int
-     * }
+     * Erstellt den berlinweiten Schadstoffvergleich.
+     *
+     * Aggregiert die aktuellen Messwerte ausgewählter Schadstoffe über alle aktiven Stationen und ermittelt Rangliste,
+     * Minimum, Maximum und Mittelwert.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData Geladene Stationsdaten der Berliner Luftdaten-API
+     *
+     * @return array{ pollutantComparisonHtml: string, pollutantComparisonDataTime: int, comparisonSelectedComponents: int, comparisonAvailableComponents: int, comparisonStationCount: int } Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildPollutantComparisonSummary(array $stationData): array
     {
@@ -2254,16 +2508,17 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $componentData
-     * @param array<string, mixed>|list<array<string, mixed>> $coreData
+     * buildComponentCatalogSummary
      *
-     * @return array{
-     *     componentCatalogHtml: string,
-     *     componentCatalogDataTime: int,
-     *     catalogCoreCount: int,
-     *     catalogSeriesCount: int,
-     *     catalogPeriodCount: int
-     * }
+     * Erstellt die Zusammenfassung des Komponenten- und Schadstoffkatalogs.
+     *
+     * Verknüpft Core- und Komponentenmetadaten, trennt unterstützte Schadstoffe von weiteren Messgrößen und rendert
+     * die Katalogdarstellung.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $componentData Von der API geladene Komponentenmetadaten
+     * @param array<string, mixed>|list<array<string, mixed>> $coreData Von der API geladene Kernkomponentenmetadaten
+     *
+     * @return array{ componentCatalogHtml: string, componentCatalogDataTime: int, catalogCoreCount: int, catalogSeriesCount: int, catalogPeriodCount: int } Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildComponentCatalogSummary(array $componentData, array $coreData): array
     {
@@ -2288,19 +2543,17 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $componentData
-     * @param array<string, mixed>|list<array<string, mixed>> $coreData
+     * buildComponentCatalog
      *
-     * @return array<string, array{
-     *     core: string,
-     *     formula: string,
-     *     name: string,
-     *     description: string,
-     *     units: array<string, true>,
-     *     periods: array<string, true>,
-     *     series: array<string, array{code: string, period: string, unit: string}>,
-     *     activity: int
-     * }>
+     * Erstellt den Komponenten- und Schadstoffkatalog.
+     *
+     * Führt Core- und Komponentenmetadaten je Kerncode zusammen und sammelt Namen, Beschreibungen, Einheiten,
+     * Messperioden und Aktivstatus.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $componentData Von der API geladene Komponentenmetadaten
+     * @param array<string, mixed>|list<array<string, mixed>> $coreData Von der API geladene Kernkomponentenmetadaten
+     *
+     * @return array<string, array{ core: string, formula: string, name: string, description: string, units: array<string, true>, periods: array<string, true>, series: array<string, array{code: string, period: string, unit: string}>, activity: int }> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildComponentCatalog(array $componentData, array $coreData): array
     {
@@ -2411,16 +2664,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @return array{
-     *     core: string,
-     *     formula: string,
-     *     name: string,
-     *     description: string,
-     *     units: array<string, true>,
-     *     periods: array<string, true>,
-     *     series: array<string, array{code: string, period: string, unit: string}>,
-     *     activity: int
-     * }
+     * newCatalogEntry
+     *
+     * Erzeugt einen neuen Katalogeintrag.
+     *
+     * Initialisiert die einheitliche Datenstruktur für einen Schadstoff oder eine weitere Messkomponente mit leeren
+     * Metadaten und Sammlungen.
+     *
+     * @param string $core Code der Kernkomponente
+     *
+     * @return array{ core: string, formula: string, name: string, description: string, units: array<string, true>, periods: array<string, true>, series: array<string, array{code: string, period: string, unit: string}>, activity: int } Aufbereitete Daten in der beschriebenen Struktur
      */
     private function newCatalogEntry(string $core): array
     {
@@ -2437,10 +2690,17 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $data
-     * @param list<string>                                     $specificContainers
+     * normalizeMetadataRows
      *
-     * @return list<array<string, mixed>>
+     * Normalisiert Metadatensätze der API.
+     *
+     * Vereinheitlicht unterschiedliche Antwortformen der Core- und Komponentenendpunkte und liefert eine flache Liste
+     * von Metadatensätzen zurück.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $data Zu verarbeitende Datenstruktur
+     * @param list<string> $specificContainers Zusätzliche bekannte Container-Schlüssel der API-Antwort
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function normalizeMetadataRows(array $data, array $specificContainers): array
     {
@@ -2484,7 +2744,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * extractCatalogCoreCode
+     *
+     * Extrahiert den Kerncode eines Katalogeintrags.
+     *
+     * Liest den Schadstoff- beziehungsweise Core-Code aus den möglichen Feldern eines Metadatensatzes und normalisiert
+     * ihn.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function extractCatalogCoreCode(array $row): string
     {
@@ -2494,7 +2763,15 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * extractCatalogComponentCode
+     *
+     * Extrahiert den Code einer Messkomponente.
+     *
+     * Liest den eindeutigen Serien- oder Komponentencode aus den bekannten Feldern eines API-Metadatensatzes.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function extractCatalogComponentCode(array $row): string
     {
@@ -2504,7 +2781,17 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * extractCatalogComponentCore
+     *
+     * Extrahiert den Kerncode einer Messkomponente.
+     *
+     * Ermittelt aus dem Komponentendatensatz die zugehörige Kernkomponente und normalisiert den Code für die
+     * Katalogzuordnung.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     * @param string $componentCode Code der Messkomponente oder Messreihe
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function extractCatalogComponentCore(array $row, string $componentCode): string
     {
@@ -2522,6 +2809,18 @@ class LMNBUebersicht extends IPSModuleStrict
         return $this->normalizeCatalogCoreCode($segments[0] ?? '');
     }
 
+    /**
+     * normalizeCatalogCoreCode
+     *
+     * Normalisiert einen Katalog-Kerncode.
+     *
+     * Bereinigt Schreibweise und bekannte Varianten eines Kerncodes, damit Metadaten und Messreihen zuverlässig
+     * zusammengeführt werden können.
+     *
+     * @param string $value Zu verarbeitender Wert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function normalizeCatalogCoreCode(string $value): string
     {
         $known = $this->normalizeComponentCode($value);
@@ -2537,8 +2836,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
-     * @param list<string>         $keys
+     * catalogStringValue
+     *
+     * Liest den ersten verfügbaren Textwert aus einem Katalogeintrag.
+     *
+     * Durchsucht die angegebenen Schlüssel in Reihenfolge und liefert den ersten nichtleeren Stringwert zurück.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     * @param list<string> $keys In Prioritätsreihenfolge zu prüfende Feldnamen
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function catalogStringValue(array $row, array $keys): string
     {
@@ -2553,7 +2860,15 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * catalogDescriptionValue
+     *
+     * Ermittelt die Beschreibung eines Katalogeintrags.
+     *
+     * Liest die verfügbaren Beschreibungsfelder eines Komponenten- oder Schadstoffdatensatzes und liefert den besten Textwert zurück.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function catalogDescriptionValue(array $row): string
     {
@@ -2571,7 +2886,15 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * catalogActivity
+     *
+     * Ermittelt den Aktivitätsstatus eines Katalogeintrags.
+     *
+     * Bewertet die von der API gelieferten Aktivitätsmerkmale und ordnet den Eintrag aktiv, archiviert oder unbekannt zu.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return int Ermittelter Ganzzahlwert
      */
     private function catalogActivity(array $row): int
     {
@@ -2600,6 +2923,19 @@ class LMNBUebersicht extends IPSModuleStrict
         return 0;
     }
 
+    /**
+     * mergeCatalogActivity
+     *
+     * Führt Aktivitätsangaben eines Katalogeintrags zusammen.
+     *
+     * Kombiniert vorhandenen und neu ermittelten Aktivstatus so, dass aktive beziehungsweise archivierte Informationen
+     * nicht verloren gehen.
+     *
+     * @param int $current Bereits ermittelter Aktivitätsstatus
+     * @param int $incoming Neu hinzukommender Aktivitätsstatus
+     *
+     * @return int Ermittelter Ganzzahlwert
+     */
     private function mergeCatalogActivity(int $current, int $incoming): int
     {
         if ($current === 1 || $incoming === 1) {
@@ -2609,6 +2945,17 @@ class LMNBUebersicht extends IPSModuleStrict
         return $current === -1 || $incoming === -1 ? -1 : 0;
     }
 
+    /**
+     * catalogFallbackName
+     *
+     * Ermittelt einen Ersatznamen für einen Schadstoff.
+     *
+     * Liefert für bekannte Kerncodes eine lesbare Bezeichnung und verwendet andernfalls den Kerncode selbst.
+     *
+     * @param string $core Code der Kernkomponente
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function catalogFallbackName(string $core): string
     {
         $definition = self::COMPARISON_COMPONENTS[$core] ?? null;
@@ -2619,6 +2966,17 @@ class LMNBUebersicht extends IPSModuleStrict
         return self::COMPONENT_CAPTIONS[$core] ?? strtoupper($core);
     }
 
+    /**
+     * catalogPeriodPosition
+     *
+     * Ermittelt die Sortierposition einer Katalogperiode.
+     *
+     * Ordnet Messperioden einer festen Reihenfolge zu, damit sie im Komponenten- und Schadstoffkatalog konsistent sortiert werden.
+     *
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return int Ermittelter Ganzzahlwert
+     */
     private function catalogPeriodPosition(string $period): int
     {
         $normalized = strtolower(trim($period));
@@ -2638,6 +2996,17 @@ class LMNBUebersicht extends IPSModuleStrict
         return $positions[$normalized] ?? 1000;
     }
 
+    /**
+     * catalogPeriodCaption
+     *
+     * Ermittelt die Bezeichnung einer Katalogperiode.
+     *
+     * Übersetzt den API-Code einer Messperiode in eine lesbare Beschriftung für den Komponenten- und Schadstoffkatalog.
+     *
+     * @param string $period Mess- oder Aggregationsperiode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function catalogPeriodCaption(string $period): string
     {
         return match (strtolower(trim($period))) {
@@ -2656,7 +3025,13 @@ class LMNBUebersicht extends IPSModuleStrict
 
 
     /**
-     * @return array<string, array{property: string, caption: string, unit: string, digits: int, default: bool}>
+     * selectedComparisonComponents
+     *
+     * Ermittelt die für den Berlinvergleich ausgewählten Schadstoffe.
+     *
+     * Liest die konfigurierte Vergleichsauswahl, entfernt unbekannte Einträge und liefert eine stabile Liste unterstützter Kerncodes zurück.
+     *
+     * @return array<string, array{property: string, caption: string, unit: string, digits: int, default: bool}> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function selectedComparisonComponents(): array
     {
@@ -2672,9 +3047,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $stationData
+     * buildActiveStationMap
      *
-     * @return array<string, string>
+     * Erstellt die Zuordnung aktiver Stationen.
+     *
+     * Filtert die Stationsdaten auf aktive Messstationen und liefert eine nach Stationscode indizierte Namenszuordnung
+     * für Vergleiche und Berichte.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $stationData Geladene Stationsdaten der Berliner Luftdaten-API
+     *
+     * @return array<string, string> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildActiveStationMap(array $stationData): array
     {
@@ -2704,6 +3086,18 @@ class LMNBUebersicht extends IPSModuleStrict
         return $stations;
     }
 
+    /**
+     * stationActiveValue
+     *
+     * Ermittelt den Aktivstatus einer Station.
+     *
+     * Interpretiert die unterschiedlichen Aktivitätsfelder der API und liefert true, false oder null bei unbekanntem
+     * Status zurück.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     private function stationActiveValue(mixed $value): bool
     {
         if (is_string($value)) {
@@ -2720,10 +3114,18 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $data
-     * @param array<string, string>                           $activeStations
+     * buildPollutantComparisonRecords
      *
-     * @return list<array{stationCode: string, station: string, value: float, timestamp: int}>
+     * Erstellt die Datensätze für den Schadstoffvergleich.
+     *
+     * Filtert aktuelle Messwerte auf aktive Stationen und den gewünschten Schadstoff und bereitet Wert, Station und
+     * Zeitstempel für die Rangliste auf.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $data Zu verarbeitende Datenstruktur
+     * @param string $core Code der Kernkomponente
+     * @param array<string, string> $activeStations Nach Stationscode indizierte aktive Messstationen
+     *
+     * @return list<array{stationCode: string, station: string, value: float, timestamp: int}> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildPollutantComparisonRecords(array $data, string $core, array $activeStations): array
     {
@@ -2793,6 +3195,17 @@ class LMNBUebersicht extends IPSModuleStrict
         return $records;
     }
 
+    /**
+     * measurementNumber
+     *
+     * Liest einen Messwert als Fließkommazahl.
+     *
+     * Akzeptiert numerische API-Werte und liefert sie als Float oder null, wenn kein verwertbarer Messwert vorliegt.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     *
+     * @return ?float Ermittelter Fließkommawert
+     */
     private function measurementNumber(mixed $value): ?float
     {
         if (is_int($value) || is_float($value)) {
@@ -2825,10 +3238,16 @@ class LMNBUebersicht extends IPSModuleStrict
 
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $data
-     * @param list<string>                                    $containerKeys
+     * normalizeSimpleRows
      *
-     * @return list<array<string, mixed>>
+     * Normalisiert einfache API-Datensätze.
+     *
+     * Vereinheitlicht Listen und containerartige Antwortstrukturen, ohne verschachtelte Messdaten rekursiv aufzulösen.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $data Zu verarbeitende Datenstruktur
+     * @param list<string> $containerKeys Bekannte Schlüssel für verschachtelte Datencontainer
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function normalizeSimpleRows(array $data, array $containerKeys): array
     {
@@ -2846,6 +3265,17 @@ class LMNBUebersicht extends IPSModuleStrict
         return $data !== [] ? [$data] : [];
     }
 
+    /**
+     * htmlToPlainText
+     *
+     * Konvertiert HTML in Klartext.
+     *
+     * Entfernt Markup, dekodiert HTML-Entitäten und bereitet den Text für Statusvariablen, Benachrichtigungen oder Exporte auf.
+     *
+     * @param string $html Zu konvertierender HTML-Text
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function htmlToPlainText(string $html): string
     {
         if ($html === '') {
@@ -2877,6 +3307,17 @@ class LMNBUebersicht extends IPSModuleStrict
         return trim($text);
     }
 
+    /**
+     * nonNegativeNumber
+     *
+     * Liest eine nichtnegative Fließkommazahl.
+     *
+     * Konvertiert einen numerischen Wert und liefert nur Werte größer oder gleich null; ungültige oder negative Eingaben ergeben null.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     *
+     * @return ?float Ermittelter Fließkommawert
+     */
     private function nonNegativeNumber(mixed $value): ?float
     {
         if (is_int($value) || is_float($value)) {
@@ -2895,6 +3336,17 @@ class LMNBUebersicht extends IPSModuleStrict
         return null;
     }
 
+    /**
+     * nonNegativeInteger
+     *
+     * Liest eine nichtnegative Ganzzahl.
+     *
+     * Konvertiert einen numerischen Wert und liefert nur Ganzzahlen größer oder gleich null; ungültige oder negative Eingaben ergeben null.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     *
+     * @return ?int Ermittelter Ganzzahlwert
+     */
     private function nonNegativeInteger(mixed $value): ?int
     {
         if (is_int($value)) {
@@ -2913,6 +3365,18 @@ class LMNBUebersicht extends IPSModuleStrict
         return null;
     }
 
+    /**
+     * booleanValue
+     *
+     * Interpretiert einen API-Wert als booleschen Zustand.
+     *
+     * Akzeptiert boolesche, numerische und bekannte textuelle Darstellungen und liefert bei nicht bestimmbaren Werten
+     * null zurück.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     private function booleanValue(mixed $value): bool
     {
         if (is_bool($value)) {
@@ -2931,9 +3395,15 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed>|list<array<string, mixed>> $data
+     * normalizeRows
      *
-     * @return list<array<string, mixed>>
+     * Normalisiert verschachtelte API-Datensätze.
+     *
+     * Durchläuft bekannte Containerstrukturen rekursiv und liefert eine flache Liste der erkannten Datenzeilen zurück.
+     *
+     * @param array<string, mixed>|list<array<string, mixed>> $data Zu verarbeitende Datenstruktur
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function normalizeRows(array $data): array
     {
@@ -3035,7 +3505,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * looksLikeDataRow
+     *
+     * Prüft, ob ein Array wie ein API-Datensatz aufgebaut ist.
+     *
+     * Erkennt anhand typischer Schlüssel, ob eine Struktur bereits eine Datenzeile darstellt oder weiter rekursiv
+     * aufgelöst werden sollte.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
      */
     private function looksLikeDataRow(array $row): bool
     {
@@ -3058,7 +3537,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * extractStationCode
+     *
+     * Extrahiert den Stationscode aus einem Datensatz.
+     *
+     * Prüft die bekannten Felder und verschachtelten Strukturen eines API-Datensatzes und liefert den normalisierten
+     * Stationscode zurück.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function extractStationCode(array $row): string
     {
@@ -3092,9 +3580,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * extractOverallLqi
      *
-     * @return array{present: bool, value: int|null, indeterminate: bool}
+     * Extrahiert den Gesamt-LQI eines Datensatzes.
+     *
+     * Prüft die bekannten LQI-Felder und liefert den gültigen Gesamtindex der Station oder null, wenn keiner
+     * bestimmbar ist.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return array{present: bool, value: int|null, indeterminate: bool} Aufbereitete Daten in der beschriebenen Struktur
      */
     private function extractOverallLqi(array $row): array
     {
@@ -3155,9 +3650,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * extractComponentLqis
      *
-     * @return array<string, int>
+     * Extrahiert die komponentenbezogenen LQI-Werte.
+     *
+     * Durchsucht den Datensatz nach Schadstoffindizes und liefert die gültigen LQI-Werte nach normalisiertem Kerncode
+     * geordnet zurück.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return array<string, int> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function extractComponentLqis(array $row): array
     {
@@ -3274,7 +3776,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * extractComponentCode
+     *
+     * Extrahiert den Komponenten- oder Schadstoffcode.
+     *
+     * Liest den fachlichen Code aus den bekannten Feldern eines Datensatzes und normalisiert ihn für weitere
+     * Auswertungen.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function extractComponentCode(array $row): string
     {
@@ -3284,9 +3795,15 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * Returns the LQI series code used by /api/lqis/data. The field named
-     * "lqi" can either contain the series code (lqi, pm10, no2, o3, co, so2)
-     * or, in alternative response formats, the actual numeric index value.
+     * extractLqiCode
+     *
+     * Extrahiert den LQI-Code aus einem Wert.
+     *
+     * Liest den Index aus numerischen oder strukturierten API-Werten und liefert nur zulässige LQI-Stufen zurück.
+     *
+     * @param array $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function extractLqiCode(array $row): string
     {
@@ -3311,7 +3828,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * extractRawComponentCode
+     *
+     * Extrahiert einen unveränderten Komponentencode.
+     *
+     * Liest den Komponentenbezeichner aus den möglichen Feldern, ohne bereits eine fachliche Normalisierung
+     * vorzunehmen.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function extractRawComponentCode(array $row): string
     {
@@ -3325,6 +3851,18 @@ class LMNBUebersicht extends IPSModuleStrict
         return '';
     }
 
+    /**
+     * normalizeComponentCode
+     *
+     * Normalisiert einen Komponenten- oder Schadstoffcode.
+     *
+     * Vereinheitlicht Schreibweise und bekannte Varianten, damit Messdaten zuverlässig den unterstützten
+     * Kernkomponenten zugeordnet werden.
+     *
+     * @param string $value Zu verarbeitender Wert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function normalizeComponentCode(string $value): string
     {
         $normalized = $this->normalizeKey($value);
@@ -3355,6 +3893,18 @@ class LMNBUebersicht extends IPSModuleStrict
         return '';
     }
 
+    /**
+     * keyRepresentsComponent
+     *
+     * Prüft, ob ein Schlüssel eine Messkomponente bezeichnet.
+     *
+     * Vergleicht den normalisierten Schlüssel mit bekannten Schadstoff- und Komponentenbezeichnern der LMNB-Daten.
+     *
+     * @param string $normalizedKey Bereits normalisierter Schlüsselname
+     * @param string $component Zu prüfender Komponenten- oder Schadstoffcode
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     private function keyRepresentsComponent(string $normalizedKey, string $component): bool
     {
         return $normalizedKey === $component
@@ -3365,7 +3915,17 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @return array{present: bool, value: int|null, indeterminate: bool}
+     * parseLqiValue
+     *
+     * Interpretiert einen möglichen LQI-Wert.
+     *
+     * Konvertiert numerische oder textuelle Indexangaben und akzeptiert ausschließlich Werte im gültigen Berliner
+     * LQI-Bereich.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     * @param bool $recognizeIndeterminate True, wenn nicht bestimmbare LQI-Werte ausdrücklich erkannt werden sollen
+     *
+     * @return array{present: bool, value: int|null, indeterminate: bool} Aufbereitete Daten in der beschriebenen Struktur
      */
     private function parseLqiValue(mixed $value, bool $recognizeIndeterminate): array
     {
@@ -3403,7 +3963,15 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $row
+     * extractTimestamp
+     *
+     * Extrahiert timestamp.
+     *
+     * Liest die benötigten Teilinformationen aus einer größeren Datenstruktur heraus.
+     *
+     * @param array<string, mixed> $row Zu verarbeitender API- oder Ergebnisdatensatz
+     *
+     * @return int Ermittelter Ganzzahlwert
      */
     private function extractTimestamp(array $row): int
     {
@@ -3421,6 +3989,17 @@ class LMNBUebersicht extends IPSModuleStrict
         return 0;
     }
 
+    /**
+     * parseTimestamp
+     *
+     * Parst timestamp.
+     *
+     * Interpretiert den Eingangswert und wandelt ihn in die intern benötigte Form um.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     *
+     * @return int Ermittelter Ganzzahlwert
+     */
     private function parseTimestamp(mixed $value): int
     {
         if (is_int($value)) {
@@ -3442,7 +4021,19 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>|list<array<string, mixed>>
+     * requestApi
+     *
+     * Ruft Daten über den LMNB-API-Splitter ab.
+     *
+     * Delegiert Transport und Antwortvalidierung an den gemeinsamen API-Client und ergänzt modulspezifische Prüfungen.
+     *
+     * @param string $command Auszuführender API-Befehl
+     * @param ?string $code Optionaler API- oder Stationscode
+     * @param array $parameters Zusätzliche Parameter für die Verarbeitung
+     *
+     * @return array<string, mixed>|list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \RuntimeException Wenn eine benötigte Ressource oder Schnittstelle nicht verfügbar ist
      */
     private function requestApi(string $command, ?string $code = null, array $parameters = []): array
     {
@@ -3450,49 +4041,21 @@ class LMNBUebersicht extends IPSModuleStrict
             throw new RuntimeException('The LMNB API parent interface is not ready.');
         }
 
-        $request = [
-            'DataID'     => self::DATA_ID_REQUEST,
-            'Command'    => $command,
-            'Parameters' => $parameters
-        ];
-
-        if ($code !== null && $code !== '') {
-            $request['Code'] = $code;
-        }
-
-        $requestJson = $this->encodeJson($request, '');
-        if ($requestJson === '') {
-            throw new RuntimeException('The API request could not be encoded.');
-        }
-
-        $responseJson = $this->SendDataToParent($requestJson);
-        if (!is_string($responseJson) || $responseJson === '') {
-            throw new RuntimeException('The API splitter did not return a valid response.');
-        }
-
-        try {
-            $response = json_decode($responseJson, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new UnexpectedValueException('The API splitter returned invalid JSON.', 0, $exception);
-        }
-
-        if (!is_array($response) || array_is_list($response)) {
-            throw new UnexpectedValueException('The API splitter response is not a JSON object.');
-        }
-
-        if (($response['Success'] ?? false) !== true) {
-            $error = $response['Error'] ?? 'Unknown API error';
-            throw new RuntimeException(is_string($error) ? $error : 'Unknown API error');
-        }
-
-        $data = $response['Data'] ?? null;
-        if (!is_array($data)) {
-            throw new UnexpectedValueException('The API response does not contain valid data.');
-        }
-
-        return $data;
+        return $this->requestLmnbApi($command, $code, $parameters);
     }
 
+    /**
+     * stationLabel
+     *
+     * Erstellt eine lesbare Stationsbezeichnung.
+     *
+     * Kombiniert Stationscode und Stationsname so, dass für Listen, Warnungen und Berichte eine eindeutige Bezeichnung entsteht.
+     *
+     * @param string $code Optionaler API- oder Stationscode
+     * @param string $name Name des zu verarbeitenden Elements
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function stationLabel(string $code, string $name): string
     {
         $publicCode = $this->publicStationCode($code);
@@ -3509,6 +4072,18 @@ class LMNBUebersicht extends IPSModuleStrict
         return $name;
     }
 
+    /**
+     * canonicalStationCode
+     *
+     * Ermittelt die kanonische Form eines Stationscodes.
+     *
+     * Bereinigt bekannte Präfixe und Schreibvarianten und liefert einen stabilen internen Stationscode für Vergleiche
+     * und Zuordnungen.
+     *
+     * @param string $code Optionaler API- oder Stationscode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function canonicalStationCode(string $code): string
     {
         $normalized = strtolower(trim($code));
@@ -3521,6 +4096,17 @@ class LMNBUebersicht extends IPSModuleStrict
         return $normalized;
     }
 
+    /**
+     * publicStationCode
+     *
+     * Bereitet einen Stationscode für die Ausgabe auf.
+     *
+     * Normalisiert den internen Stationscode auf die öffentlich verwendete Schreibweise der Berliner Messstation.
+     *
+     * @param string $code Optionaler API- oder Stationscode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function publicStationCode(string $code): string
     {
         $canonical = $this->canonicalStationCode($code);
@@ -3532,11 +4118,34 @@ class LMNBUebersicht extends IPSModuleStrict
         return strtoupper($code);
     }
 
+    /**
+     * isPossibleStationCode
+     *
+     * Prüft die Plausibilität eines Stationscodes.
+     *
+     * Akzeptiert nur nichtleere Codes mit der erwarteten Zeichenstruktur und weist offensichtlich ungeeignete
+     * Schlüssel zurück.
+     *
+     * @param string $code Optionaler API- oder Stationscode
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     private function isPossibleStationCode(string $code): bool
     {
         return preg_match('/^(?:(?:mc|mp))?\d{1,4}$/i', trim($code)) === 1;
     }
 
+    /**
+     * normalizeKey
+     *
+     * Normalisiert key.
+     *
+     * Überführt die Eingangsdaten in die intern erwartete einheitliche Form.
+     *
+     * @param string $key Zu prüfender Schlüsselname
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function normalizeKey(string $key): string
     {
         $normalized = strtolower($key);
@@ -3545,18 +4154,17 @@ class LMNBUebersicht extends IPSModuleStrict
         return preg_replace('/[^a-z0-9]/', '', $normalized) ?? '';
     }
 
-    private function stringValue(mixed $value, string $default = ''): string
-    {
-        return is_string($value) ? trim($value) : $default;
-    }
-
-    private function variableExists(string $ident): bool
-    {
-        return @IPS_GetObjectIDByIdent($ident, $this->InstanceID) !== false;
-    }
-
     /**
-     * @param array<string, mixed> $summary
+     * evaluateWarnings
+     *
+     * Bewertet warnings.
+     *
+     * Analysiert die Eingangsdaten und leitet daraus den benötigten Zustand ab.
+     *
+     * @param array<string, mixed> $summary Aufbereitete Zusammenfassung
+     * @param bool $sendNotifications True, wenn bei der Auswertung Benachrichtigungen versendet werden dürfen
+     *
+     * @return void Kein Rückgabewert
      */
     private function evaluateWarnings(array $summary, bool $sendNotifications): void
     {
@@ -3635,9 +4243,16 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $summary
+     * buildCurrentWarningStates
      *
-     * @return array<string, array<string, mixed>>
+     * Erstellt die aktuellen Warnzustände der Übersicht.
+     *
+     * Bewertet LQI-Schwelle und gestufte Überschreitungskriterien und erzeugt daraus die persistierbare
+     * Zustandsstruktur für Warnung, Eskalation und Entwarnung.
+     *
+     * @param array<string, mixed> $summary Aufbereitete Zusammenfassung
+     *
+     * @return array<string, array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildCurrentWarningStates(array $summary): array
     {
@@ -3801,8 +4416,17 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $previousState
-     * @param array<string, mixed> $currentState
+     * warningStateChanged
+     *
+     * Prüft, ob sich ein Warnzustand relevant geändert hat.
+     *
+     * Vergleicht vorherigen und aktuellen Typ, Schweregrad und LQI und entscheidet, ob eine neue Benachrichtigung
+     * ausgelöst werden soll.
+     *
+     * @param array<string, mixed> $previousState Zuvor gespeicherter Warnzustand
+     * @param array<string, mixed> $currentState Neu berechneter Warnzustand
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
      */
     private function warningStateChanged(array $previousState, array $currentState): bool
     {
@@ -3831,71 +4455,33 @@ class LMNBUebersicht extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, array<string, mixed>>
+     * clearWarningState
+     *
+     * Löscht alle Warnzustände der Übersicht.
+     *
+     * Leert das gespeicherte Warnzustandsattribut und setzt die zusammenfassenden Warnstatusvariablen zurück.
+     *
+     * @return void Kein Rückgabewert
      */
-    private function readWarningStates(): array
-    {
-        $json = $this->ReadAttributeString('WarningStates');
-        if ($json === '' || $json === '{}') {
-            return [];
-        }
-
-        try {
-            $states = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            return [];
-        }
-
-        return is_array($states) && !array_is_list($states) ? $states : [];
-    }
-
-    /**
-     * @param array<string, array<string, mixed>> $states
-     */
-    private function setWarningValues(array $states): void
-    {
-        $details = [];
-        foreach ($states as $state) {
-            if (!is_array($state)) {
-                continue;
-            }
-
-            $detail = $this->stringValue($state['detail'] ?? null);
-            if ($detail !== '') {
-                $details[] = $detail;
-            }
-        }
-
-        natcasesort($details);
-        $details = array_values(array_unique($details));
-
-        if ($this->variableExists('WarningActive')) {
-            $this->SetValue('WarningActive', $states !== []);
-        }
-        if ($this->variableExists('ActiveWarningCount')) {
-            $this->SetValue('ActiveWarningCount', count($states));
-        }
-        if ($this->variableExists('WarningDetails')) {
-            $this->SetValue('WarningDetails', implode(PHP_EOL, $details));
-        }
-    }
-
     private function clearWarningState(): void
     {
         $this->WriteAttributeString('WarningStates', '{}');
         $this->setWarningValues([]);
     }
 
-    private function setLastWarning(int $timestamp): void
-    {
-        $this->WriteAttributeInteger('LastWarningNotification', $timestamp);
-        if ($this->variableExists('LastWarning')) {
-            $this->SetValue('LastWarning', $timestamp);
-        }
-    }
-
     /**
-     * @param array<string, array<string, mixed>> $states
+     * sendWarningStateNotification
+     *
+     * Sendet eine Benachrichtigung zu Übersichtswarnungen.
+     *
+     * Fasst LQI- und Überschreitungswarnungen zu Titel und Meldung zusammen, protokolliert sie und übermittelt sie an
+     * die konfigurierte Visualisierung.
+     *
+     * @param array<string, array<string, mixed>> $states Zu verarbeitende Warnzustände
+     * @param bool $recovery True für eine Entwarnung, false für eine Warnmeldung
+     * @param bool $reminder True, wenn die Meldung als wiederholte Erinnerung versendet wird
+     *
+     * @return void Kein Rückgabewert
      */
     private function sendWarningStateNotification(array $states, bool $recovery, bool $reminder): void
     {
@@ -3930,74 +4516,16 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->postWarningNotification($title, $text, false);
     }
 
-    private function postWarningNotification(string $title, string $text, bool $recovery): bool
-    {
-        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
-        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
-            $this->SendDebug(__FUNCTION__, 'No valid tile visualization selected; notification was only written to the log.', 0);
-            return false;
-        }
-
-        $targetID = $this->ReadPropertyInteger('WarningTargetID');
-        if ($targetID > 0 && !IPS_ObjectExists($targetID)) {
-            $targetID = 0;
-        }
-
-        $title = $this->truncateNotificationText($title, self::WARNING_TITLE_MAX_LENGTH);
-        $text = $this->truncateNotificationText($text, self::WARNING_TEXT_MAX_LENGTH);
-
-        try {
-            $result = VISU_PostNotification(
-                $visualizationID,
-                $title,
-                $text,
-                $recovery ? 'Info' : 'Warning',
-                $targetID
-            );
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            return false;
-        }
-
-        return $result !== false;
-    }
-
-    private function truncateNotificationText(string $value, int $maximumLength): string
-    {
-        if ($maximumLength < 1) {
-            return '';
-        }
-
-        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
-            if (mb_strlen($value, 'UTF-8') <= $maximumLength) {
-                return $value;
-            }
-
-            $truncated = mb_substr($value, 0, max(1, $maximumLength - 1), 'UTF-8');
-            return rtrim($truncated) . '…';
-        }
-
-        $characters = [];
-        preg_match_all('/./us', $value, $matches);
-        if (isset($matches[0]) && is_array($matches[0])) {
-            $characters = $matches[0];
-        }
-
-        if ($characters === []) {
-            return strlen($value) <= $maximumLength
-                ? $value
-                : rtrim(substr($value, 0, max(1, $maximumLength - 1))) . '…';
-        }
-
-        if (count($characters) <= $maximumLength) {
-            return $value;
-        }
-
-        return rtrim(implode('', array_slice($characters, 0, max(1, $maximumLength - 1)))) . '…';
-    }
-
     /**
-     * @return list<string>
+     * stringList
+     *
+     * Normalisiert eine Eingabe zu einer Stringliste.
+     *
+     * Übernimmt Stringwerte aus Arrays oder kodierten Daten, entfernt leere Einträge und liefert eine bereinigte Liste zurück.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     *
+     * @return list<string> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function stringList(mixed $value): array
     {
@@ -4015,19 +4543,15 @@ class LMNBUebersicht extends IPSModuleStrict
         return array_values(array_unique($result));
     }
 
-    private function scheduleParentConnectionCheck(): void
-    {
-        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->hasParent()) {
-            return;
-        }
-
-        $staggerMilliseconds = ($this->InstanceID % 10) * 200;
-        $this->SetTimerInterval(
-            self::TIMER_PARENT_CONNECTION,
-            self::PARENT_CONNECTION_DELAY_MS + $staggerMilliseconds
-        );
-    }
-
+        /**
+     * initializeParentConnection
+     *
+     * Initialisiert die Verbindung zum LMNB-API-Parent.
+     *
+     * Prüft den aktuellen Parent-Zustand und startet erst nach einer verfügbaren Datenfluss-Schnittstelle die erste Aktualisierung der Übersicht.
+     *
+     * @return void Kein Rückgabewert
+     */
     private function initializeParentConnection(): void
     {
         $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
@@ -4043,64 +4567,4 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->UpdateOverview();
     }
 
-    private function setConfiguredTimer(): void
-    {
-        $intervalMinutes = max(0, min(1440, $this->ReadPropertyInteger('UpdateInterval')));
-        $this->SetTimerInterval(self::TIMER_UPDATE, $intervalMinutes * 60_000);
-    }
-
-    private function hasParent(): bool
-    {
-        $parentID = $this->getParentID();
-
-        return $parentID > 0 && IPS_InstanceExists($parentID);
-    }
-
-    private function isParentReadyForRequests(): bool
-    {
-        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->hasParent() || !$this->HasActiveParent()) {
-            return false;
-        }
-
-        $parentID = $this->getParentID();
-        $parent = $parentID > 0 ? @IPS_GetInstance($parentID) : false;
-
-        if (!is_array($parent)) {
-            return false;
-        }
-
-        $parentModuleID = $parent['ModuleInfo']['ModuleID'] ?? null;
-
-        return ($parent['InstanceStatus'] ?? 0) === IS_ACTIVE
-            && is_string($parentModuleID)
-            && strcasecmp($parentModuleID, self::API_MODULE_ID) === 0;
-    }
-
-    private function getParentID(): int
-    {
-        $instance = IPS_GetInstance($this->InstanceID);
-
-        return (int) ($instance['ConnectionID'] ?? 0);
-    }
-
-    private function statusForException(Throwable $exception): int
-    {
-        return $exception instanceof UnexpectedValueException
-            ? self::STATUS_INVALID_RESPONSE
-            : self::STATUS_API_ERROR;
-    }
-
-    private function encodeJson(mixed $value, string $fallback): string
-    {
-        try {
-            return json_encode(
-                $value,
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-            );
-        } catch (JsonException $exception) {
-            $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
-
-            return $fallback;
-        }
-    }
-}
+                        }

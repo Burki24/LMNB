@@ -1,1 +1,4 @@
-# Intentionally empty: all library and module documentation belongs to the repository.
+# All library and module documentation belongs to the repository.
+# Local Python test artifacts
+__pycache__/
+*.py[cod]

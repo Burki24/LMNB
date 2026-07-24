@@ -2,8 +2,15 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../.shared/module/SymconModuleSupport.php';
+require_once __DIR__ . '/../.shared/module/LMNBModuleSupport.php';
+
 class LMNBKonfigurator extends IPSModuleStrict
 {
+    use LMNBApiClientSupport;
+    use SymconDateSupport;
+    use SymconFormSupport;
+
     private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';
     private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
     private const STATION_MODULE_ID = '{EBBF7B1F-2E14-D2C8-05A9-B0F4328799EF}';
@@ -15,6 +22,17 @@ class LMNBKonfigurator extends IPSModuleStrict
     private const TIMER_PARENT_CONNECTION = 'ParentConnection';
     private const PARENT_CONNECTION_DELAY_MS = 500;
 
+    /**
+     * Create
+     *
+     * Initialisiert die Modulinstanz.
+     *
+     * Registriert Eigenschaften, Attribute, Timer und weitere Ressourcen, die das Modul für den Betrieb benötigt.
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::Create()
+     */
     public function Create(): void
     {
         parent::Create();
@@ -28,13 +46,22 @@ class LMNBKonfigurator extends IPSModuleStrict
         );
     }
 
-    public function ReceiveData(string $JSONString): string
-    {
-        $this->SendDebug(__FUNCTION__, $JSONString, 0);
-
-        return '';
-    }
-
+    /**
+     * MessageSink
+     *
+     * Verarbeitet registrierte Symcon-Systemmeldungen.
+     *
+     * Reagiert auf Kernel- und Verbindungsereignisse und passt Timer sowie Modulstatus entsprechend an.
+     *
+     * @param int $TimeStamp Zeitstempel der Symcon-Nachricht
+     * @param int $SenderID Objekt-ID des Absenders
+     * @param int $Message Symcon-Nachrichtencode
+     * @param array $Data Zusatzdaten der Symcon-Nachricht
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::MessageSink()
+     */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         switch ($Message) {
@@ -51,6 +78,17 @@ class LMNBKonfigurator extends IPSModuleStrict
         }
     }
 
+    /**
+     * ApplyChanges
+     *
+     * Übernimmt die aktuelle Instanzkonfiguration.
+     *
+     * Aktualisiert nach Konfigurationsänderungen den Modulzustand, die Timer, Variablen und Verbindungen.
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::ApplyChanges()
+     */
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
@@ -62,11 +100,31 @@ class LMNBKonfigurator extends IPSModuleStrict
         $this->SetStatus($this->hasParent() ? IS_ACTIVE : self::STATUS_PARENT_MISSING);
     }
 
+    /**
+     * GetCompatibleParents
+     *
+     * Liefert die kompatiblen Parent-Module.
+     *
+     * Erzeugt die von Symcon erwartete JSON-Beschreibung für den zulässigen Datenfluss zum LMNB-API-Splitter.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function GetCompatibleParents(): string
     {
         return '{"type":"require","moduleIDs":["' . self::API_MODULE_ID . '"]}';
     }
 
+    /**
+     * GetConfigurationForm
+     *
+     * Erzeugt das dynamische Konfigurationsformular.
+     *
+     * Lädt die Formularvorlage, ergänzt Laufzeitdaten und gibt die vollständige JSON-Konfiguration an Symcon zurück.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     *
+     * @see \IPSModule::GetConfigurationForm()
+     */
     public function GetConfigurationForm(): string
     {
         try {
@@ -143,48 +201,20 @@ class LMNBKonfigurator extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    private function loadFormTemplate(): array
-    {
-        $formPath = __DIR__ . '/form.json';
-        if (!is_file($formPath) || !is_readable($formPath)) {
-            throw new RuntimeException('The form.json file could not be read.');
-        }
-
-        $formJson = file_get_contents($formPath);
-        if (!is_string($formJson) || $formJson === '') {
-            throw new RuntimeException('The form.json file could not be read.');
-        }
-
-        try {
-            $form = json_decode($formJson, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new UnexpectedValueException('The form.json file contains invalid JSON.', 0, $exception);
-        }
-
-        if (!is_array($form) || array_is_list($form)) {
-            throw new UnexpectedValueException('The form.json root element is not a JSON object.');
-        }
-
-        if (!isset($form['elements']) || !is_array($form['elements'])) {
-            throw new UnexpectedValueException('The form.json file does not contain a valid elements section.');
-        }
-
-        if (!isset($form['actions']) || !is_array($form['actions'])) {
-            throw new UnexpectedValueException('The form.json file does not contain a valid actions section.');
-        }
-
-        if (!isset($form['status']) || !is_array($form['status'])) {
-            throw new UnexpectedValueException('The form.json file does not contain a valid status section.');
-        }
-
-        return $form;
-    }
-
-    /**
-     * @param array<string, mixed>              $form
-     * @param list<array<string, mixed>>        $values
+     * setConfiguratorValues
+     *
+     * Setzt die Werte eines Konfigurator-Feldes.
+     *
+     * Sucht das benannte Configurator-Element im Formular und ersetzt dessen Werte durch die aktuell geladenen
+     * Stationsdaten.
+     *
+     * @param array<string, mixed> $form Konfigurationsformular als Array
+     * @param string $name Name des zu verarbeitenden Elements
+     * @param list<array<string, mixed>> $values Einträge, die dem Konfigurator-Feld zugewiesen werden
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function setConfiguratorValues(array &$form, string $name, array $values): void
     {
@@ -208,49 +238,27 @@ class LMNBKonfigurator extends IPSModuleStrict
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * requestStations
+     *
+     * Lädt die Messstationen über den LMNB-API-Splitter.
+     *
+     * Prüft die Parent-Verbindung, fordert die Stationsliste an und stellt sicher, dass die Antwort eine Liste von
+     * Stationsdatensätzen enthält.
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \RuntimeException Wenn eine benötigte Ressource oder Schnittstelle nicht verfügbar ist
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
     private function requestStations(): array
     {
-        try {
-            $request = json_encode(
-                [
-                    'DataID'    => self::DATA_ID_REQUEST,
-                    'Command'   => 'GetStations',
-                    'Parameters' => []
-                ],
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-            );
-        } catch (JsonException $exception) {
-            throw new RuntimeException('The API request could not be encoded.', 0, $exception);
-        }
-
         if (!$this->hasParent()) {
             throw new RuntimeException('No LMNB API splitter is connected.');
         }
 
-        $responseJson = $this->SendDataToParent($request);
-        if (!is_string($responseJson) || $responseJson === '') {
-            throw new RuntimeException('The API splitter did not return a valid response.');
-        }
-
-        try {
-            $response = json_decode($responseJson, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new UnexpectedValueException('The API splitter returned invalid JSON.', 0, $exception);
-        }
-
-        if (!is_array($response) || array_is_list($response)) {
-            throw new UnexpectedValueException('The API splitter response is not a JSON object.');
-        }
-
-        if (($response['Success'] ?? false) !== true) {
-            $error = $response['Error'] ?? 'Unknown API error';
-            throw new RuntimeException(is_string($error) ? $error : 'Unknown API error');
-        }
-
-        $stations = $response['Data'] ?? null;
-        if (!is_array($stations) || !array_is_list($stations)) {
+        $stations = $this->requestLmnbApi('GetStations');
+        if (!array_is_list($stations)) {
             throw new UnexpectedValueException('The station data is not a JSON array.');
         }
 
@@ -258,7 +266,14 @@ class LMNBKonfigurator extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, int>
+     * getExistingStationInstances
+     *
+     * Ermittelt bereits angelegte Stationsinstanzen.
+     *
+     * Durchsucht die vorhandenen LMNB-Stationsinstanzen am gleichen Parent und ordnet ihre konfigurierten
+     * Stationscodes den Instanz-IDs zu.
+     *
+     * @return array<string, int> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function getExistingStationInstances(): array
     {
@@ -315,25 +330,18 @@ class LMNBKonfigurator extends IPSModuleStrict
         return $instances;
     }
 
-    private function hasParent(): bool
-    {
-        $parentID = $this->getParentID();
-
-        return $parentID > 0 && IPS_InstanceExists($parentID);
-    }
-
-    private function getParentID(): int
-    {
-        $instance = IPS_GetInstance($this->InstanceID);
-
-        return (int) ($instance['ConnectionID'] ?? 0);
-    }
-
     /**
-     * @param list<array<string, mixed>> $stations
-     * @param array<string, int>         $existingInstances
+     * buildConfiguratorValues
      *
-     * @return list<array<string, mixed>>
+     * Erstellt die Einträge des Stationskonfigurators.
+     *
+     * Bereitet Stationsmetadaten, Aktivstatus und vorhandene Instanzen für die tabellarische Auswahl und automatische
+     * Instanzerstellung auf.
+     *
+     * @param list<array<string, mixed>> $stations Liste der Messstationen
+     * @param array<string, int> $existingInstances Nach Stationscode indizierte bereits vorhandene Stationsinstanzen
+     *
+     * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildConfiguratorValues(array $stations, array $existingInstances): array
     {
@@ -407,6 +415,17 @@ class LMNBKonfigurator extends IPSModuleStrict
         return $values;
     }
 
+    /**
+     * formatStationGroups
+     *
+     * Formatiert die Stationsgruppen.
+     *
+     * Übersetzt bekannte Gruppencodes und fasst die eindeutigen Bezeichnungen zu einer lesbaren Liste zusammen.
+     *
+     * @param mixed $groups Von der API gelieferte Stationsgruppen
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function formatStationGroups(mixed $groups): string
     {
         if (!is_array($groups)) {
@@ -432,19 +451,17 @@ class LMNBKonfigurator extends IPSModuleStrict
         return implode(', ', array_values(array_unique($labels)));
     }
 
-    private function formatDate(mixed $value): string
-    {
-        if (!is_string($value) || $value === '') {
-            return '';
-        }
-
-        try {
-            return (new DateTimeImmutable($value))->format('d.m.Y');
-        } catch (Exception) {
-            return $value;
-        }
-    }
-
+    /**
+     * normalizeWhitespace
+     *
+     * Normalisiert Leerraum in einem Text.
+     *
+     * Trimmt den Wert und ersetzt Folgen von Leerraumzeichen durch jeweils ein einzelnes Leerzeichen.
+     *
+     * @param string $value Zu verarbeitender Wert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function normalizeWhitespace(string $value): string
     {
         $normalized = preg_replace('/\s+/u', ' ', trim($value));
@@ -452,13 +469,34 @@ class LMNBKonfigurator extends IPSModuleStrict
         return is_string($normalized) ? $normalized : trim($value);
     }
 
+    /**
+     * stringValue
+     *
+     * Liest einen Stringwert aus API-Daten.
+     *
+     * Übernimmt einen gültigen String unverändert und liefert bei einem anderen Datentyp den angegebenen Fallback zurück.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     * @param string $fallback Rückgabewert für den Fehlerfall
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     private function stringValue(mixed $value, string $fallback = ''): string
     {
         return is_string($value) ? $value : $fallback;
     }
 
     /**
-     * @param array<string, mixed> $form
+     * encodeForm
+     *
+     * Kodiert das Konfigurationsformular als JSON.
+     *
+     * Wandelt die Formularstruktur in JSON um und liefert bei einem Kodierungsfehler ein minimales gültiges
+     * Fehlerformular zurück.
+     *
+     * @param array<string, mixed> $form Konfigurationsformular als Array
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function encodeForm(array $form): string
     {

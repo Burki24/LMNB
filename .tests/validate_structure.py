@@ -37,6 +37,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
         'module.php': [
             "../.shared/visualization/SymconVisualization.php",
             "../.shared/export/SymconCsvExport.php",
+            "../.shared/module/SymconModuleSupport.php",
+            "../.shared/module/LMNBModuleSupport.php",
+            'use LMNBConnectedApiClientSupport;',
+            'use LMNBWarningSupport;',
             "'StationInfoHtml'",
             "'VisualizationTheme'",
             '$this->maintainVariables([]);',
@@ -115,6 +119,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
         'module.php': [
             "../.shared/visualization/SymconVisualization.php",
             "../.shared/export/SymconCsvExport.php",
+            "../.shared/module/SymconModuleSupport.php",
+            "../.shared/module/LMNBModuleSupport.php",
+            'use LMNBConnectedApiClientSupport;',
+            'use LMNBWarningSupport;',
             'visualization/OverviewVisualization.php',
             "'VisualizationTheme'",
             "'ReportsEnabled'",
@@ -126,7 +134,6 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "'timespan' => 'custom'",
             '$this->RegisterMessage(0, IPS_KERNELSTARTED);',
             '$this->RegisterMessage($this->InstanceID, IM_CONNECT);',
-            'private function isParentReadyForRequests(): bool',
             "throw new RuntimeException('The LMNB API parent interface is not ready.');",
             'SymconVisualizationHelper::VERSION',
             '$this->RegisterHook($this->reportHookAddress())',
@@ -174,12 +181,45 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
 }
 
 SHARED_MARKERS = {
+    '.shared/module/SymconModuleSupport.php': [
+        'trait SymconModulePathSupport',
+        'trait SymconParentSupport',
+        'trait SymconValueSupport',
+        'trait SymconDateSupport',
+        'trait SymconFormSupport',
+        'trait SymconPresentationSupport',
+        'trait SymconVisualizationAssetSupport',
+        'trait SymconVisualizationSupport',
+        'trait SymconHttpSupport',
+        'private function loadFormTemplate(): array',
+        'private function webContentPresentation(): array',
+        'private function visualizationAsset(string $filename): string',
+        'private function escapeHtml(string $value): string',
+        'private function sendPlainTextResponse(int $statusCode, string $message): void',
+    ],
+    '.shared/module/LMNBModuleSupport.php': [
+        'trait LMNBApiClientSupport',
+        'trait LMNBConnectedApiClientSupport',
+        'trait LMNBWarningSupport',
+        'private function requestLmnbApi(',
+        'private function isParentReadyForRequests(): bool',
+        'private function scheduleParentConnectionCheck(): void',
+        'private function postWarningNotification(',
+    ],
+    '.shared/module/README.md': [
+        '### 1. Funktionsumfang',
+        '.shared/module',
+        'LMNBApiClientSupport',
+        'SymconPresentationSupport',
+        '### 7. PHP-Befehlsreferenz',
+    ],
     '.shared/visualization/SymconVisualization.php': [
         'final class SymconVisualizationHelper',
         "public const VERSION = '1.1.0';",
         'public static function themeFromInteger(',
         'public static function assets(',
         'public static function document(',
+        'public static function escapeHtml(',
     ],
     '.shared/visualization/symcon-visualization.js': [
         "const API_NAME = 'SymconVisualization'",
@@ -332,7 +372,7 @@ def main() -> None:
     ])
     validate_readme_sections(ROOT / 'README.md')
 
-    for helper_readme in [ROOT / '.shared/visualization/README.md', ROOT / '.shared/export/README.md']:
+    for helper_readme in [ROOT / '.shared/visualization/README.md', ROOT / '.shared/export/README.md', ROOT / '.shared/module/README.md']:
         validate_readme_sections(helper_readme)
 
     visible_directories = {
@@ -382,6 +422,9 @@ def main() -> None:
             'php .tests/test_report_aggregation.php',
             'php .tests/test_csv_export.php',
             'python3 .tests/test_overview_parent_lifecycle.py',
+            'python3 .tests/test_shared_module_helpers.py',
+            'php .tests/test_phpdoc.php',
+        'php .tests/test_duplicate_methods.php',
             'python3 .tests/test_update_library_metadata.py',
         ],
         '.github/scripts/update_library_metadata.py': ['"--base-version"', 'base_version = args.base_version'],
@@ -401,8 +444,16 @@ def main() -> None:
         '.tests/test_csv_export.php': ['buildHistoryCsvExport', 'buildReportCsvExport', 'CSV export regression test passed.'],
         '.tests/test_overview_parent_lifecycle.py': [
             'ApplyChanges must not access the parent interface directly.',
-            'requestApi must verify parent readiness before SendDataToParent.',
+            'requestApi must verify parent readiness before delegating to the shared API client.',
             'Overview parent lifecycle regression test passed.',
+        ],
+        '.tests/test_shared_module_helpers.py': [
+            'Shared module helper regression test passed.',
+            'reintroduced the centralized visualizationAsset helper.',
+        ],
+        '.tests/test_phpdoc.php': [
+            'PHPDoc coverage regression test passed for %d named functions.',
+            'PHPDoc benötigt Kurzbeschreibung und Erläuterung.',
         ],
         '.tests/test_update_library_metadata.py': ["base_version='1.14'", "updated['version'] != '1.15'"],
     }
@@ -426,7 +477,7 @@ def main() -> None:
     if '--sv-page-background: var(--card-color' in shared_css:
         fail('The shared helper must not derive the document background from an inconsistent --card-color')
 
-    print(f'Validated library {library_id}: {len(module_ids)} unique modules and shared visualization helper')
+    print(f'Validated library {library_id}: {len(module_ids)} unique modules and shared helpers')
 
 
 if __name__ == '__main__':
