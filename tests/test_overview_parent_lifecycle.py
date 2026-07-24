@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / 'LMNB Uebersicht' / 'module.php'
-SHARED = ROOT / '.shared' / 'module' / 'LMNBModuleSupport.php'
+SHARED = ROOT / 'libs' / 'module' / 'LMNBModuleSupport.php'
 source = MODULE.read_text(encoding='utf-8')
 shared_source = SHARED.read_text(encoding='utf-8')
 

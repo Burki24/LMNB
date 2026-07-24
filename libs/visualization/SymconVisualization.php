@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Shared presentation helper for responsive Symcon Web Content and HTML-SDK views.
  *
  * The helper is deliberately independent from a concrete repository. Copy the
- * complete .shared/visualization directory into another Symcon library and load
+ * complete libs/visualization directory into another Symcon library and load
  * this file from the affected modules.
  */
 final class SymconVisualizationHelper

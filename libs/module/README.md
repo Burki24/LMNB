@@ -60,4 +60,4 @@ Die Modul-Helper erzeugen keine eigene Visualisierung. Darstellungsfunktionen li
 
 ### 7. PHP-Befehlsreferenz
 
-Die Traits unter `.shared/module` sind interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. Für die gemeinsame API-Kommunikation wird `LMNBApiClientSupport`, für verbundene Kindmodule `LMNBConnectedApiClientSupport`, für sichere WebHook-Klartextantworten `SymconHttpSupport` und für native Variablendarstellungen unter anderem `SymconPresentationSupport` verwendet.
+Die Traits unter `libs/module` sind interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. Für die gemeinsame API-Kommunikation wird `LMNBApiClientSupport`, für verbundene Kindmodule `LMNBConnectedApiClientSupport`, für sichere WebHook-Klartextantworten `SymconHttpSupport` und für native Variablendarstellungen unter anderem `SymconPresentationSupport` verwendet.

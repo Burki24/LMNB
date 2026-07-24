@@ -27,6 +27,7 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 
 - Symcon ab Version 8.1
 - Internetzugriff auf `https://luftdaten.berlin.de/api`
+- Für die Entwicklung: Git mit Submodule-Unterstützung für die eingebundene Symcon-StylePHP-Prüfung
 
 ### 3. Software-Installation
 
@@ -34,6 +35,10 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 * Alternativ über die Modulverwaltung folgende URL hinzufügen:
 
 `https://github.com/Burki24/IPS_LMNB`
+
+* Wiederverwendbare interne PHP-, Visualisierungs- und Export-Helper liegen im von Symcon unterstützten Verzeichnis `libs`.
+* Entwicklungs- und Regressionstests liegen im Verzeichnis `tests`.
+* Die Symcon-StylePHP-Regeln werden für die Entwicklung als Git-Submodul `.style` eingebunden und in GitHub Actions mit `symcon/action-style@v3` geprüft.
 
 ### 4. Einrichten der Instanzen in Symcon
 

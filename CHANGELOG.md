@@ -5,6 +5,21 @@ Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+
+## [1.43] - 2026-07-24
+
+### Repository-Struktur
+
+- Die produktiv benötigten gemeinsamen Helper wurden aus dem versteckten Ordner `.shared` in das Symcon-konforme Bibliotheksverzeichnis `libs` verschoben. Alle `require_once`-Pfade, Helper-Dokumentationen, Tests und Strukturprüfungen wurden entsprechend angepasst.
+- Die Regressionstests liegen jetzt im sichtbaren Verzeichnis `tests`. Die Strukturprüfung behandelt `libs`, `tests`, `docs`, `imgs` und `actions` ausdrücklich als zulässige Bibliotheksverzeichnisse und verwechselt sie nicht mit Modulordnern.
+- Kommentare und Entwicklerdokumentation wurden auf die neue Verzeichnisstruktur bereinigt; historische Changelog-Einträge bleiben unverändert.
+
+### Style-Prüfung
+
+- Die Symcon-StylePHP-Integration wurde vorbereitet: `.gitmodules` definiert `.style` als Submodul von `https://github.com/symcon/StylePHP`. Der gewünschte Stand ist `ec73bf742e18b049ad5c90de09033987d3ce671e`.
+- Ein eigener GitHub-Workflow `Check Style` verwendet `symcon/action-style@v3`. Die Action initialisiert das `.style`-Submodul, führt PHP-CS-Fixer im Dry-Run aus und prüft zusätzlich die JSON-Formatierung.
+- Die Repository-Strukturprüfung kontrolliert künftig `.gitmodules`, den Style-Workflow und in einer echten Git-Arbeitskopie auch, ob `.style` tatsächlich als Git-Submodul (`160000`) committed wurde. Bei einem reinen ZIP-Archiv wird nur die Gitlink-Prüfung übersprungen.
+
 ## [1.42] - 2026-07-23
 
 ### Refactoring

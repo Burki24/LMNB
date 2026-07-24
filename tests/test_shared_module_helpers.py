@@ -2,8 +2,8 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SHARED_SYMCON = (ROOT / '.shared/module/SymconModuleSupport.php').read_text(encoding='utf-8')
-SHARED_LMNB = (ROOT / '.shared/module/LMNBModuleSupport.php').read_text(encoding='utf-8')
+SHARED_SYMCON = (ROOT / 'libs/module/SymconModuleSupport.php').read_text(encoding='utf-8')
+SHARED_LMNB = (ROOT / 'libs/module/LMNBModuleSupport.php').read_text(encoding='utf-8')
 STATION = (ROOT / 'LMNB Station/module.php').read_text(encoding='utf-8')
 OVERVIEW = (ROOT / 'LMNB Uebersicht/module.php').read_text(encoding='utf-8')
 CONFIGURATOR = (ROOT / 'LMNB Konfigurator/module.php').read_text(encoding='utf-8')

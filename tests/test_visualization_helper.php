@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
+require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
 
 if (SymconVisualizationHelper::themeFromInteger(0) !== 'auto'
     || SymconVisualizationHelper::themeFromInteger(1) !== 'light'

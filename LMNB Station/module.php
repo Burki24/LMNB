@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 
-require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';
-require_once __DIR__ . '/../.shared/export/SymconCsvExport.php';
-require_once __DIR__ . '/../.shared/module/SymconModuleSupport.php';
-require_once __DIR__ . '/../.shared/module/LMNBModuleSupport.php';
+require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
+require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
+require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
+require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
 require_once __DIR__ . '/visualization/StationVisualization.php';
 
 class LMNBStation extends IPSModuleStrict

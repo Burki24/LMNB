@@ -8,11 +8,11 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const themeScript = fs.readFileSync(
-    path.join(root, '.shared', 'visualization', 'symcon-visualization.js'),
+    path.join(root, 'libs', 'visualization', 'symcon-visualization.js'),
     'utf8'
 );
 const themeStylesheet = fs.readFileSync(
-    path.join(root, '.shared', 'visualization', 'symcon-visualization.css'),
+    path.join(root, 'libs', 'visualization', 'symcon-visualization.css'),
     'utf8'
 );
 

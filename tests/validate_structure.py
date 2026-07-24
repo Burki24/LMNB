@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -13,12 +14,13 @@ EXPECTED_MODULE_DIRECTORIES = {
     'LMNB Station',
     'LMNB Uebersicht',
 }
-ALLOWED_LIBRARY_DIRECTORIES = {'actions', 'docs', 'imgs', 'libs'}
+ALLOWED_LIBRARY_DIRECTORIES = {'actions', 'docs', 'imgs', 'libs', 'tests'}
 FORBIDDEN_MODULE_CHILDREN = {
-    '.github', '.tests', '.shared', '.gitattributes', '.gitignore',
-    'CHANGELOG.md', 'LICENSE', 'library.json',
+    '.github', '.style', 'actions', 'docs', 'imgs', 'libs', 'tests',
+    '.gitattributes', '.gitignore', '.gitmodules', 'CHANGELOG.md', 'LICENSE', 'library.json',
 }
 GUID_PATTERN = re.compile(r'^\{[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}$')
+STYLEPHP_COMMIT = 'ec73bf742e18b049ad5c90de09033987d3ce671e'
 
 MODULE_README_REQUIRED_MARKERS = [
     '### Inhaltsverzeichnis',
@@ -35,10 +37,10 @@ MODULE_README_REQUIRED_MARKERS = [
 REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'LMNB Station': {
         'module.php': [
-            "../.shared/visualization/SymconVisualization.php",
-            "../.shared/export/SymconCsvExport.php",
-            "../.shared/module/SymconModuleSupport.php",
-            "../.shared/module/LMNBModuleSupport.php",
+            "../libs/visualization/SymconVisualization.php",
+            "../libs/export/SymconCsvExport.php",
+            "../libs/module/SymconModuleSupport.php",
+            "../libs/module/LMNBModuleSupport.php",
             'use LMNBConnectedApiClientSupport;',
             'use LMNBWarningSupport;',
             "'StationInfoHtml'",
@@ -117,10 +119,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     },
     'LMNB Uebersicht': {
         'module.php': [
-            "../.shared/visualization/SymconVisualization.php",
-            "../.shared/export/SymconCsvExport.php",
-            "../.shared/module/SymconModuleSupport.php",
-            "../.shared/module/LMNBModuleSupport.php",
+            "../libs/visualization/SymconVisualization.php",
+            "../libs/export/SymconCsvExport.php",
+            "../libs/module/SymconModuleSupport.php",
+            "../libs/module/LMNBModuleSupport.php",
             'use LMNBConnectedApiClientSupport;',
             'use LMNBWarningSupport;',
             'visualization/OverviewVisualization.php',
@@ -180,8 +182,8 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     },
 }
 
-SHARED_MARKERS = {
-    '.shared/module/SymconModuleSupport.php': [
+LIBRARY_HELPER_MARKERS = {
+    'libs/module/SymconModuleSupport.php': [
         'trait SymconModulePathSupport',
         'trait SymconParentSupport',
         'trait SymconValueSupport',
@@ -197,7 +199,7 @@ SHARED_MARKERS = {
         'private function escapeHtml(string $value): string',
         'private function sendPlainTextResponse(int $statusCode, string $message): void',
     ],
-    '.shared/module/LMNBModuleSupport.php': [
+    'libs/module/LMNBModuleSupport.php': [
         'trait LMNBApiClientSupport',
         'trait LMNBConnectedApiClientSupport',
         'trait LMNBWarningSupport',
@@ -206,14 +208,14 @@ SHARED_MARKERS = {
         'private function scheduleParentConnectionCheck(): void',
         'private function postWarningNotification(',
     ],
-    '.shared/module/README.md': [
+    'libs/module/README.md': [
         '### 1. Funktionsumfang',
-        '.shared/module',
+        'libs/module',
         'LMNBApiClientSupport',
         'SymconPresentationSupport',
         '### 7. PHP-Befehlsreferenz',
     ],
-    '.shared/visualization/SymconVisualization.php': [
+    'libs/visualization/SymconVisualization.php': [
         'final class SymconVisualizationHelper',
         "public const VERSION = '1.1.0';",
         'public static function themeFromInteger(',
@@ -221,7 +223,7 @@ SHARED_MARKERS = {
         'public static function document(',
         'public static function escapeHtml(',
     ],
-    '.shared/visualization/symcon-visualization.js': [
+    'libs/visualization/symcon-visualization.js': [
         "const API_NAME = 'SymconVisualization'",
         "getPropertyValue('--content-color')",
         "probe.style.color = 'var(--content-color)'",
@@ -231,7 +233,7 @@ SHARED_MARKERS = {
         "root.classList.toggle(DARK_CLASS",
         'window.SYMC_VISUALIZATION_CONFIG',
     ],
-    '.shared/visualization/symcon-visualization.css': [
+    'libs/visualization/symcon-visualization.css': [
         '--sv-page-background',
         '--sv-surface',
         '--sv-text',
@@ -243,14 +245,14 @@ SHARED_MARKERS = {
         '.sv-card',
         '.sv-button',
     ],
-    '.shared/visualization/README.md': [
+    'libs/visualization/README.md': [
         '### 1. Funktionsumfang',
-        '.shared/visualization',
+        'libs/visualization',
         'SymconVisualizationHelper::assets',
         '--sv-page-background',
         '### 6. Visualisierung',
     ],
-    '.shared/export/SymconCsvExport.php': [
+    'libs/export/SymconCsvExport.php': [
         'final class SymconCsvExportHelper',
         "public const VERSION = '1.0.0';",
         "public const DELIMITER = ';';",
@@ -258,7 +260,7 @@ SHARED_MARKERS = {
         'public static function sendDownload(',
         'Content-Disposition: attachment',
     ],
-    '.shared/export/README.md': [
+    'libs/export/README.md': [
         'Symcon CSV Export Helper',
         '### 1. Funktionsumfang',
         'Semikolon',
@@ -346,11 +348,54 @@ def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> No
     module_ids[module_id] = directory.name
 
 
+
+def validate_style_integration() -> None:
+    """Validate the repository-level Symcon StylePHP integration."""
+    validate_markers(ROOT / '.gitmodules', [
+        '[submodule ".style"]',
+        'path = .style',
+        'url = https://github.com/symcon/StylePHP',
+    ])
+    validate_markers(ROOT / '.github/workflows/style.yml', [
+        'name: Check Style',
+        'uses: symcon/action-style@v3',
+    ])
+
+    git_dir = ROOT / '.git'
+    if not git_dir.exists():
+        print('NOTICE: Git metadata is unavailable; .style gitlink validation is skipped for the archive.')
+        return
+
+    result = subprocess.run(
+        ['git', '-C', str(ROOT), 'ls-files', '--stage', '--', '.style'],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        fail('Unable to validate the .style git submodule entry')
+
+    entry = result.stdout.strip()
+    if not entry.startswith('160000 '):
+        fail(
+            'The .style path must be committed as a Git submodule. '
+            'Run: git submodule add https://github.com/symcon/StylePHP .style'
+        )
+
+    parts = entry.split()
+    if len(parts) < 2 or parts[1] != STYLEPHP_COMMIT:
+        fail(
+            'The .style submodule must point to StylePHP commit '
+            f'{STYLEPHP_COMMIT}; found {parts[1] if len(parts) > 1 else "unknown"}'
+        )
+
 def main() -> None:
     library = load_json(ROOT / 'library.json')
     library_id = library.get('id')
     if not isinstance(library_id, str) or GUID_PATTERN.fullmatch(library_id) is None:
         fail('library.json contains no valid id')
+
+    validate_style_integration()
 
     for filename in ['module.php', 'module.json', 'form.json', 'locale.json']:
         if (ROOT / filename).exists():
@@ -372,7 +417,7 @@ def main() -> None:
     ])
     validate_readme_sections(ROOT / 'README.md')
 
-    for helper_readme in [ROOT / '.shared/visualization/README.md', ROOT / '.shared/export/README.md', ROOT / '.shared/module/README.md']:
+    for helper_readme in [ROOT / 'libs/visualization/README.md', ROOT / 'libs/export/README.md', ROOT / 'libs/module/README.md']:
         validate_readme_sections(helper_readme)
 
     visible_directories = {
@@ -409,61 +454,66 @@ def main() -> None:
             'It can be deleted, but does not invalidate an archive-based update.'
         )
 
-    for filename, markers in SHARED_MARKERS.items():
+    for filename, markers in LIBRARY_HELPER_MARKERS.items():
         validate_markers(ROOT / filename, markers)
 
     repository_markers = {
+        '.github/workflows/style.yml': [
+            'name: Check Style',
+            'uses: actions/checkout@v6',
+            'uses: symcon/action-style@v3',
+        ],
         '.github/workflows/update-library-metadata.yml': [
             '--base-version',
             'base_version=$(git show',
-            'php .tests/test_visualization_helper.php',
-            'node .tests/test_theme_detection.js',
-            'php .tests/test_report_renderer.php',
-            'php .tests/test_report_aggregation.php',
-            'php .tests/test_csv_export.php',
-            'python3 .tests/test_overview_parent_lifecycle.py',
-            'python3 .tests/test_shared_module_helpers.py',
-            'php .tests/test_phpdoc.php',
-        'php .tests/test_duplicate_methods.php',
-            'python3 .tests/test_update_library_metadata.py',
+            'php tests/test_visualization_helper.php',
+            'node tests/test_theme_detection.js',
+            'php tests/test_report_renderer.php',
+            'php tests/test_report_aggregation.php',
+            'php tests/test_csv_export.php',
+            'python3 tests/test_overview_parent_lifecycle.py',
+            'python3 tests/test_shared_module_helpers.py',
+            'php tests/test_phpdoc.php',
+        'php tests/test_duplicate_methods.php',
+            'python3 tests/test_update_library_metadata.py',
         ],
         '.github/scripts/update_library_metadata.py': ['"--base-version"', 'base_version = args.base_version'],
-        '.tests/test_visualization_helper.php': [
+        'tests/test_visualization_helper.php': [
             'SymconVisualizationHelper::assets',
             'Shared visualization helper regression test passed.',
         ],
-        '.tests/test_theme_detection.js': [
+        'tests/test_theme_detection.js': [
             "dataset.symconThemeSource, 'symcon-content-color'",
             "dataset.symconTheme, 'light'",
             "dataset.symconTheme, 'dark'",
             "dataset.symconThemeSource, 'safe-fallback'",
             "configuredTheme: 'dark'",
         ],
-        '.tests/test_report_renderer.php': ['ReportRendererFixture', 'lmnb-report-lqi-line', 'Report renderer regression test passed.'],
-        '.tests/test_report_aggregation.php': ['reportRequestParameters', 'buildReportPollutantRecords', 'Report aggregation regression test passed.'],
-        '.tests/test_csv_export.php': ['buildHistoryCsvExport', 'buildReportCsvExport', 'CSV export regression test passed.'],
-        '.tests/test_overview_parent_lifecycle.py': [
+        'tests/test_report_renderer.php': ['ReportRendererFixture', 'lmnb-report-lqi-line', 'Report renderer regression test passed.'],
+        'tests/test_report_aggregation.php': ['reportRequestParameters', 'buildReportPollutantRecords', 'Report aggregation regression test passed.'],
+        'tests/test_csv_export.php': ['buildHistoryCsvExport', 'buildReportCsvExport', 'CSV export regression test passed.'],
+        'tests/test_overview_parent_lifecycle.py': [
             'ApplyChanges must not access the parent interface directly.',
             'requestApi must verify parent readiness before delegating to the shared API client.',
             'Overview parent lifecycle regression test passed.',
         ],
-        '.tests/test_shared_module_helpers.py': [
+        'tests/test_shared_module_helpers.py': [
             'Shared module helper regression test passed.',
             'reintroduced the centralized visualizationAsset helper.',
         ],
-        '.tests/test_phpdoc.php': [
+        'tests/test_phpdoc.php': [
             'PHPDoc coverage regression test passed for %d named functions.',
             'PHPDoc benötigt Kurzbeschreibung und Erläuterung.',
         ],
-        '.tests/test_update_library_metadata.py': ["base_version='1.14'", "updated['version'] != '1.15'"],
+        'tests/test_update_library_metadata.py': ["base_version='1.14'", "updated['version'] != '1.15'"],
     }
     for filename, markers in repository_markers.items():
         validate_markers(ROOT / filename, markers)
 
     forbidden_fallbacks = ["matchMedia('(prefers-color-scheme", '@media (prefers-color-scheme', '@media(prefers-color-scheme']
     for relative in [
-        '.shared/visualization/symcon-visualization.js',
-        '.shared/visualization/symcon-visualization.css',
+        'libs/visualization/symcon-visualization.js',
+        'libs/visualization/symcon-visualization.css',
         'LMNB Station/visualization/history.css',
         'LMNB Station/visualization/station-info.css',
         'LMNB Uebersicht/visualization/web-content.css',
@@ -473,11 +523,11 @@ def main() -> None:
             if forbidden in content:
                 fail(f'{relative} must not derive the Symcon design from prefers-color-scheme')
 
-    shared_css = (ROOT / '.shared/visualization/symcon-visualization.css').read_text(encoding='utf-8')
-    if '--sv-page-background: var(--card-color' in shared_css:
+    visualization_css = (ROOT / 'libs/visualization/symcon-visualization.css').read_text(encoding='utf-8')
+    if '--sv-page-background: var(--card-color' in visualization_css:
         fail('The shared helper must not derive the document background from an inconsistent --card-color')
 
-    print(f'Validated library {library_id}: {len(module_ids)} unique modules and shared helpers')
+    print(f'Validated library {library_id}: {len(module_ids)} unique modules and library helpers')
 
 
 if __name__ == '__main__':

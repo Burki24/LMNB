@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../.shared/module/SymconModuleSupport.php';
-require_once __DIR__ . '/../.shared/module/LMNBModuleSupport.php';
+require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
+require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
 
 class LMNBKonfigurator extends IPSModuleStrict
 {

@@ -25,10 +25,10 @@ Wiederverwendbarer Helper für CSV-Dateien und CSV-Downloads über Symcon-WebHoo
 
 ### 3. Software-Installation
 
-* Den Ordner `.shared/export` in die Wurzel der Ziel-Library kopieren.
+* Den Ordner `libs/export` in die Wurzel der Ziel-Library kopieren.
 * Aus einem Modulordner einbinden mit:
 
-`require_once __DIR__ . '/../.shared/export/SymconCsvExport.php';`
+`require_once __DIR__ . '/../libs/export/SymconCsvExport.php';`
 
 ### 4. Einrichten der Instanzen in Symcon
 

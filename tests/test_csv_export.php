@@ -56,7 +56,7 @@ class IPSModuleStrict
     }
 }
 
-require_once __DIR__ . '/../.shared/export/SymconCsvExport.php';
+require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../LMNB Station/module.php';
 require_once __DIR__ . '/../LMNB Uebersicht/module.php';
 

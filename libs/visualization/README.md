@@ -27,10 +27,10 @@ Wiederverwendbarer Helper für konsistente responsive HTML-Darstellungen in Symc
 
 ### 3. Software-Installation
 
-* Den Ordner `.shared/visualization` in die Wurzel der Ziel-Library kopieren.
+* Den Ordner `libs/visualization` in die Wurzel der Ziel-Library kopieren.
 * Aus einem Modulordner einbinden mit:
 
-`require_once __DIR__ . '/../.shared/visualization/SymconVisualization.php';`
+`require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';`
 
 ### 4. Einrichten der Instanzen in Symcon
 

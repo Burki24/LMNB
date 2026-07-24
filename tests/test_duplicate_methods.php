@@ -12,7 +12,7 @@ foreach ($iterator as $file) {
     }
 
     $path = $file->getPathname();
-    if (str_contains($path, DIRECTORY_SEPARATOR . '.tests' . DIRECTORY_SEPARATOR)) {
+    if (str_contains($path, DIRECTORY_SEPARATOR . 'tests' . DIRECTORY_SEPARATOR)) {
         continue;
     }
 

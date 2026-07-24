@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Ermittelt den Dateisystempfad des konkreten Symcon-Moduls.
  *
  * Der Trait kapselt die Reflection-basierte Pfadauflösung für gemeinsam genutzte
- * Helper, deren __DIR__ auf den versteckten .shared-Ordner verweist.
+ * Helper, deren __DIR__ auf den zentralen libs-Ordner verweist.
  */
 trait SymconModulePathSupport
 {
@@ -334,7 +334,7 @@ trait SymconPresentationSupport
  * Lädt modulbezogene Visualisierungsassets aus einem gemeinsamen Pfadschema.
  *
  * Der Trait ersetzt identische Asset-Lader in mehreren Modulen und verwendet den
- * konkreten Modulpfad statt des .shared-Verzeichnisses als Ausgangspunkt.
+ * konkreten Modulpfad statt des libs-Verzeichnisses als Ausgangspunkt.
  */
 trait SymconVisualizationAssetSupport
 {
