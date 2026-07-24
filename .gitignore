@@ -1,1 +1,6 @@
-LMNB Uebersicht/README.md
+# All library and module documentation belongs to the repository.
+# Local Python test artifacts
+__pycache__/
+*.py[cod]
+.php-cs-fixer.cache
+php-cs-fixer-v3.phar

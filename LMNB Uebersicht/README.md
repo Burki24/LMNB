@@ -1,83 +1,116 @@
 # LMNB Übersicht
+Berlinweite Zusammenfassung der Luftqualitätsdaten mit LQI, Meldungen, Überschreitungen, Schadstoffvergleich, Warnungen sowie Tages- und Monatsberichten.
 
-Die Übersicht fasst den aktuellen Berliner Luftqualitätsindex aller von der API gelieferten Messstationen zusammen.
+### Inhaltsverzeichnis
 
-## Funktionsumfang
+1. [Funktionsumfang](#1-funktionsumfang)
+2. [Voraussetzungen](#2-voraussetzungen)
+3. [Software-Installation](#3-software-installation)
+4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
+5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
+6. [Visualisierung](#6-visualisierung)
+7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
 
-- Ermittlung des höchsten aktuellen LQI im Berliner Messnetz
-- Anzeige aller Stationen mit dem höchsten Index
-- Ermittlung der bestimmenden Schadstoffkomponenten
-- Anzeige des gemeinsamen Messzeitpunkts
-- Anzahl ausgewerteter und nicht abschließend bewertbarer Stationen
-- Verteilung der Stationen auf die LQI-Stufen 1 bis 6
-- Zyklische und manuelle Aktualisierung
-- Automatische Reaktion auf Verbinden und Trennen des API-Splitters
-- Farbige native Symcon-Darstellung des LQI
+### 1. Funktionsumfang
 
-## Voraussetzungen
+* Berliner Luftqualitätsindex mit Spitzenstationen und bestimmenden Komponenten
+* Verteilung der Stationen auf die LQI-Stufen
+* Aktuelle Berliner Meldungen
+* Jahresstände der Kurzzeit-Ziel- und Grenzwertüberschreitungen
+* Berlinweiter Schadstoffvergleich mit Maximum, Minimum, Mittelwert und Rangliste
+* Komponenten- und Schadstoffkatalog
+* Konfigurierbare LQI- und gestufte Überschreitungswarnungen
+* Tages- und Monatsberichte abgeschlossener Zeiträume
+* CSV-Export der Tages- und Monatsberichte
+* Responsive, themefähige HTML-Darstellungen
+
+### 2. Voraussetzungen
 
 - Symcon ab Version 8.1
-- Verbundene Instanz **LMNB Api**
+- Verbundene Instanz 'LMNB Api'
 
-## Konfiguration
+### 3. Software-Installation
 
-| Eigenschaft | Beschreibung | Standard |
-|---|---|---|
-| `UpdateInterval` | Aktualisierungsintervall in Minuten; `0` deaktiviert den Timer | `15` |
+* Über den Module Store die Library 'Luftmessnetz Berlin LMNB' installieren, sofern dort verfügbar.
+* Alternativ über die Modulverwaltung folgende URL hinzufügen:
 
-Beim Anlegen einer neuen Instanz wird die Verbindung zum API-Splitter nach Abschluss des Verbindungsassistenten automatisch erkannt und die erste Aktualisierung ausgelöst.
+`https://github.com/Burki24/IPS_LMNB`
 
-## Auswertung
+### 4. Einrichten der Instanzen in Symcon
 
-Die Übersicht lädt:
+Unter 'Instanz hinzufügen' kann das 'LMNB Übersicht'-Modul mithilfe des Schnellfilters gefunden werden. Anschließend LMNB Api als übergeordnete Instanz auswählen oder neu anlegen.  
+- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
 
-- die Stationsmetadaten über `GetStations`
-- die aktuellen LQI-Daten über `GetLQIData`
+__Konfigurationsseite__:
 
-Die Antwort von `/lqis/data` enthält pro Station ein verschachteltes Array mit dem Gesamt-LQI und den Einzelbewertungen der Komponenten. Das Modul übernimmt den expliziten Gesamtwert `component = lqi`. Ein `null`-Wert gilt als nicht bestimmbar.
+Name | Beschreibung
+---- | ------------
+Aktualisierungsintervall | Zyklus der berlinweiten Aktualisierung in Minuten
+Visualisierungsdesign | Automatisch anhand des Symcon-Themes, Hell oder Dunkel
+Tages- und Monatsberichte | Aktivierung der Berichte und früheste Erzeugungsstunde
+Berlinweiter Schadstoffvergleich | Auswahl der zu vergleichenden Schadstoffe
+LQI-Warnungen | Aktivierung und auslösende LQI-Stufe
+Überschreitungswarnungen | Prozentuale Warnstufen, Restanzahl, Ausschöpfung und Überschreitung
+Benachrichtigungen | Kachelvisualisierung, Sprungziel, Erinnerung und Entwarnung
+Aktionen | Übersicht aktualisieren, Berichte aktualisieren und Testwarnung senden
 
-Die bestimmenden Komponenten sind diejenigen Einzelkomponenten, deren `grade` dem höchsten Gesamt-LQI der jeweiligen Spitzenstation entspricht.
+### 5. Statusvariablen und Profile
 
-## LQI-Stufen
+Die Statusvariablen werden automatisch angelegt. Das Löschen einzelner Variablen kann zu Fehlfunktionen führen.
 
-| Wert | Bewertung |
-|---|---|
-| `0` | Nicht bestimmbar |
-| `1` | Sehr gut |
-| `2` | Gut |
-| `3` | Befriedigend |
-| `4` | Ausreichend |
-| `5` | Mangelhaft |
-| `6` | Ungenügend |
+#### Statusvariablen
 
-## Statusvariablen
+Name | Typ | Beschreibung
+---- | --- | ------------
+Berliner Luftqualitätsindex | Integer | Höchster aktueller Berliner LQI
+Station(en) mit höchstem Index | String | Stationen mit dem höchsten aktuellen Index
+Bestimmende Komponente(n) | String | Bestimmende Schadstoffkomponenten
+Messzeitpunkt | Integer | Jüngster Zeitstempel der LQI-Daten
+Ausgewertete Stationen | Integer | Stationen mit gültigem LQI
+Nicht bestimmbare Stationen | Integer | Stationen ohne abschließende LQI-Bewertung
+Stationen LQI 1 bis 6 | Integer | Anzahl der Stationen je LQI-Stufe
+Letzte erfolgreiche Aktualisierung | Integer | Zeitpunkt der letzten erfolgreichen Gesamtaktualisierung
+Meldungen | Integer/String | Anzahl und Details aktueller Meldungen
+Meldungsübersicht | String | Responsive HTML-Übersicht der Meldungen
+Überschreitungen | Integer/String | Stations-, Reihen- und Detailinformationen zu Überschreitungen
+Überschreitungsübersicht | String | Responsive HTML-Auswertung der Überschreitungen
+Berlinweiter Schadstoffvergleich | String | Vergleich und Rangliste der ausgewählten Schadstoffe
+Komponenten- und Schadstoffkatalog | String | Erläuterungen, Einheiten und Messperioden
+Tagesbericht Luftqualität | String | HTML-Bericht des letzten abgeschlossenen Kalendertages
+Monatsbericht Luftqualität | String | HTML-Bericht des letzten abgeschlossenen Kalendermonats
+Berichtszeitraum/-erzeugung | Integer | Zeitstempel zu Tages- und Monatsbericht
+Warnung aktiv | Boolean | Mindestens ein LQI- oder Überschreitungswarnzustand ist aktiv
+Aktive Warnungen | Integer | Anzahl aktiver Warnzustände
+Warnungsdetails | String | Beschreibung aktiver Warnzustände
+Letzte Warnung | Integer | Zeitpunkt der letzten Warn- oder Erinnerungsmeldung
 
-| Ident | Typ | Beschreibung |
-|---|---|---|
-| `AirQualityIndex` | Integer | Höchster aktueller Berliner LQI |
-| `WorstStations` | String | Stationen mit dem höchsten aktuellen Index |
-| `DeterminingComponents` | String | Bestimmende Schadstoffkomponenten |
-| `LastMeasurement` | Integer | Jüngster Zeitstempel der ausgewerteten LQI-Daten |
-| `EvaluatedStations` | Integer | Anzahl der Stationen mit gültigem LQI |
-| `IndeterminateStations` | Integer | Anzahl nicht abschließend bewertbarer Stationen |
-| `StationsLQI1` bis `StationsLQI6` | Integer | Anzahl der Stationen je LQI-Stufe |
-| `LastSuccessfulUpdate` | Integer | Zeitpunkt des letzten erfolgreichen Abrufs |
+#### Profile
 
-## Statuscodes
+Name | Typ
+---- | ---
+Keine klassischen Variablenprofile | -
 
-| Code | Bedeutung |
-|---|---|
-| `102` | Instanz aktiv |
-| `200` | LMNB-API-Splitter ist nicht verbunden |
-| `201` | API-Kommunikationsfehler |
-| `202` | Ungültige API-Antwort |
-| `203` | Keine aktuellen LQI-Daten verfügbar |
+### 6. Visualisierung
 
-## Öffentliche Funktionen
+Die Übersicht stellt responsive Webinhalt-Darstellungen für Meldungen, Überschreitungen, Schadstoffvergleich, Komponenten-/Schadstoffkatalog sowie Tages- und Monatsbericht bereit.
 
-```php
-bool LMNBU_UpdateOverview(int $InstanzID);
-string LMNBU_UpdateOverviewMessage(int $InstanzID);
-```
+Tages- und Monatsbericht zeigen unter anderem Maximum, Mittelwert, Minimum, höchsten Stationsmittelwert, beteiligte Stationen und Messpunkte sowie – sofern verfügbar – den historischen LQI-Verlauf. Beide Berichte können direkt als CSV heruntergeladen werden.
 
-`LMNBU_UpdateOverview()` aktualisiert die Übersicht sofort. `LMNBU_UpdateOverviewMessage()` führt dieselbe Aktualisierung aus und gibt eine lokalisierte Ergebnismeldung für das Konfigurationsformular zurück.
+Die Darstellung erkennt das helle oder dunkle Symcon-Design automatisch anhand der Symcon-Schriftfarbe. Hell oder Dunkel können alternativ fest vorgegeben werden.
+
+### 7. PHP-Befehlsreferenz
+
+`boolean LMNBU_UpdateOverview(integer $InstanzID);`  
+Aktualisiert alle berlinweiten Übersichtsbereiche sofort.
+
+`string LMNBU_UpdateOverviewMessage(integer $InstanzID);`  
+Aktualisiert die Übersicht und liefert eine Rückmeldung.
+
+`boolean LMNBU_UpdateReports(integer $InstanzID);`  
+Erzeugt die aktivierten Tages- und Monatsberichte neu.
+
+`string LMNBU_UpdateReportsMessage(integer $InstanzID);`  
+Erzeugt die Berichte neu und liefert eine Rückmeldung.
+
+`string LMNBU_SendTestWarning(integer $InstanzID);`  
+Sendet eine Testbenachrichtigung.

@@ -1,107 +1,74 @@
 # LMNB Api
+Zentraler API-Splitter zwischen den untergeordneten LMNB-Modulen und der öffentlichen API des Berliner Luftgütemessnetzes.
 
-Zentrale REST-Schnittstelle zwischen den untergeordneten LMNB-Modulen und der öffentlichen API des Berliner Luftgütemessnetzes.
+### Inhaltsverzeichnis
 
-## Funktionsumfang
+1. [Funktionsumfang](#1-funktionsumfang)
+2. [Voraussetzungen](#2-voraussetzungen)
+3. [Software-Installation](#3-software-installation)
+4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
+5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
+6. [Visualisierung](#6-visualisierung)
+7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
 
-- Zentraler HTTPS-Zugriff auf `https://luftdaten.berlin.de/api`
-- Synchrone Verarbeitung der Anfragen von Konfigurator, Station und Übersicht
-- Aufbau und Prüfung der API-Endpunkte und Query-Parameter
-- Behandlung von cURL-, HTTP- und JSON-Fehlern
-- Einheitliches Antwortformat für alle Kindmodule
-- Konfigurierbares Timeout
-- Manueller API-Verbindungstest
+### 1. Funktionsumfang
 
-## Voraussetzungen
+* Zentraler HTTPS-Zugriff auf die Berliner Luftdaten-API
+* Verarbeitung der Anfragen von LMNB Konfigurator, LMNB Station und LMNB Übersicht
+* Aufbau und Prüfung der API-Endpunkte und Query-Parameter
+* Behandlung von cURL-, HTTP- und JSON-Fehlern
+* Einheitliches Antwortformat für alle Kindmodule
+* Konfigurierbares Timeout
+* Manueller API-Verbindungstest
+
+### 2. Voraussetzungen
 
 - Symcon ab Version 8.1
-- Internetzugriff auf `luftdaten.berlin.de`
+- Internetzugriff auf `https://luftdaten.berlin.de/api`
 
-## Konfiguration
+### 3. Software-Installation
 
-| Eigenschaft | Beschreibung | Standard |
-|---|---|---|
-| `Timeout` | Maximale Dauer einer API-Anfrage in Sekunden | `15` |
+* Über den Module Store die Library 'Luftmessnetz Berlin LMNB' installieren, sofern dort verfügbar.
+* Alternativ über die Modulverwaltung folgende URL hinzufügen:
 
-Über **API-Verbindung testen** wird `/stations` abgerufen. Die Rückmeldung enthält bei Erfolg die Anzahl der geladenen Stationen.
+`https://github.com/Burki24/IPS_LMNB`
 
-## Unterstützte Befehle
+### 4. Einrichten der Instanzen in Symcon
 
-| Befehl | API-Endpunkt | Code erforderlich |
-|---|---|---|
-| `GetAlerts` | `/alerts` | Nein |
-| `GetComponents` | `/components` | Nein |
-| `GetComponentData` | `/components/{code}/data` | Ja |
-| `GetCores` | `/cores` | Nein |
-| `GetCore` | `/cores/{code}` | Ja |
-| `GetCoreData` | `/cores/{code}/data` | Ja |
-| `GetExceeds` | `/exceeds` | Nein |
-| `GetExceedsData` | `/exceeds/data` | Nein |
-| `GetLQI` | `/lqi` | Nein |
-| `GetLQIData` | `/lqis/data` | Nein |
-| `GetStations` | `/stations` | Nein |
-| `GetStation` | `/stations/{code}` | Ja |
-| `GetStationData` | `/stations/{code}/data` | Ja |
+Unter 'Instanz hinzufügen' kann das 'LMNB Api'-Modul mithilfe des Schnellfilters gefunden werden. Die Instanz wird normalerweise automatisch über den Verbindungsassistenten eines LMNB-Kindmoduls angelegt.  
+- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
 
-## Datenfluss
+__Konfigurationsseite__:
 
-Anfragen der Kindmodule verwenden:
+Name | Beschreibung
+---- | ------------
+Timeout | Maximale Dauer einer API-Anfrage in Sekunden, Standard 15 Sekunden
+API-Verbindung testen | Ruft die Stationsliste ab und prüft die Verbindung zur Berliner Luftdaten-API
 
-```text
-{A3E591AB-BA98-EC5E-5698-65B05B4787C0}
-```
+### 5. Statusvariablen und Profile
 
-Beispiel:
+Das Modul legt keine Statusvariablen und keine klassischen Variablenprofile an.
 
-```php
-$request = [
-    'DataID'     => '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}',
-    'Command'    => 'GetStationData',
-    'Code'       => 'mc124',
-    'Parameters' => [
-        'period' => '1h'
-    ]
-];
+#### Statusvariablen
 
-$response = $this->SendDataToParent(
-    json_encode($request, JSON_THROW_ON_ERROR)
-);
-```
+Name | Typ | Beschreibung
+---- | --- | ------------
+- | - | Keine Statusvariablen
 
-Erfolgreiche Antwort:
+#### Profile
 
-```json
-{
-    "Success": true,
-    "StatusCode": 200,
-    "Data": [],
-    "Command": "GetStations"
-}
-```
+Name | Typ
+---- | ---
+- | Keine
 
-Fehlerantwort:
+### 6. Visualisierung
 
-```json
-{
-    "Success": false,
-    "StatusCode": 0,
-    "ErrorCode": "INVALID_REQUEST",
-    "Error": "Fehlerbeschreibung",
-    "Data": null
-}
-```
+Das Modul stellt keine eigene Visualisierung bereit.
 
-## Statuscodes
+### 7. PHP-Befehlsreferenz
 
-| Code | Bedeutung |
-|---|---|
-| `102` | Instanz aktiv |
-| `200` | API-Kommunikationsfehler |
+`string LMNBSP_TestConnection(integer $InstanzID);`  
+Prüft die Verbindung zur Berliner Luftdaten-API und liefert eine Rückmeldung.
 
-## Öffentliche Funktion
-
-```php
-string LMNBSP_TestConnection(int $InstanzID);
-```
-
-Prüft die Erreichbarkeit der API und gibt eine lokalisierte Ergebnismeldung zurück.
+Beispiel:  
+`LMNBSP_TestConnection(12345);`

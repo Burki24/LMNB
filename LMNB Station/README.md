@@ -1,97 +1,116 @@
 # LMNB Station
+Stationsmodul für aktuelle und historische Messwerte einer einzelnen Berliner Luftgütemessstation.
 
-Das Stationsmodul bildet eine einzelne Messstation des Berliner Luftgütemessnetzes ab und ruft deren aktuelle Stundenwerte über die verbundene Instanz **LMNB Api** ab.
+### Inhaltsverzeichnis
 
-Die Instanz wird normalerweise über den **LMNB Konfigurator** angelegt.
+1. [Funktionsumfang](#1-funktionsumfang)
+2. [Voraussetzungen](#2-voraussetzungen)
+3. [Software-Installation](#3-software-installation)
+4. [Einrichten der Instanzen in Symcon](#4-einrichten-der-instanzen-in-symcon)
+5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
+6. [Visualisierung](#6-visualisierung)
+7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
 
-## Funktionsumfang
+### 1. Funktionsumfang
 
-- Laden der Stationsmetadaten und verfügbaren Messkomponenten
-- Auswahl der anzulegenden und zu aktualisierenden Messwertvariablen
-- Übernahme des jeweils jüngsten gültigen Stundenwerts
-- Konfigurierbares Aktualisierungsintervall
-- Manueller Messwertabruf
-- Abgewählte Messwertvariablen bleiben erhalten und werden nicht mehr aktualisiert
-- Einzelnes Löschen erhaltener Variablen nach ausdrücklicher Bestätigung
-- Zwischenspeicherung von Stations- und Komponentenmetadaten
-- Automatische Reaktion auf Verbinden und Trennen des API-Splitters
-- Native Symcon-Darstellungen ohne klassische Variablenprofile
+* Aktuelle Stundenwerte der an der Station verfügbaren Messkomponenten
+* Auswahl der zu aktualisierenden Messwerte
+* Messwert-Aktualität und Störungserkennung je Komponente
+* Responsive Stationsinformationskarte
+* Historische Stunden-, Tages-, Monats- und Jahreswerte
+* Vordefinierte und frei wählbare historische Zeiträume
+* Interaktive HistoryHtml- und HTML-SDK-Darstellung
+* CSV-Export des aktuell dargestellten historischen Verlaufs
+* Benutzerdefinierte Schadstoffgrenzwerte mit Hysterese
+* Warnungen bei verzögerten, fehlenden oder nicht abrufbaren Messdaten
+* Push-Benachrichtigungen, Erinnerungen und Entwarnung
 
-## Voraussetzungen
+### 2. Voraussetzungen
 
 - Symcon ab Version 8.1
-- Verbundene Instanz **LMNB Api**
-- Gültiger Stationscode, beispielsweise `mc010` oder `mc124`
+- Verbundene Instanz 'LMNB Api'
+- Gültiger Stationscode des Berliner Luftgütemessnetzes
 
-## Konfiguration
+### 3. Software-Installation
 
-| Eigenschaft | Beschreibung | Standard |
-|---|---|---|
-| `StationCode` | API-Code der Messstation | leer |
-| `UpdateInterval` | Abrufintervall in Minuten; `0` deaktiviert den Timer | `15` |
-| `Components` | Gespeicherte Auswahl der anzulegenden und zu aktualisierenden Messkomponenten | alle verfügbaren Komponenten |
+* Über den Module Store die Library 'Luftmessnetz Berlin LMNB' installieren, sofern dort verfügbar.
+* Alternativ über die Modulverwaltung folgende URL hinzufügen:
 
-Das dynamische Formular zeigt die Stationsinformationen und die an der Station verfügbaren öffentlichen Stundenwerte. Technische interne Komponenten werden ausgefiltert. Wird eine Komponente abgewählt, bleibt ihre bereits vorhandene Variable erhalten und wird nicht mehr aktualisiert.
+`https://github.com/Burki24/IPS_LMNB`
 
-## Unterstützte Messkomponenten
+### 4. Einrichten der Instanzen in Symcon
 
-Abhängig von der jeweiligen Station können unter anderem folgende Werte angelegt werden:
+Die Anlage erfolgt vorzugsweise über 'LMNB Konfigurator'. Alternativ kann 'LMNB Station' unter 'Instanz hinzufügen' mithilfe des Schnellfilters gefunden und manuell mit LMNB Api verbunden werden.  
+- Weitere Informationen zum Hinzufügen von Instanzen in der [Dokumentation der Instanzen](https://www.symcon.de/service/dokumentation/konzepte/instanzen/#Instanz_hinzufügen)
 
-| Code | Messgröße | Typische Einheit |
-|---|---|---|
-| `pm10` | Feinstaub PM10 | µg/m³ |
-| `pm2` | Feinstaub PM2,5 | µg/m³ |
-| `no2` | Stickstoffdioxid | µg/m³ |
-| `no` | Stickstoffmonoxid | µg/m³ |
-| `nox` | Stickoxide | µg/m³ |
-| `o3` | Ozon | µg/m³ |
-| `co` | Kohlenmonoxid | mg/m³ |
-| `so2` | Schwefeldioxid | µg/m³ |
-| `chb` | Benzol | µg/m³ |
-| `cht` | Toluol | µg/m³ |
-| `ebc` | Elementarer Kohlenstoff | µg/m³ |
+__Konfigurationsseite__:
 
-Einheit, Wertebereich und Nachkommastellen werden bevorzugt aus den Komponentenmetadaten der API übernommen.
+Name | Beschreibung
+---- | ------------
+Stationscode | API-Code der Messstation
+Aktualisierungsintervall | Abrufintervall der aktuellen Messwerte in Minuten
+Messwert-Aktualität | Altersgrenze, ab der Messwerte als verzögert gelten
+Messkomponenten | Auswahl der aktuellen Messwerte
+Visualisierungsdesign | Automatisch anhand des Symcon-Themes, Hell oder Dunkel
+Benutzerdefinierte Warnungen | Datenstatuswarnungen, Schadstoffgrenzwerte, Hysterese, Erinnerung und Entwarnung
+Historische Messwertverläufe | Aktivierung, Standardzeitraum, Aktualisierungsintervall und Komponentenauswahl
+Erhaltene Variablen | Gezieltes Löschen nicht mehr verwendeter Messwertvariablen
 
-## Statusvariablen
+### 5. Statusvariablen und Profile
 
-| Ident | Beschreibung |
-|---|---|
-| `StationActive` | Aktivstatus der Messstation |
-| `LastMeasurement` | Zeitstempel des jüngsten übernommenen Messwerts |
-| `LastSuccessfulUpdate` | Zeitpunkt des letzten erfolgreichen API-Abrufs |
-| `Measurement_*` | Ausgewählte Messkomponenten, beispielsweise `Measurement_PM10` oder `Measurement_NO2` |
+Die Statusvariablen werden automatisch angelegt. Das Löschen einzelner Variablen kann zu Fehlfunktionen führen. Abgewählte Messwertvariablen bleiben erhalten, werden jedoch nicht weiter aktualisiert.
 
-Alle Variablen verwenden native Symcon-Darstellungen. Nicht mehr ausgewählte `Measurement_*`-Variablen werden nicht automatisch gelöscht.
+#### Statusvariablen
 
-## Erhaltene Variablen
+Name | Typ | Beschreibung
+---- | --- | ------------
+Messstation aktiv | Boolean | Aktivstatus der Messstation
+Messzeitpunkt | Integer | Jüngster übernommener Messzeitpunkt
+Letzte erfolgreiche Aktualisierung | Integer | Letzter vollständig erfolgreicher Messwertabruf
+Datenstatus | Integer | Zusammenfassender Datenstatus
+Daten aktuell | Boolean | Zeigt an, ob alle ausgewählten Komponenten ausreichend aktuell sind
+Messung gestört | Boolean | Zeigt verzögerte, fehlende oder gestörte Messdaten an
+Maximales Messwertalter | Integer | Höchstes Alter der letzten bekannten Komponentenwerte in Minuten
+Fehlende Messkomponenten | String | Fehlende oder fehlerhaft geladene Messkomponenten
+Warnung aktiv | Boolean | Mindestens ein Warnzustand ist aktiv
+Aktive Warnungen | Integer | Anzahl aktiver Warnzustände
+Warnungsdetails | String | Beschreibung aktiver Warnzustände
+Letzte Warnung | Integer | Zeitpunkt der letzten Warn- oder Erinnerungsmeldung
+Stationsinformationskarte | String | Responsive HTML-Informationen zur Station
+Measurement_* | Float | Ausgewählte Schadstoffmesswerte
+Historische Messwertverläufe | String | Interaktive historische HTML-Darstellung
+Letzte Verlaufsaktualisierung | Integer | Zeitpunkt der letzten erfolgreichen Verlaufsaktualisierung
 
-Abgewählte Messwertvariablen bleiben im Objektbaum bestehen. Dadurch bleiben benutzerdefinierte Einstellungen, Referenzen und gegebenenfalls aufgezeichnete Werte erhalten.
+#### Profile
 
-Im Aktionsbereich **Erhaltene Variablen** können diese Variablen einzeln gelöscht werden. Vor jeder Löschung zeigt Symcon eine Ja/Nein-Sicherheitsabfrage an. Ohne ausdrückliche Bestätigung findet keine Löschung statt.
+Name | Typ
+---- | ---
+Keine klassischen Variablenprofile | -
 
-## Aktualisierung
+### 6. Visualisierung
 
-Die API liefert Stundenwerte. Das Modul sucht je ausgewählter Kernkomponente den jüngsten gültigen Datensatz mit `period = 1h`. Das Standardintervall beträgt 15 Minuten.
+Die Stationsinstanz stellt eine interaktive HTML-SDK-Kachel für historische Messwertverläufe bereit. Zusätzlich können die Webinhalt-Variablen 'Stationsinformationskarte' und 'Historische Messwertverläufe' in der Kachelvisualisierung verwendet werden.
 
-Ein manueller Abruf ist im Konfigurationsformular über **Messwerte jetzt aktualisieren** oder per PHP möglich.
+Die historische Darstellung unterstützt 24 Stunden, 7 Tage, 31 Tage, aktuellen Monat, Monatswerte, Jahreswerte sowie einen freien Zeitraum. Der aktuell dargestellte Verlauf kann direkt als CSV heruntergeladen werden.
 
-## Statuscodes
+Die Darstellung reagiert auf die verfügbare Kachelgröße und erkennt das helle oder dunkle Symcon-Design automatisch anhand der Symcon-Schriftfarbe. Hell oder Dunkel können alternativ fest vorgegeben werden.
 
-| Code | Bedeutung |
-|---|---|
-| `102` | Instanz aktiv |
-| `104` | Messstation ist inaktiv |
-| `200` | Stationscode fehlt oder ist ungültig |
-| `201` | LMNB-API-Splitter ist nicht verbunden |
-| `202` | API-Kommunikationsfehler |
-| `203` | Ungültige API-Antwort |
+### 7. PHP-Befehlsreferenz
 
-## Öffentliche Funktionen
+`boolean LMNBST_Initialize(integer $InstanzID);`  
+Lädt Stations- und Komponentenmetadaten neu.
 
-```php
-bool LMNBST_UpdateValues(int $InstanzID);
-string LMNBST_DeleteMeasurementVariable(int $InstanzID, string $Core);
-```
+`boolean LMNBST_UpdateValues(integer $InstanzID);`  
+Aktualisiert die aktuellen Messwerte sofort.
 
-`LMNBST_UpdateValues()` aktualisiert die ausgewählten Messwerte sofort. `LMNBST_DeleteMeasurementVariable()` wird über den bestätigungspflichtigen Löschdialog des Konfigurationsformulars aufgerufen und löscht ausschließlich eine abgewählte Messwertvariable.
+`boolean LMNBST_UpdateDataStatus(integer $InstanzID);`  
+Bewertet Aktualität, Vollständigkeit und Warnzustände ohne neuen Messwertabruf.
+
+`string LMNBST_SendTestWarning(integer $InstanzID);`  
+Sendet eine Testbenachrichtigung.
+
+`boolean LMNBST_UpdateHistory(integer $InstanzID);`  
+Aktualisiert den aktuell gewählten historischen Verlauf.
+
+`string LMNBST_DeleteMeasurementVariable(integer $InstanzID, string $Core);`  
+Löscht gezielt eine abgewählte Messwertvariable.

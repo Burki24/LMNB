@@ -28,6 +28,39 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Validate Symcon module structure
+        run: python3 tests/validate_structure.py
+
+      - name: Test shared visualization helper
+        run: php tests/test_visualization_helper.php
+
+      - name: Test shared theme detection
+        run: node tests/test_theme_detection.js
+
+      - name: Test overview report renderer
+        run: php tests/test_report_renderer.php
+
+      - name: Test overview report aggregation
+        run: php tests/test_report_aggregation.php
+
+      - name: Test CSV exports
+        run: php tests/test_csv_export.php
+
+      - name: Test overview parent lifecycle
+        run: python3 tests/test_overview_parent_lifecycle.py
+
+      - name: Test shared module helpers
+        run: python3 tests/test_shared_module_helpers.py
+
+      - name: Validate PHPDoc coverage
+        run: php tests/test_phpdoc.php
+
+      - name: Check duplicate method bodies
+        run: php tests/test_duplicate_methods.php
+
+      - name: Test metadata updater
+        run: python3 tests/test_update_library_metadata.py
+
       - name: Determine source commit metadata
         id: source
         shell: bash
@@ -37,7 +70,19 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
+          if [[ "$BEFORE_SHA" =~ ^0+$ ]] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            base_ref=$(git rev-parse "${SOURCE_SHA}^" 2>/dev/null || true)
+          else
+            base_ref="$BEFORE_SHA"
+          fi
+
+          if [[ -n "$base_ref" ]] && git cat-file -e "${base_ref}:library.json" 2>/dev/null; then
+            base_version=$(git show "${base_ref}:library.json" | python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])')
+          else
+            base_version=$(python3 -c 'import json; print(json.load(open("library.json", encoding="utf-8"))["version"])')
+          fi
+
+          if [[ "$BEFORE_SHA" =~ ^0+$ ]] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
             increment=1
           else
             increment=$(
@@ -53,6 +98,7 @@ jobs:
           commit_date=$(git show -s --format=%ct "$SOURCE_SHA")
           short_sha=${SOURCE_SHA:0:7}
 
+          echo "base_version=$base_version" >> "$GITHUB_OUTPUT"
           echo "increment=$increment" >> "$GITHUB_OUTPUT"
           echo "commit_date=$commit_date" >> "$GITHUB_OUTPUT"
           echo "short_sha=$short_sha" >> "$GITHUB_OUTPUT"
@@ -60,7 +106,12 @@ jobs:
       - name: Update library.json
         shell: bash
         run: |
-          python3 .github/scripts/update_library_metadata.py             --file library.json             --sha "${{ github.sha }}"             --date "${{ steps.source.outputs.commit_date }}"             --increment "${{ steps.source.outputs.increment }}"
+          python3 .github/scripts/update_library_metadata.py \
+            --file library.json \
+            --sha "${{ github.sha }}" \
+            --date "${{ steps.source.outputs.commit_date }}" \
+            --increment "${{ steps.source.outputs.increment }}" \
+            --base-version "${{ steps.source.outputs.base_version }}"
 
       - name: Commit and push metadata
         shell: bash

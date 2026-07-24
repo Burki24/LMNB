@@ -30,6 +30,17 @@ class LMNBApi extends IPSModuleStrict
         'GetStationData'   => '/stations/%s/data'
     ];
 
+    /**
+     * Create
+     *
+     * Initialisiert die Modulinstanz.
+     *
+     * Registriert Eigenschaften, Attribute, Timer und weitere Ressourcen, die das Modul für den Betrieb benötigt.
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::Create()
+     */
     public function Create(): void
     {
         parent::Create();
@@ -37,6 +48,17 @@ class LMNBApi extends IPSModuleStrict
         $this->RegisterPropertyInteger('Timeout', 15);
     }
 
+    /**
+     * ApplyChanges
+     *
+     * Übernimmt die aktuelle Instanzkonfiguration.
+     *
+     * Aktualisiert nach Konfigurationsänderungen den Modulzustand, die Timer, Variablen und Verbindungen.
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::ApplyChanges()
+     */
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
@@ -44,6 +66,17 @@ class LMNBApi extends IPSModuleStrict
         $this->SetStatus(IS_ACTIVE);
     }
 
+    /**
+     * ForwardData
+     *
+     * Verarbeitet eine Anfrage eines verbundenen Kindmoduls.
+     *
+     * Dekodiert die Splitter-Nutzdaten, führt die angeforderte API-Operation aus und liefert eine einheitliche Antwort zurück.
+     *
+     * @param string $JSONString JSON-Nutzdaten der Symcon-Schnittstelle
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function ForwardData(string $JSONString): string
     {
         try {
@@ -104,6 +137,15 @@ class LMNBApi extends IPSModuleStrict
         }
     }
 
+    /**
+     * TestConnection
+     *
+     * Prüft die Verbindung zur Berliner Luftdaten-API.
+     *
+     * Führt einen kleinen API-Abruf aus und liefert eine für die Konfigurationsoberfläche geeignete Statusmeldung zurück.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
     public function TestConnection(): string
     {
         $response = $this->requestApi('/stations', []);
@@ -123,6 +165,21 @@ class LMNBApi extends IPSModuleStrict
         );
     }
 
+    /**
+     * resolveEndpoint
+     *
+     * Ermittelt den API-Endpunkt für einen Befehl.
+     *
+     * Prüft den angeforderten LMNB-Befehl und setzt bei codeabhängigen Endpunkten den validierten und URL-kodierten
+     * Code ein.
+     *
+     * @param string $command Auszuführender API-Befehl
+     * @param mixed $code Optionaler API- oder Stationscode
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     *
+     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
+     */
     private function resolveEndpoint(string $command, mixed $code): string
     {
         if (!array_key_exists($command, self::COMMANDS)) {
@@ -146,7 +203,18 @@ class LMNBApi extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
+     * normalizeParameters
+     *
+     * Validiert und normalisiert API-Parameter.
+     *
+     * Prüft Namen und Werte der übergebenen Parameter rekursiv und liefert eine für den HTTP-Aufruf geeignete
+     * Parameterstruktur zurück.
+     *
+     * @param mixed $parameters Zusätzliche Parameter für die Verarbeitung
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
      */
     private function normalizeParameters(mixed $parameters): array
     {
@@ -171,6 +239,17 @@ class LMNBApi extends IPSModuleStrict
         return $parameters;
     }
 
+    /**
+     * isValidParameterValue
+     *
+     * Prüft einen API-Parameterwert.
+     *
+     * Akzeptiert skalare Werte, null und rekursiv gültige Arrays und weist nicht unterstützte Datentypen zurück.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
     private function isValidParameterValue(mixed $value): bool
     {
         if ($value === null || is_scalar($value)) {
@@ -191,9 +270,16 @@ class LMNBApi extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $parameters
+     * requestApi
      *
-     * @return array<string, mixed>
+     * Ruft Daten über den LMNB-API-Splitter ab.
+     *
+     * Delegiert Transport und Antwortvalidierung an den gemeinsamen API-Client und ergänzt modulspezifische Prüfungen.
+     *
+     * @param string $endpoint Relativer Endpunkt der Berliner Luftdaten-API
+     * @param array<string, mixed> $parameters Zusätzliche Parameter für die Verarbeitung
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function requestApi(string $endpoint, array $parameters): array
     {
@@ -288,7 +374,17 @@ class LMNBApi extends IPSModuleStrict
     }
 
     /**
-     * @return array<string, mixed>
+     * errorResponse
+     *
+     * Erstellt eine einheitliche API-Fehlerantwort.
+     *
+     * Fasst Fehlercode, Meldung und optionalen HTTP-Status in der internen Antwortstruktur des API-Splitters zusammen.
+     *
+     * @param string $errorCode Interner maschinenlesbarer Fehlercode
+     * @param string $message Text der Meldung oder Fehlermeldung
+     * @param int $httpStatus HTTP-Status der zugrunde liegenden API-Anfrage
+     *
+     * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function errorResponse(string $errorCode, string $message, int $httpStatus = 0): array
     {
@@ -302,7 +398,16 @@ class LMNBApi extends IPSModuleStrict
     }
 
     /**
-     * @param array<string, mixed> $response
+     * encodeResponse
+     *
+     * Kodiert eine Splitter-Antwort als JSON.
+     *
+     * Wandelt die interne Antwortstruktur in JSON um und liefert bei einem Kodierungsfehler eine definierte
+     * Fehlerantwort zurück.
+     *
+     * @param array<string, mixed> $response Zu kodierende interne Antwortstruktur
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function encodeResponse(array $response): string
     {
