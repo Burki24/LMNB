@@ -291,8 +291,11 @@ def validate_markers(path: Path, markers: list[str]) -> None:
     if not path.is_file():
         fail(f'Missing required file: {path.relative_to(ROOT)}')
     content = path.read_text(encoding='utf-8')
+    normalized_content = re.sub(r'[ \t]+', ' ', content)
+
     for marker in markers:
-        if marker not in content:
+        normalized_marker = re.sub(r'[ \t]+', ' ', marker)
+        if normalized_marker not in normalized_content:
             fail(f'{path.relative_to(ROOT)} is missing required marker {marker!r}')
 
 
