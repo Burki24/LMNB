@@ -397,7 +397,8 @@ class LMNBKonfigurator extends IPSModuleStrict
 
         usort(
             $values,
-            static function (array $left, array $right): int {
+            static function (array $left, array $right): int
+            {
                 $groupComparison = ((int) $left['_sortGroup']) <=> ((int) $right['_sortGroup']);
                 if ($groupComparison !== 0) {
                     return $groupComparison;

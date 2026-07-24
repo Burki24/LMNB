@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
@@ -47,44 +46,44 @@ class LMNBStation extends IPSModuleStrict
      */
     private const HISTORY_PRESETS = [
         'lastday' => [
-            'period'   => '1h',
-            'timespan' => 'lastday',
+            'period'        => '1h',
+            'timespan'      => 'lastday',
             'caption'       => 'Last 24 hours',
             'buttonCaption' => '24 hours'
         ],
         'lastweek' => [
-            'period'   => '1h',
-            'timespan' => 'lastweek',
+            'period'        => '1h',
+            'timespan'      => 'lastweek',
             'caption'       => 'Last 7 days',
             'buttonCaption' => '7 days'
         ],
         'lastmonth' => [
-            'period'   => '24h',
-            'timespan' => 'lastmonth',
+            'period'        => '24h',
+            'timespan'      => 'lastmonth',
             'caption'       => 'Last 31 days',
             'buttonCaption' => '31 days'
         ],
         'currentmonth' => [
-            'period'   => '24h',
-            'timespan' => 'currentmonth',
+            'period'        => '24h',
+            'timespan'      => 'currentmonth',
             'caption'       => 'Current month',
             'buttonCaption' => 'This month'
         ],
         'allmonths' => [
-            'period'   => '1m',
-            'timespan' => 'all',
+            'period'        => '1m',
+            'timespan'      => 'all',
             'caption'       => 'Monthly values since recording began',
             'buttonCaption' => 'Months'
         ],
         'allyears' => [
-            'period'   => '1y',
-            'timespan' => 'all',
+            'period'        => '1y',
+            'timespan'      => 'all',
             'caption'       => 'Annual values since recording began',
             'buttonCaption' => 'Years'
         ],
         self::HISTORY_CUSTOM_PRESET => [
-            'period'   => '1h',
-            'timespan' => 'custom',
+            'period'        => '1h',
+            'timespan'      => 'custom',
             'caption'       => 'Custom period',
             'buttonCaption' => 'Custom'
         ]
@@ -325,488 +324,6 @@ class LMNBStation extends IPSModuleStrict
         }
     }
 
-    /**
-     * ProcessHookData
-     *
-     * Verarbeitet einen eingehenden Modul-WebHook.
-     *
-     * Validiert die HTTP-Anfrage und leitet zulässige Aktionen oder Downloads an die zuständige Routine weiter.
-     *
-     * @return void Kein Rückgabewert
-     */
-    protected function ProcessHookData(): void
-    {
-        $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
-
-        if ($requestMethod === 'GET' && (string) ($_GET['download'] ?? '') === 'csv') {
-            $this->sendHistoryCsvDownload();
-            return;
-        }
-
-        $this->sendHistoryHookCorsHeaders();
-        header('Content-Type: application/json; charset=utf-8');
-        header('Cache-Control: no-store, max-age=0');
-
-        if ($requestMethod === 'OPTIONS') {
-            http_response_code(204);
-            return;
-        }
-
-        if ($requestMethod !== 'POST') {
-            header('Allow: POST, OPTIONS');
-            $this->sendHistoryHookResponse(
-                405,
-                false,
-                $this->Translate('Only POST requests are accepted for the history control.')
-            );
-            return;
-        }
-
-        $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
-        if ($contentLength > self::HISTORY_HOOK_MAX_BODY_BYTES) {
-            $this->sendHistoryHookResponse(
-                413,
-                false,
-                $this->Translate('The history request is too large.')
-            );
-            return;
-        }
-
-        $body = file_get_contents('php://input');
-        if (!is_string($body) || strlen($body) > self::HISTORY_HOOK_MAX_BODY_BYTES) {
-            $this->sendHistoryHookResponse(
-                413,
-                false,
-                $this->Translate('The history request is too large.')
-            );
-            return;
-        }
-
-        try {
-            $request = json_decode($body, true, 16, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            $this->sendHistoryHookResponse(
-                400,
-                false,
-                $this->Translate('The history request is invalid.')
-            );
-            return;
-        }
-
-        if (!is_array($request) || array_is_list($request) || !is_string($request['action'] ?? null)) {
-            $this->sendHistoryHookResponse(
-                400,
-                false,
-                $this->Translate('The history request is invalid.')
-            );
-            return;
-        }
-
-        if (!$this->acquireHistoryHookRateLimit()) {
-            $this->sendHistoryHookResponse(
-                429,
-                false,
-                $this->Translate('Please wait briefly before selecting another history period.')
-            );
-            return;
-        }
-
-        try {
-            $notice = $this->executeHistoryAction($request['action'], $request['value'] ?? null);
-            if ($notice !== '') {
-                $this->pushHistoryVisualizationUpdate($notice);
-            }
-            $this->sendHistoryHookResponse(200, $notice === '', $notice);
-        } catch (InvalidArgumentException $exception) {
-            $this->sendHistoryHookResponse(400, false, $exception->getMessage());
-        } catch (RuntimeException $exception) {
-            $this->sendHistoryHookResponse(409, false, $exception->getMessage());
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->sendHistoryHookResponse(
-                500,
-                false,
-                $this->Translate('The selected period could not be loaded. The last available data remains displayed.')
-            );
-        }
-    }
-
-    /**
-     * executeHistoryAction
-     *
-     * Führt eine Aktion der historischen Verlaufsauswahl aus.
-     *
-     * Validiert Preset oder freien Zeitraum, aktualisiert die gespeicherte Auswahl und lädt die zugehörigen historischen Messdaten neu.
-     *
-     * @param string $Ident Ident der auszuführenden Aktion
-     * @param mixed $Value Übergebener Aktionswert
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     *
-     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
-     *
-     * @throws \RuntimeException Wenn eine benötigte Ressource oder Schnittstelle nicht verfügbar ist
-     */
-    private function executeHistoryAction(string $Ident, mixed $Value): string
-    {
-        switch ($Ident) {
-            case 'SelectHistoryPreset':
-                if (!is_string($Value) || !isset(self::HISTORY_PRESETS[$Value])) {
-                    throw new InvalidArgumentException($this->Translate('Invalid history period.'));
-                }
-
-                if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
-                    throw new RuntimeException($this->Translate('Historical measurement trends are disabled.'));
-                }
-
-                $previousPreset = $this->selectedHistoryPresetKey();
-                if ($Value === self::HISTORY_CUSTOM_PRESET) {
-                    $this->ensureCustomHistorySelectionStored();
-                }
-                $this->WriteAttributeString('SelectedHistoryPreset', $Value);
-
-                if (!$this->UpdateHistory()) {
-                    $this->WriteAttributeString('SelectedHistoryPreset', $previousPreset);
-                    return $this->Translate('The selected period could not be loaded. The last available data remains displayed.');
-                }
-
-                return '';
-
-            case 'ApplyCustomHistoryRange':
-                if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
-                    throw new RuntimeException($this->Translate('Historical measurement trends are disabled.'));
-                }
-
-                try {
-                    $selection = $this->decodeCustomHistorySelection($Value);
-                } catch (InvalidArgumentException $exception) {
-                    return $exception->getMessage();
-                }
-
-                $previousPreset = $this->selectedHistoryPresetKey();
-                $previousSelection = $this->customHistorySelection();
-
-                $this->writeCustomHistorySelection($selection);
-                $this->WriteAttributeString('SelectedHistoryPreset', self::HISTORY_CUSTOM_PRESET);
-
-                if (!$this->UpdateHistory()) {
-                    $this->writeCustomHistorySelection($previousSelection);
-                    $this->WriteAttributeString('SelectedHistoryPreset', $previousPreset);
-                    return $this->Translate('The selected custom period could not be loaded. The last available data remains displayed.');
-                }
-
-                return '';
-
-            default:
-                throw new InvalidArgumentException('Invalid Ident: ' . $Ident);
-        }
-    }
-
-
-    /**
-     * registerHistoryHook
-     *
-     * Registriert den WebHook für Verlauf und CSV-Export.
-     *
-     * Meldet die instanzspezifische Hook-Adresse bei Symcon an und protokolliert, wenn die Registrierung nicht möglich
-     * ist.
-     *
-     * @return void Kein Rückgabewert
-     */
-    private function registerHistoryHook(): void
-    {
-        if (!$this->RegisterHook($this->historyHookAddress())) {
-            $this->SendDebug(__FUNCTION__, 'History WebHook could not be registered.', 0);
-        }
-    }
-
-    /**
-     * historyHookAddress
-     *
-     * Ermittelt die eindeutige Adresse des History-WebHooks.
-     *
-     * Kombiniert den Hook-Präfix, die Instanz-ID und das instanzspezifische Sicherheitstoken zu einer eindeutigen WebHook-Adresse.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function historyHookAddress(): string
-    {
-        return self::HISTORY_HOOK_PREFIX . $this->InstanceID . '-' . $this->historyHookToken();
-    }
-
-    /**
-     * historyHookUrl
-     *
-     * Ermittelt die URL des History-WebHooks.
-     *
-     * Wandelt die registrierte History-WebHook-Adresse in den relativen Hook-Pfad für die Visualisierung um.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function historyHookUrl(): string
-    {
-        return '/hook/' . rawurlencode($this->historyHookAddress());
-    }
-
-    /**
-     * historyCsvHookUrl
-     *
-     * Ermittelt die URL für den CSV-Export der Historie.
-     *
-     * Erweitert die History-WebHook-URL um den Parameter für den CSV-Download des aktuell geladenen Verlaufs.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function historyCsvHookUrl(): string
-    {
-        return $this->historyHookUrl() . '?download=csv';
-    }
-
-    /**
-     * historyHookToken
-     *
-     * Ermittelt das Sicherheitstoken des History-WebHooks.
-     *
-     * Liest ein vorhandenes Token aus dem Instanzattribut oder erzeugt und speichert bei Bedarf ein neues zufälliges Token.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function historyHookToken(): string
-    {
-        $token = $this->ReadAttributeString('HistoryHookToken');
-        if (preg_match('/^[a-f0-9]{32}$/', $token) === 1) {
-            return $token;
-        }
-
-        try {
-            $token = bin2hex(random_bytes(16));
-        } catch (Throwable) {
-            $token = substr(hash('sha256', $this->InstanceID . '|' . microtime(true) . '|' . mt_rand()), 0, 32);
-        }
-
-        $this->WriteAttributeString('HistoryHookToken', $token);
-        return $token;
-    }
-
-    /**
-     * acquireHistoryHookRateLimit
-     *
-     * Prüft das Rate-Limit des History-WebHooks.
-     *
-     * Verhindert zu schnell aufeinanderfolgende interaktive Verlaufsanfragen und reserviert bei Erfolg den aktuellen
-     * Anfragezeitpunkt.
-     *
-     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
-     */
-    private function acquireHistoryHookRateLimit(): bool
-    {
-        $now = (int) round(microtime(true) * 1000);
-        $last = (int) $this->GetBuffer('HistoryHookLastRequestMs');
-
-        if ($last > 0 && ($now - $last) < self::HISTORY_HOOK_MIN_INTERVAL_MS) {
-            return false;
-        }
-
-        $this->SetBuffer('HistoryHookLastRequestMs', (string) $now);
-        return true;
-    }
-
-    /**
-     * sendHistoryHookCorsHeaders
-     *
-     * Sendet die CORS-Header des History-WebHooks.
-     *
-     * Setzt die für eingebettete Webinhalte benötigten HTTP-Header, damit zulässige Anfragen aus der
-     * Symcon-Visualisierung verarbeitet werden können.
-     *
-     * @return void Kein Rückgabewert
-     */
-    private function sendHistoryHookCorsHeaders(): void
-    {
-        // Web-content variables are rendered in an isolated iframe context.
-        // The unguessable hook token is the authorization boundary; browser
-        // credentials are intentionally not used for these requests.
-        header('Access-Control-Allow-Origin: *');
-        header('Access-Control-Allow-Methods: POST, OPTIONS');
-        header('Access-Control-Allow-Headers: Content-Type, Accept');
-        header('Access-Control-Max-Age: 600');
-    }
-
-    /**
-     * sendHistoryHookResponse
-     *
-     * Sendet eine JSON-Antwort des History-WebHooks.
-     *
-     * Setzt HTTP-Status und Content-Type und liefert Erfolg, Meldung und aktualisierten Verlauf als JSON an die
-     * Visualisierung zurück.
-     *
-     * @param int $statusCode Zu sendender HTTP-Statuscode
-     * @param bool $success True für eine erfolgreiche WebHook-Antwort
-     * @param string $notice Optionaler Hinweistext für die Visualisierung
-     *
-     * @return void Kein Rückgabewert
-     */
-    private function sendHistoryHookResponse(int $statusCode, bool $success, string $notice = ''): void
-    {
-        $this->sendHistoryHookCorsHeaders();
-        http_response_code($statusCode);
-        echo $this->encodeJson(
-            [
-                'success' => $success,
-                'html'    => $this->buildHistoryVisualizationContent($notice),
-                'notice'  => $notice
-            ],
-            '{"success":false,"html":"","notice":""}'
-        );
-    }
-
-
-    /**
-     * sendHistoryCsvDownload
-     *
-     * Sendet den historischen Verlauf als CSV-Datei.
-     *
-     * Erzeugt den CSV-Inhalt aus dem aktuellen Verlaufscache und übergibt ihn mit passenden Download-Headern an den
-     * Client.
-     *
-     * @return void Kein Rückgabewert
-     */
-    private function sendHistoryCsvDownload(): void
-    {
-        if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
-            $this->sendPlainTextResponse(409, $this->Translate('Historical measurement trends are disabled.'));
-            return;
-        }
-
-        $cache = $this->readHistoryVisualizationCache();
-        $components = $cache['components'] ?? null;
-        $series = $cache['series'] ?? null;
-        $preset = $cache['presetDefinition'] ?? null;
-
-        if (!is_array($components) || !is_array($series) || !is_array($preset)) {
-            $this->sendPlainTextResponse(404, $this->Translate('Historical data has not been loaded yet.'));
-            return;
-        }
-
-        try {
-            [$filename, $csv] = $this->buildHistoryCsvExport($components, $series, $preset);
-            SymconCsvExportHelper::sendDownload($filename, $csv);
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->sendPlainTextResponse(500, $this->Translate('The CSV export could not be created.'));
-        }
-    }
-
-    /**
-     * buildHistoryCsvExport
-     *
-     * Erstellt den CSV-Export des historischen Verlaufs.
-     *
-     * Überführt die aktuell geladenen Messreihen mit Station, Zeitpunkt, Komponente, Messperiode, Wert und Einheit in
-     * das gemeinsame CSV-Exportformat.
-     *
-     * @param array<string, array<string, mixed>> $components Messkomponenten für die Verarbeitung
-     * @param array<string, list<array{timestamp: int, value: float}>> $series Aufbereitete Messreihe beziehungsweise Liste von Messreihen
-     * @param array<string, mixed> $preset Definition des ausgewählten Zeitraums
-     *
-     * @return array{0: string, 1: string} Aufbereitete Daten in der beschriebenen Struktur
-     *
-     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
-     */
-    private function buildHistoryCsvExport(array $components, array $series, array $preset): array
-    {
-        $station = $this->readCachedStation();
-        $stationCode = $this->stringValue($station['code'] ?? null, $this->ReadPropertyString('StationCode'));
-        $stationName = $this->stringValue($station['name'] ?? null, $stationCode);
-        $period = is_string($preset['period'] ?? null) ? $preset['period'] : '';
-        $timezone = new DateTimeZone(self::HISTORY_TIMEZONE);
-
-        $rows = [[
-            $this->Translate('Station'),
-            $this->Translate('Station code'),
-            $this->Translate('Measurement time'),
-            $this->Translate('Pollutant'),
-            $this->Translate('Code'),
-            $this->Translate('Measurement period'),
-            $this->Translate('Value'),
-            $this->Translate('Unit')
-        ]];
-
-        $measurements = [];
-        foreach ($components as $core => $definition) {
-            if (!is_string($core) || !is_array($definition)) {
-                continue;
-            }
-
-            $caption = $this->Translate($this->stringValue($definition['caption'] ?? null, strtoupper($core)));
-            $unit = $this->stringValue($definition['unit'] ?? null);
-            $digits = is_int($definition['decimalPoints'] ?? null)
-                ? max(0, min(6, $definition['decimalPoints']))
-                : 2;
-
-            $points = $series[$core] ?? [];
-            if (!is_array($points)) {
-                continue;
-            }
-
-            foreach ($points as $point) {
-                if (!is_array($point)) {
-                    continue;
-                }
-                $timestamp = is_int($point['timestamp'] ?? null) ? $point['timestamp'] : 0;
-                $value = $point['value'] ?? null;
-                if ($timestamp <= 0 || (!is_float($value) && !is_int($value))) {
-                    continue;
-                }
-
-                $measurements[] = [
-                    'timestamp' => $timestamp,
-                    'core' => $core,
-                    'caption' => $caption,
-                    'unit' => $unit,
-                    'digits' => $digits,
-                    'value' => (float) $value
-                ];
-            }
-        }
-
-        usort(
-            $measurements,
-            static fn (array $left, array $right): int => [$left['timestamp'], $left['core']] <=> [$right['timestamp'], $right['core']]
-        );
-
-        foreach ($measurements as $measurement) {
-            $date = (new DateTimeImmutable('@' . $measurement['timestamp']))->setTimezone($timezone);
-            $rows[] = [
-                SymconCsvExportHelper::safeText($stationName),
-                SymconCsvExportHelper::safeText($stationCode),
-                $date->format('Y-m-d H:i:s'),
-                SymconCsvExportHelper::safeText($measurement['caption']),
-                strtoupper($measurement['core']),
-                $period,
-                SymconCsvExportHelper::formatNumber($measurement['value'], $measurement['digits']),
-                SymconCsvExportHelper::safeText($measurement['unit'])
-            ];
-        }
-
-        if (count($rows) === 1) {
-            throw new UnexpectedValueException('No history values are available for CSV export.');
-        }
-
-        $firstTimestamp = $measurements[0]['timestamp'];
-        $lastTimestamp = $measurements[count($measurements) - 1]['timestamp'];
-        $filename = sprintf(
-            'LMNB_%s_History_%s_%s_%s.csv',
-            $stationCode !== '' ? $stationCode : (string) $this->InstanceID,
-            (new DateTimeImmutable('@' . $firstTimestamp))->setTimezone($timezone)->format('Ymd_Hi'),
-            (new DateTimeImmutable('@' . $lastTimestamp))->setTimezone($timezone)->format('Ymd_Hi'),
-            $period !== '' ? $period : 'values'
-        );
-
-        return [$filename, SymconCsvExportHelper::render($rows)];
-    }
-
-    
     /**
      * MessageSink
      *
@@ -1156,140 +673,6 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * setElementProperties
-     *
-     * Setzt Eigenschaften eines Formularelements.
-     *
-     * Sucht das benannte Element im Konfigurationsformular und überschreibt die angegebenen Eigenschaften mit den
-     * Laufzeitwerten.
-     *
-     * @param array<string, mixed> $form Konfigurationsformular als Array
-     * @param string $name Name des zu verarbeitenden Elements
-     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
-     *
-     * @return void Kein Rückgabewert
-     *
-     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
-     */
-    private function setElementProperties(array &$form, string $name, array $properties): void
-    {
-        if (!isset($form['elements']) || !is_array($form['elements'])) {
-            throw new UnexpectedValueException('The configuration form does not contain a valid elements section.');
-        }
-
-        if ($this->updateElementProperties($form['elements'], $name, $properties)) {
-            return;
-        }
-
-        throw new UnexpectedValueException(sprintf('The form element %s was not found in form.json.', $name));
-    }
-
-    /**
-     * updateElementProperties
-     *
-     * Aktualisiert Eigenschaften eines Formularelements.
-     *
-     * Ändert Eigenschaften eines bereits geöffneten Formularelements über UpdateFormField, ohne das gesamte Formular
-     * neu zu laden.
-     *
-     * @param array<int, mixed> $elements Liste der zu durchsuchenden Formularelemente
-     * @param string $name Name des zu verarbeitenden Elements
-     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
-     *
-     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
-     */
-    private function updateElementProperties(array &$elements, string $name, array $properties): bool
-    {
-        foreach ($elements as &$element) {
-            if (!is_array($element)) {
-                continue;
-            }
-
-            if (($element['name'] ?? null) === $name) {
-                $element = array_replace($element, $properties);
-                unset($element);
-
-                return true;
-            }
-
-            if (isset($element['items']) && is_array($element['items']) && $this->updateElementProperties($element['items'], $name, $properties)) {
-                unset($element);
-
-                return true;
-            }
-        }
-        unset($element);
-
-        return false;
-    }
-
-    /**
-     * setActionProperties
-     *
-     * Setzt Eigenschaften eines Aktionsbereichs.
-     *
-     * Sucht die benannte Aktion im Konfigurationsformular und überschreibt die angegebenen Eigenschaften mit den
-     * Laufzeitwerten.
-     *
-     * @param array<string, mixed> $form Konfigurationsformular als Array
-     * @param string $name Name des zu verarbeitenden Elements
-     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
-     *
-     * @return void Kein Rückgabewert
-     *
-     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
-     */
-    private function setActionProperties(array &$form, string $name, array $properties): void
-    {
-        if (!isset($form['actions']) || !is_array($form['actions'])) {
-            throw new UnexpectedValueException('The configuration form does not contain a valid actions section.');
-        }
-
-        foreach ($form['actions'] as &$action) {
-            if (!is_array($action) || ($action['name'] ?? null) !== $name) {
-                continue;
-            }
-
-            $action = array_replace($action, $properties);
-            unset($action);
-
-            return;
-        }
-        unset($action);
-
-        throw new UnexpectedValueException(sprintf('The form action %s was not found in form.json.', $name));
-    }
-
-    /**
-     * setActionElementProperties
-     *
-     * Setzt Eigenschaften eines Elements innerhalb einer Aktion.
-     *
-     * Sucht ein untergeordnetes Element im angegebenen Aktionsbereich und aktualisiert dessen Eigenschaften in der
-     * Formularstruktur.
-     *
-     * @param array<string, mixed> $form Konfigurationsformular als Array
-     * @param string $name Name des zu verarbeitenden Elements
-     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
-     *
-     * @return void Kein Rückgabewert
-     *
-     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
-     */
-    private function setActionElementProperties(array &$form, string $name, array $properties): void
-    {
-        if (!isset($form['actions']) || !is_array($form['actions'])) {
-            throw new UnexpectedValueException('The configuration form does not contain a valid actions section.');
-        }
-
-        if ($this->updateElementProperties($form['actions'], $name, $properties)) {
-            return;
-        }
-
-        throw new UnexpectedValueException(sprintf('The form action element %s was not found in form.json.', $name));
-    }
-
-    /**
      * DeleteMeasurementVariable
      *
      * Löscht eine nicht mehr benötigte Messwertvariable.
@@ -1551,38 +934,6 @@ class LMNBStation extends IPSModuleStrict
     }
 
     /**
-     * refreshDataStatus
-     *
-     * Berechnet den Datenstatus aus den gespeicherten Messwertzuständen neu.
-     *
-     * Liest die komponentenbezogenen Zustände, ermittelt fehlende oder veraltete Werte und schreibt den
-     * zusammengefassten Stationsstatus.
-     *
-     * @param bool $sendNotifications True, wenn bei der Auswertung Benachrichtigungen versendet werden dürfen
-     *
-     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
-     */
-    private function refreshDataStatus(bool $sendNotifications): bool
-    {
-        $station = $this->readCachedStation();
-        if ($station === [] || ($station['active'] ?? false) !== true) {
-            $this->setMeasurementStatusUnknown();
-            $this->evaluateWarnings(false);
-            return false;
-        }
-
-        $availableComponents = $this->buildAvailableComponents(
-            $station,
-            $this->readCachedComponentDefinitions()
-        );
-        $selectedComponents = $this->resolveSelectedComponents($availableComponents);
-        $this->evaluateMeasurementStatus($selectedComponents);
-        $this->evaluateWarnings($sendNotifications);
-
-        return true;
-    }
-
-    /**
      * SendTestWarning
      *
      * Sendet eine Testwarnung.
@@ -1700,6 +1051,651 @@ class LMNBStation extends IPSModuleStrict
             $this->SetStatus($this->statusForException($exception));
             return false;
         }
+    }
+
+    /**
+     * ProcessHookData
+     *
+     * Verarbeitet einen eingehenden Modul-WebHook.
+     *
+     * Validiert die HTTP-Anfrage und leitet zulässige Aktionen oder Downloads an die zuständige Routine weiter.
+     *
+     * @return void Kein Rückgabewert
+     */
+    protected function ProcessHookData(): void
+    {
+        $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
+
+        if ($requestMethod === 'GET' && (string) ($_GET['download'] ?? '') === 'csv') {
+            $this->sendHistoryCsvDownload();
+            return;
+        }
+
+        $this->sendHistoryHookCorsHeaders();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, max-age=0');
+
+        if ($requestMethod === 'OPTIONS') {
+            http_response_code(204);
+            return;
+        }
+
+        if ($requestMethod !== 'POST') {
+            header('Allow: POST, OPTIONS');
+            $this->sendHistoryHookResponse(
+                405,
+                false,
+                $this->Translate('Only POST requests are accepted for the history control.')
+            );
+            return;
+        }
+
+        $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+        if ($contentLength > self::HISTORY_HOOK_MAX_BODY_BYTES) {
+            $this->sendHistoryHookResponse(
+                413,
+                false,
+                $this->Translate('The history request is too large.')
+            );
+            return;
+        }
+
+        $body = file_get_contents('php://input');
+        if (!is_string($body) || strlen($body) > self::HISTORY_HOOK_MAX_BODY_BYTES) {
+            $this->sendHistoryHookResponse(
+                413,
+                false,
+                $this->Translate('The history request is too large.')
+            );
+            return;
+        }
+
+        try {
+            $request = json_decode($body, true, 16, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            $this->sendHistoryHookResponse(
+                400,
+                false,
+                $this->Translate('The history request is invalid.')
+            );
+            return;
+        }
+
+        if (!is_array($request) || array_is_list($request) || !is_string($request['action'] ?? null)) {
+            $this->sendHistoryHookResponse(
+                400,
+                false,
+                $this->Translate('The history request is invalid.')
+            );
+            return;
+        }
+
+        if (!$this->acquireHistoryHookRateLimit()) {
+            $this->sendHistoryHookResponse(
+                429,
+                false,
+                $this->Translate('Please wait briefly before selecting another history period.')
+            );
+            return;
+        }
+
+        try {
+            $notice = $this->executeHistoryAction($request['action'], $request['value'] ?? null);
+            if ($notice !== '') {
+                $this->pushHistoryVisualizationUpdate($notice);
+            }
+            $this->sendHistoryHookResponse(200, $notice === '', $notice);
+        } catch (InvalidArgumentException $exception) {
+            $this->sendHistoryHookResponse(400, false, $exception->getMessage());
+        } catch (RuntimeException $exception) {
+            $this->sendHistoryHookResponse(409, false, $exception->getMessage());
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->sendHistoryHookResponse(
+                500,
+                false,
+                $this->Translate('The selected period could not be loaded. The last available data remains displayed.')
+            );
+        }
+    }
+
+    /**
+     * executeHistoryAction
+     *
+     * Führt eine Aktion der historischen Verlaufsauswahl aus.
+     *
+     * Validiert Preset oder freien Zeitraum, aktualisiert die gespeicherte Auswahl und lädt die zugehörigen historischen Messdaten neu.
+     *
+     * @param string $Ident Ident der auszuführenden Aktion
+     * @param mixed $Value Übergebener Aktionswert
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     *
+     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
+     *
+     * @throws \RuntimeException Wenn eine benötigte Ressource oder Schnittstelle nicht verfügbar ist
+     */
+    private function executeHistoryAction(string $Ident, mixed $Value): string
+    {
+        switch ($Ident) {
+            case 'SelectHistoryPreset':
+                if (!is_string($Value) || !isset(self::HISTORY_PRESETS[$Value])) {
+                    throw new InvalidArgumentException($this->Translate('Invalid history period.'));
+                }
+
+                if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
+                    throw new RuntimeException($this->Translate('Historical measurement trends are disabled.'));
+                }
+
+                $previousPreset = $this->selectedHistoryPresetKey();
+                if ($Value === self::HISTORY_CUSTOM_PRESET) {
+                    $this->ensureCustomHistorySelectionStored();
+                }
+                $this->WriteAttributeString('SelectedHistoryPreset', $Value);
+
+                if (!$this->UpdateHistory()) {
+                    $this->WriteAttributeString('SelectedHistoryPreset', $previousPreset);
+                    return $this->Translate('The selected period could not be loaded. The last available data remains displayed.');
+                }
+
+                return '';
+
+            case 'ApplyCustomHistoryRange':
+                if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
+                    throw new RuntimeException($this->Translate('Historical measurement trends are disabled.'));
+                }
+
+                try {
+                    $selection = $this->decodeCustomHistorySelection($Value);
+                } catch (InvalidArgumentException $exception) {
+                    return $exception->getMessage();
+                }
+
+                $previousPreset = $this->selectedHistoryPresetKey();
+                $previousSelection = $this->customHistorySelection();
+
+                $this->writeCustomHistorySelection($selection);
+                $this->WriteAttributeString('SelectedHistoryPreset', self::HISTORY_CUSTOM_PRESET);
+
+                if (!$this->UpdateHistory()) {
+                    $this->writeCustomHistorySelection($previousSelection);
+                    $this->WriteAttributeString('SelectedHistoryPreset', $previousPreset);
+                    return $this->Translate('The selected custom period could not be loaded. The last available data remains displayed.');
+                }
+
+                return '';
+
+            default:
+                throw new InvalidArgumentException('Invalid Ident: ' . $Ident);
+        }
+    }
+
+    /**
+     * registerHistoryHook
+     *
+     * Registriert den WebHook für Verlauf und CSV-Export.
+     *
+     * Meldet die instanzspezifische Hook-Adresse bei Symcon an und protokolliert, wenn die Registrierung nicht möglich
+     * ist.
+     *
+     * @return void Kein Rückgabewert
+     */
+    private function registerHistoryHook(): void
+    {
+        if (!$this->RegisterHook($this->historyHookAddress())) {
+            $this->SendDebug(__FUNCTION__, 'History WebHook could not be registered.', 0);
+        }
+    }
+
+    /**
+     * historyHookAddress
+     *
+     * Ermittelt die eindeutige Adresse des History-WebHooks.
+     *
+     * Kombiniert den Hook-Präfix, die Instanz-ID und das instanzspezifische Sicherheitstoken zu einer eindeutigen WebHook-Adresse.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    private function historyHookAddress(): string
+    {
+        return self::HISTORY_HOOK_PREFIX . $this->InstanceID . '-' . $this->historyHookToken();
+    }
+
+    /**
+     * historyHookUrl
+     *
+     * Ermittelt die URL des History-WebHooks.
+     *
+     * Wandelt die registrierte History-WebHook-Adresse in den relativen Hook-Pfad für die Visualisierung um.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    private function historyHookUrl(): string
+    {
+        return '/hook/' . rawurlencode($this->historyHookAddress());
+    }
+
+    /**
+     * historyCsvHookUrl
+     *
+     * Ermittelt die URL für den CSV-Export der Historie.
+     *
+     * Erweitert die History-WebHook-URL um den Parameter für den CSV-Download des aktuell geladenen Verlaufs.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    private function historyCsvHookUrl(): string
+    {
+        return $this->historyHookUrl() . '?download=csv';
+    }
+
+    /**
+     * historyHookToken
+     *
+     * Ermittelt das Sicherheitstoken des History-WebHooks.
+     *
+     * Liest ein vorhandenes Token aus dem Instanzattribut oder erzeugt und speichert bei Bedarf ein neues zufälliges Token.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    private function historyHookToken(): string
+    {
+        $token = $this->ReadAttributeString('HistoryHookToken');
+        if (preg_match('/^[a-f0-9]{32}$/', $token) === 1) {
+            return $token;
+        }
+
+        try {
+            $token = bin2hex(random_bytes(16));
+        } catch (Throwable) {
+            $token = substr(hash('sha256', $this->InstanceID . '|' . microtime(true) . '|' . mt_rand()), 0, 32);
+        }
+
+        $this->WriteAttributeString('HistoryHookToken', $token);
+        return $token;
+    }
+
+    /**
+     * acquireHistoryHookRateLimit
+     *
+     * Prüft das Rate-Limit des History-WebHooks.
+     *
+     * Verhindert zu schnell aufeinanderfolgende interaktive Verlaufsanfragen und reserviert bei Erfolg den aktuellen
+     * Anfragezeitpunkt.
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
+    private function acquireHistoryHookRateLimit(): bool
+    {
+        $now = (int) round(microtime(true) * 1000);
+        $last = (int) $this->GetBuffer('HistoryHookLastRequestMs');
+
+        if ($last > 0 && ($now - $last) < self::HISTORY_HOOK_MIN_INTERVAL_MS) {
+            return false;
+        }
+
+        $this->SetBuffer('HistoryHookLastRequestMs', (string) $now);
+        return true;
+    }
+
+    /**
+     * sendHistoryHookCorsHeaders
+     *
+     * Sendet die CORS-Header des History-WebHooks.
+     *
+     * Setzt die für eingebettete Webinhalte benötigten HTTP-Header, damit zulässige Anfragen aus der
+     * Symcon-Visualisierung verarbeitet werden können.
+     *
+     * @return void Kein Rückgabewert
+     */
+    private function sendHistoryHookCorsHeaders(): void
+    {
+        // Web-content variables are rendered in an isolated iframe context.
+        // The unguessable hook token is the authorization boundary; browser
+        // credentials are intentionally not used for these requests.
+        header('Access-Control-Allow-Origin: *');
+        header('Access-Control-Allow-Methods: POST, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type, Accept');
+        header('Access-Control-Max-Age: 600');
+    }
+
+    /**
+     * sendHistoryHookResponse
+     *
+     * Sendet eine JSON-Antwort des History-WebHooks.
+     *
+     * Setzt HTTP-Status und Content-Type und liefert Erfolg, Meldung und aktualisierten Verlauf als JSON an die
+     * Visualisierung zurück.
+     *
+     * @param int $statusCode Zu sendender HTTP-Statuscode
+     * @param bool $success True für eine erfolgreiche WebHook-Antwort
+     * @param string $notice Optionaler Hinweistext für die Visualisierung
+     *
+     * @return void Kein Rückgabewert
+     */
+    private function sendHistoryHookResponse(int $statusCode, bool $success, string $notice = ''): void
+    {
+        $this->sendHistoryHookCorsHeaders();
+        http_response_code($statusCode);
+        echo $this->encodeJson(
+            [
+                'success' => $success,
+                'html'    => $this->buildHistoryVisualizationContent($notice),
+                'notice'  => $notice
+            ],
+            '{"success":false,"html":"","notice":""}'
+        );
+    }
+
+    /**
+     * sendHistoryCsvDownload
+     *
+     * Sendet den historischen Verlauf als CSV-Datei.
+     *
+     * Erzeugt den CSV-Inhalt aus dem aktuellen Verlaufscache und übergibt ihn mit passenden Download-Headern an den
+     * Client.
+     *
+     * @return void Kein Rückgabewert
+     */
+    private function sendHistoryCsvDownload(): void
+    {
+        if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
+            $this->sendPlainTextResponse(409, $this->Translate('Historical measurement trends are disabled.'));
+            return;
+        }
+
+        $cache = $this->readHistoryVisualizationCache();
+        $components = $cache['components'] ?? null;
+        $series = $cache['series'] ?? null;
+        $preset = $cache['presetDefinition'] ?? null;
+
+        if (!is_array($components) || !is_array($series) || !is_array($preset)) {
+            $this->sendPlainTextResponse(404, $this->Translate('Historical data has not been loaded yet.'));
+            return;
+        }
+
+        try {
+            [$filename, $csv] = $this->buildHistoryCsvExport($components, $series, $preset);
+            SymconCsvExportHelper::sendDownload($filename, $csv);
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->sendPlainTextResponse(500, $this->Translate('The CSV export could not be created.'));
+        }
+    }
+
+    /**
+     * buildHistoryCsvExport
+     *
+     * Erstellt den CSV-Export des historischen Verlaufs.
+     *
+     * Überführt die aktuell geladenen Messreihen mit Station, Zeitpunkt, Komponente, Messperiode, Wert und Einheit in
+     * das gemeinsame CSV-Exportformat.
+     *
+     * @param array<string, array<string, mixed>> $components Messkomponenten für die Verarbeitung
+     * @param array<string, list<array{timestamp: int, value: float}>> $series Aufbereitete Messreihe beziehungsweise Liste von Messreihen
+     * @param array<string, mixed> $preset Definition des ausgewählten Zeitraums
+     *
+     * @return array{0: string, 1: string} Aufbereitete Daten in der beschriebenen Struktur
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
+     */
+    private function buildHistoryCsvExport(array $components, array $series, array $preset): array
+    {
+        $station = $this->readCachedStation();
+        $stationCode = $this->stringValue($station['code'] ?? null, $this->ReadPropertyString('StationCode'));
+        $stationName = $this->stringValue($station['name'] ?? null, $stationCode);
+        $period = is_string($preset['period'] ?? null) ? $preset['period'] : '';
+        $timezone = new DateTimeZone(self::HISTORY_TIMEZONE);
+
+        $rows = [[
+            $this->Translate('Station'),
+            $this->Translate('Station code'),
+            $this->Translate('Measurement time'),
+            $this->Translate('Pollutant'),
+            $this->Translate('Code'),
+            $this->Translate('Measurement period'),
+            $this->Translate('Value'),
+            $this->Translate('Unit')
+        ]];
+
+        $measurements = [];
+        foreach ($components as $core => $definition) {
+            if (!is_string($core) || !is_array($definition)) {
+                continue;
+            }
+
+            $caption = $this->Translate($this->stringValue($definition['caption'] ?? null, strtoupper($core)));
+            $unit = $this->stringValue($definition['unit'] ?? null);
+            $digits = is_int($definition['decimalPoints'] ?? null)
+                ? max(0, min(6, $definition['decimalPoints']))
+                : 2;
+
+            $points = $series[$core] ?? [];
+            if (!is_array($points)) {
+                continue;
+            }
+
+            foreach ($points as $point) {
+                if (!is_array($point)) {
+                    continue;
+                }
+                $timestamp = is_int($point['timestamp'] ?? null) ? $point['timestamp'] : 0;
+                $value = $point['value'] ?? null;
+                if ($timestamp <= 0 || (!is_float($value) && !is_int($value))) {
+                    continue;
+                }
+
+                $measurements[] = [
+                    'timestamp' => $timestamp,
+                    'core'      => $core,
+                    'caption'   => $caption,
+                    'unit'      => $unit,
+                    'digits'    => $digits,
+                    'value'     => (float) $value
+                ];
+            }
+        }
+
+        usort(
+            $measurements,
+            static fn (array $left, array $right): int => [$left['timestamp'], $left['core']] <=> [$right['timestamp'], $right['core']]
+        );
+
+        foreach ($measurements as $measurement) {
+            $date = (new DateTimeImmutable('@' . $measurement['timestamp']))->setTimezone($timezone);
+            $rows[] = [
+                SymconCsvExportHelper::safeText($stationName),
+                SymconCsvExportHelper::safeText($stationCode),
+                $date->format('Y-m-d H:i:s'),
+                SymconCsvExportHelper::safeText($measurement['caption']),
+                strtoupper($measurement['core']),
+                $period,
+                SymconCsvExportHelper::formatNumber($measurement['value'], $measurement['digits']),
+                SymconCsvExportHelper::safeText($measurement['unit'])
+            ];
+        }
+
+        if (count($rows) === 1) {
+            throw new UnexpectedValueException('No history values are available for CSV export.');
+        }
+
+        $firstTimestamp = $measurements[0]['timestamp'];
+        $lastTimestamp = $measurements[count($measurements) - 1]['timestamp'];
+        $filename = sprintf(
+            'LMNB_%s_History_%s_%s_%s.csv',
+            $stationCode !== '' ? $stationCode : (string) $this->InstanceID,
+            (new DateTimeImmutable('@' . $firstTimestamp))->setTimezone($timezone)->format('Ymd_Hi'),
+            (new DateTimeImmutable('@' . $lastTimestamp))->setTimezone($timezone)->format('Ymd_Hi'),
+            $period !== '' ? $period : 'values'
+        );
+
+        return [$filename, SymconCsvExportHelper::render($rows)];
+    }
+
+    /**
+     * setElementProperties
+     *
+     * Setzt Eigenschaften eines Formularelements.
+     *
+     * Sucht das benannte Element im Konfigurationsformular und überschreibt die angegebenen Eigenschaften mit den
+     * Laufzeitwerten.
+     *
+     * @param array<string, mixed> $form Konfigurationsformular als Array
+     * @param string $name Name des zu verarbeitenden Elements
+     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
+     */
+    private function setElementProperties(array &$form, string $name, array $properties): void
+    {
+        if (!isset($form['elements']) || !is_array($form['elements'])) {
+            throw new UnexpectedValueException('The configuration form does not contain a valid elements section.');
+        }
+
+        if ($this->updateElementProperties($form['elements'], $name, $properties)) {
+            return;
+        }
+
+        throw new UnexpectedValueException(sprintf('The form element %s was not found in form.json.', $name));
+    }
+
+    /**
+     * updateElementProperties
+     *
+     * Aktualisiert Eigenschaften eines Formularelements.
+     *
+     * Ändert Eigenschaften eines bereits geöffneten Formularelements über UpdateFormField, ohne das gesamte Formular
+     * neu zu laden.
+     *
+     * @param array<int, mixed> $elements Liste der zu durchsuchenden Formularelemente
+     * @param string $name Name des zu verarbeitenden Elements
+     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
+    private function updateElementProperties(array &$elements, string $name, array $properties): bool
+    {
+        foreach ($elements as &$element) {
+            if (!is_array($element)) {
+                continue;
+            }
+
+            if (($element['name'] ?? null) === $name) {
+                $element = array_replace($element, $properties);
+                unset($element);
+
+                return true;
+            }
+
+            if (isset($element['items']) && is_array($element['items']) && $this->updateElementProperties($element['items'], $name, $properties)) {
+                unset($element);
+
+                return true;
+            }
+        }
+        unset($element);
+
+        return false;
+    }
+
+    /**
+     * setActionProperties
+     *
+     * Setzt Eigenschaften eines Aktionsbereichs.
+     *
+     * Sucht die benannte Aktion im Konfigurationsformular und überschreibt die angegebenen Eigenschaften mit den
+     * Laufzeitwerten.
+     *
+     * @param array<string, mixed> $form Konfigurationsformular als Array
+     * @param string $name Name des zu verarbeitenden Elements
+     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
+     */
+    private function setActionProperties(array &$form, string $name, array $properties): void
+    {
+        if (!isset($form['actions']) || !is_array($form['actions'])) {
+            throw new UnexpectedValueException('The configuration form does not contain a valid actions section.');
+        }
+
+        foreach ($form['actions'] as &$action) {
+            if (!is_array($action) || ($action['name'] ?? null) !== $name) {
+                continue;
+            }
+
+            $action = array_replace($action, $properties);
+            unset($action);
+
+            return;
+        }
+        unset($action);
+
+        throw new UnexpectedValueException(sprintf('The form action %s was not found in form.json.', $name));
+    }
+
+    /**
+     * setActionElementProperties
+     *
+     * Setzt Eigenschaften eines Elements innerhalb einer Aktion.
+     *
+     * Sucht ein untergeordnetes Element im angegebenen Aktionsbereich und aktualisiert dessen Eigenschaften in der
+     * Formularstruktur.
+     *
+     * @param array<string, mixed> $form Konfigurationsformular als Array
+     * @param string $name Name des zu verarbeitenden Elements
+     * @param array<string, mixed> $properties Zu setzende Eigenschaften des Formular- oder Aktionselements
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
+     */
+    private function setActionElementProperties(array &$form, string $name, array $properties): void
+    {
+        if (!isset($form['actions']) || !is_array($form['actions'])) {
+            throw new UnexpectedValueException('The configuration form does not contain a valid actions section.');
+        }
+
+        if ($this->updateElementProperties($form['actions'], $name, $properties)) {
+            return;
+        }
+
+        throw new UnexpectedValueException(sprintf('The form action element %s was not found in form.json.', $name));
+    }
+
+    /**
+     * refreshDataStatus
+     *
+     * Berechnet den Datenstatus aus den gespeicherten Messwertzuständen neu.
+     *
+     * Liest die komponentenbezogenen Zustände, ermittelt fehlende oder veraltete Werte und schreibt den
+     * zusammengefassten Stationsstatus.
+     *
+     * @param bool $sendNotifications True, wenn bei der Auswertung Benachrichtigungen versendet werden dürfen
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
+    private function refreshDataStatus(bool $sendNotifications): bool
+    {
+        $station = $this->readCachedStation();
+        if ($station === [] || ($station['active'] ?? false) !== true) {
+            $this->setMeasurementStatusUnknown();
+            $this->evaluateWarnings(false);
+            return false;
+        }
+
+        $availableComponents = $this->buildAvailableComponents(
+            $station,
+            $this->readCachedComponentDefinitions()
+        );
+        $selectedComponents = $this->resolveSelectedComponents($availableComponents);
+        $this->evaluateMeasurementStatus($selectedComponents);
+        $this->evaluateWarnings($sendNotifications);
+
+        return true;
     }
 
     /**
@@ -1875,7 +1871,8 @@ class LMNBStation extends IPSModuleStrict
 
         uksort(
             $available,
-            static function (string $left, string $right): int {
+            static function (string $left, string $right): int
+            {
                 $leftPosition = array_search($left, self::COMPONENT_ORDER, true);
                 $rightPosition = array_search($right, self::COMPONENT_ORDER, true);
 
@@ -2809,23 +2806,6 @@ class LMNBStation extends IPSModuleStrict
         ];
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     /**
      * readCachedStation
      *
@@ -3190,8 +3170,7 @@ class LMNBStation extends IPSModuleStrict
         bool $measurementFault,
         int $maximumAge,
         string $missingComponents
-    ): void
-    {
+    ): void {
         if ($this->variableExists('DataStatus')) {
             $this->SetValue('DataStatus', $dataStatus);
         }
@@ -3271,7 +3250,7 @@ class LMNBStation extends IPSModuleStrict
         $this->refreshStationInformationHtml();
     }
 
-        /**
+    /**
      * setFreshnessTimer
      *
      * Setzt den Timer für die Aktualitätsprüfung.
@@ -3856,32 +3835,6 @@ class LMNBStation extends IPSModuleStrict
         return $series;
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     /**
      * evaluateWarnings
      *
@@ -4218,4 +4171,4 @@ class LMNBStation extends IPSModuleStrict
         return is_string($value) ? $value : '';
     }
 
-        }
+}

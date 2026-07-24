@@ -554,7 +554,7 @@ trait LMNBOverviewVisualization
                     'info', 'information' => 'info',
                     'warning', 'warn'     => 'warning',
                     'error', 'danger'     => 'error',
-                    default              => 'notice'
+                    default               => 'notice'
                 };
                 $icon = match ($level) {
                     'info'    => 'ℹ',
@@ -727,7 +727,8 @@ trait LMNBOverviewVisualization
                 $groupRecords = $group['records'];
                 usort(
                     $groupRecords,
-                    static function (array $left, array $right): int {
+                    static function (array $left, array $right): int
+                    {
                         $countOrder = ((int) $right['count']) <=> ((int) $left['count']);
                         if ($countOrder !== 0) {
                             return $countOrder;
@@ -1265,7 +1266,8 @@ trait LMNBOverviewVisualization
         $escaped = $this->escapeHtml($text);
         $linked = preg_replace_callback(
             '~https?://[^\s<]+~iu',
-            static function (array $matches): string {
+            static function (array $matches): string
+            {
                 $url = rtrim($matches[0], '.,;:!?)');
                 $suffix = substr($matches[0], strlen($url));
 
@@ -1282,4 +1284,4 @@ trait LMNBOverviewVisualization
         return nl2br($linked, false);
     }
 
-        }
+}

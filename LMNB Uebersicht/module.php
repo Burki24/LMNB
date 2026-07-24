@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
@@ -108,7 +107,6 @@ class LMNBUebersicht extends IPSModuleStrict
     private const REPORT_TIMEZONE = 'Europe/Berlin';
     private const REPORT_HOOK_PREFIX = 'lmnb-report-';
 
-
     private const WARNING_KEY_LQI = 'lqi:berlin';
     private const WARNING_TITLE_MAX_LENGTH = 32;
     private const WARNING_TEXT_MAX_LENGTH = 256;
@@ -186,6 +184,338 @@ class LMNBUebersicht extends IPSModuleStrict
             0,
             'IPS_RequestAction($_IPS["TARGET"], "' . self::ACTION_PARENT_CONNECTION . '", true);'
         );
+    }
+
+    /**
+     * MessageSink
+     *
+     * Verarbeitet registrierte Symcon-Systemmeldungen.
+     *
+     * Reagiert auf Kernel- und Verbindungsereignisse und passt Timer sowie Modulstatus entsprechend an.
+     *
+     * @param int $TimeStamp Zeitstempel der Symcon-Nachricht
+     * @param int $SenderID Objekt-ID des Absenders
+     * @param int $Message Symcon-Nachrichtencode
+     * @param array $Data Zusatzdaten der Symcon-Nachricht
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::MessageSink()
+     */
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
+    {
+        switch ($Message) {
+            case IPS_KERNELSTARTED:
+                $this->SendDebug(__FUNCTION__, 'Symcon kernel is ready.', 0);
+                $this->scheduleParentConnectionCheck();
+                break;
+
+            case FM_CONNECT:
+            case IM_CONNECT:
+                $this->SendDebug(__FUNCTION__, 'LMNB data-flow interface is available.', 0);
+                $this->scheduleParentConnectionCheck();
+                break;
+
+            case FM_DISCONNECT:
+            case IM_DISCONNECT:
+                $this->SendDebug(__FUNCTION__, 'LMNB API parent disconnected.', 0);
+                $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+                $this->SetStatus(self::STATUS_PARENT_MISSING);
+                break;
+        }
+    }
+
+    /**
+     * RequestAction
+     *
+     * Verarbeitet eine Aktion aus Visualisierung oder Variablenbedienung.
+     *
+     * Ordnet den Ident einer unterstützten Aktion zu, validiert den Wert und führt die passende Moduloperation aus.
+     *
+     * @param string $Ident Ident der auszuführenden Aktion
+     * @param mixed $Value Übergebener Aktionswert
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::RequestAction()
+     *
+     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
+     */
+    public function RequestAction(string $Ident, mixed $Value): void
+    {
+        switch ($Ident) {
+            case self::ACTION_PARENT_CONNECTION:
+                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+                $this->initializeParentConnection();
+                break;
+
+            default:
+                throw new InvalidArgumentException('Invalid action: ' . $Ident);
+        }
+    }
+
+    /**
+     * ApplyChanges
+     *
+     * Übernimmt die aktuelle Instanzkonfiguration.
+     *
+     * Aktualisiert nach Konfigurationsänderungen den Modulzustand, die Timer, Variablen und Verbindungen.
+     *
+     * @return void Kein Rückgabewert
+     *
+     * @see \IPSModule::ApplyChanges()
+     */
+    public function ApplyChanges(): void
+    {
+        parent::ApplyChanges();
+
+        $this->registerReportHook();
+        $this->RegisterMessage(0, IPS_KERNELSTARTED);
+        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+        $this->RegisterMessage($this->InstanceID, IM_CONNECT);
+        $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
+
+        $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+        $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+        $this->SetSummary('Berlin');
+        $this->maintainVariables();
+        $this->synchronizeReportConfiguration();
+
+        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
+            $this->clearWarningState();
+        }
+
+        // During kernel start and repository/module updates the parent interface can
+        // temporarily be unavailable although the connection ID already exists.
+        // Never communicate with the parent from ApplyChanges itself. Initialization
+        // is deferred until KR_READY and after the data-flow interface has reconnected.
+        if (IPS_GetKernelRunlevel() !== KR_READY) {
+            return;
+        }
+
+        if (!$this->hasParent()) {
+            $this->SetStatus(self::STATUS_PARENT_MISSING);
+            return;
+        }
+
+        $this->scheduleParentConnectionCheck();
+    }
+
+    /**
+     * UpdateOverviewMessage
+     *
+     * Aktualisiert die Übersicht und liefert einen Ergebnistext.
+     *
+     * Startet eine sofortige Aktualisierung der berlinweiten Übersicht und gibt eine übersetzte Erfolgs- oder
+     * Fehlermeldung für das Konfigurationsformular zurück.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    public function UpdateOverviewMessage(): string
+    {
+        return $this->UpdateOverview()
+            ? $this->Translate('Overview updated successfully.')
+            : $this->Translate('The overview could not be updated. Please check the module status and debug output.');
+    }
+
+    /**
+     * UpdateReportsMessage
+     *
+     * Aktualisiert die Berichte und liefert einen Ergebnistext.
+     *
+     * Prüft die Berichtskonfiguration, startet eine sofortige Neuerzeugung der aktivierten Berichte und gibt eine
+     * übersetzte Rückmeldung zurück.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    public function UpdateReportsMessage(): string
+    {
+        if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
+            return $this->Translate('Daily and monthly reports are disabled.');
+        }
+
+        if (!$this->ReadPropertyBoolean('DailyReportEnabled') && !$this->ReadPropertyBoolean('MonthlyReportEnabled')) {
+            return $this->Translate('No report type is enabled.');
+        }
+
+        return $this->UpdateReports()
+            ? $this->Translate('Daily and monthly reports updated successfully.')
+            : $this->Translate('The reports could not be updated completely. Please check the debug output.');
+    }
+
+    /**
+     * UpdateReports
+     *
+     * Aktualisiert Tages- und Monatsberichte.
+     *
+     * Erzeugt die aktivierten Berichte unabhängig von der regulären Fälligkeitsprüfung neu.
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
+    public function UpdateReports(): bool
+    {
+        if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
+            return false;
+        }
+
+        if (!$this->isParentReadyForRequests()) {
+            $this->SetStatus(self::STATUS_PARENT_MISSING);
+            return false;
+        }
+
+        try {
+            $stationData = $this->requestApi('GetStations');
+
+            return $this->updateReportsIfDue($stationData, true);
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            return false;
+        }
+    }
+
+    /**
+     * SendTestWarning
+     *
+     * Sendet eine Testwarnung.
+     *
+     * Prüft die Benachrichtigungskonfiguration mit einer kontrollierten Testmeldung ohne Warnzustände zu verändern.
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    public function SendTestWarning(): string
+    {
+        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
+            return $this->Translate('Overview warnings are disabled.');
+        }
+
+        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
+        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
+            return $this->Translate('No valid tile visualization has been selected.');
+        }
+
+        $sent = $this->postWarningNotification(
+            $this->Translate('LMNB test'),
+            $this->Translate('Test notification for the Berlin air-quality overview.'),
+            false
+        );
+
+        return $sent
+            ? $this->Translate('The test notification was sent successfully.')
+            : $this->Translate('The test notification could not be sent. Please check the selected visualization and debug output.');
+    }
+
+    /**
+     * UpdateOverview
+     *
+     * Aktualisiert die berlinweite Luftqualitätsübersicht.
+     *
+     * Ruft LQI-, Stations-, Meldungs- und Überschreitungsdaten ab und schreibt daraus die Status- und HTML-Ausgaben.
+     *
+     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     */
+    public function UpdateOverview(): bool
+    {
+        if (!$this->isParentReadyForRequests()) {
+            $this->SetStatus(self::STATUS_PARENT_MISSING);
+            return false;
+        }
+
+        try {
+            $stationData = $this->requestApi('GetStations');
+            $lqiData = $this->requestApi('GetLQIData');
+            $alertData = $this->requestApi('GetAlerts');
+            $exceedanceDefinitionData = $this->requestApi('GetExceeds');
+            $exceedanceData = $this->requestApi('GetExceedsData');
+            $componentData = $this->requestApi('GetComponents');
+            $coreData = $this->requestApi('GetCores');
+
+            $stationMap = $this->buildStationMap($stationData);
+            $summary = array_merge(
+                $this->buildOverviewSummary($lqiData, $stationMap),
+                $this->buildAlertSummary($alertData),
+                $this->buildExceedanceSummary(
+                    $exceedanceData,
+                    $this->buildExceedanceDefinitionMap($exceedanceDefinitionData),
+                    $stationMap
+                ),
+                $this->buildPollutantComparisonSummary($stationData),
+                $this->buildComponentCatalogSummary($componentData, $coreData)
+            );
+
+            $this->SendDebug(
+                'LQISummary',
+                sprintf(
+                    '%d API rows, %d evaluated stations, %d indeterminate stations, highest LQI %d',
+                    count($this->normalizeRows($lqiData)),
+                    $summary['evaluatedStations'],
+                    $summary['indeterminateStations'],
+                    $summary['airQualityIndex']
+                ),
+                0
+            );
+
+            $this->SendDebug(
+                'NoticeAndExceedanceSummary',
+                sprintf(
+                    '%d notices, %d stations with exceedances, %d exceedance series, %d permitted counts exceeded',
+                    $summary['alertCount'],
+                    $summary['exceedanceStations'],
+                    $summary['exceedanceSeries'],
+                    $summary['exceededAllowedCounts']
+                ),
+                0
+            );
+
+            $this->SendDebug(
+                'PollutantComparisonSummary',
+                sprintf(
+                    '%d selected components, %d components with current values, %d distinct stations',
+                    $summary['comparisonSelectedComponents'],
+                    $summary['comparisonAvailableComponents'],
+                    $summary['comparisonStationCount']
+                ),
+                0
+            );
+
+            $this->SendDebug(
+                'ComponentCatalogSummary',
+                sprintf(
+                    '%d core components, %d measurement series, %d measurement periods',
+                    $summary['catalogCoreCount'],
+                    $summary['catalogSeriesCount'],
+                    $summary['catalogPeriodCount']
+                ),
+                0
+            );
+
+            if ($summary['evaluatedStations'] === 0 && $summary['indeterminateStations'] === 0) {
+                $this->SetStatus(self::STATUS_NO_DATA);
+                return false;
+            }
+
+            $this->writeSummaryValues($summary);
+            $this->evaluateWarnings($summary, true);
+            $this->SetStatus(IS_ACTIVE);
+
+            try {
+                $this->updateReportsIfDue($stationData, false);
+            } catch (Throwable $reportException) {
+                $this->SendDebug(
+                    'ReportUpdate',
+                    sprintf('%s: %s', $reportException::class, $reportException->getMessage()),
+                    0
+                );
+            }
+
+            return true;
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->SetStatus($this->statusForException($exception));
+
+            return false;
+        }
     }
 
     /**
@@ -547,338 +877,6 @@ class LMNBUebersicht extends IPSModuleStrict
     {
         $attribute = $reportType === 'monthly' ? 'MonthlyReportData' : 'DailyReportData';
         $this->WriteAttributeString($attribute, '{}');
-    }
-
-        /**
-     * MessageSink
-     *
-     * Verarbeitet registrierte Symcon-Systemmeldungen.
-     *
-     * Reagiert auf Kernel- und Verbindungsereignisse und passt Timer sowie Modulstatus entsprechend an.
-     *
-     * @param int $TimeStamp Zeitstempel der Symcon-Nachricht
-     * @param int $SenderID Objekt-ID des Absenders
-     * @param int $Message Symcon-Nachrichtencode
-     * @param array $Data Zusatzdaten der Symcon-Nachricht
-     *
-     * @return void Kein Rückgabewert
-     *
-     * @see \IPSModule::MessageSink()
-     */
-    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
-    {
-        switch ($Message) {
-            case IPS_KERNELSTARTED:
-                $this->SendDebug(__FUNCTION__, 'Symcon kernel is ready.', 0);
-                $this->scheduleParentConnectionCheck();
-                break;
-
-            case FM_CONNECT:
-            case IM_CONNECT:
-                $this->SendDebug(__FUNCTION__, 'LMNB data-flow interface is available.', 0);
-                $this->scheduleParentConnectionCheck();
-                break;
-
-            case FM_DISCONNECT:
-            case IM_DISCONNECT:
-                $this->SendDebug(__FUNCTION__, 'LMNB API parent disconnected.', 0);
-                $this->SetTimerInterval(self::TIMER_UPDATE, 0);
-                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
-                $this->SetStatus(self::STATUS_PARENT_MISSING);
-                break;
-        }
-    }
-
-    /**
-     * RequestAction
-     *
-     * Verarbeitet eine Aktion aus Visualisierung oder Variablenbedienung.
-     *
-     * Ordnet den Ident einer unterstützten Aktion zu, validiert den Wert und führt die passende Moduloperation aus.
-     *
-     * @param string $Ident Ident der auszuführenden Aktion
-     * @param mixed $Value Übergebener Aktionswert
-     *
-     * @return void Kein Rückgabewert
-     *
-     * @see \IPSModule::RequestAction()
-     *
-     * @throws \InvalidArgumentException Bei ungültigen Eingabeparametern oder Aktionen
-     */
-    public function RequestAction(string $Ident, mixed $Value): void
-    {
-        switch ($Ident) {
-            case self::ACTION_PARENT_CONNECTION:
-                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
-                $this->initializeParentConnection();
-                break;
-
-            default:
-                throw new InvalidArgumentException('Invalid action: ' . $Ident);
-        }
-    }
-
-    /**
-     * ApplyChanges
-     *
-     * Übernimmt die aktuelle Instanzkonfiguration.
-     *
-     * Aktualisiert nach Konfigurationsänderungen den Modulzustand, die Timer, Variablen und Verbindungen.
-     *
-     * @return void Kein Rückgabewert
-     *
-     * @see \IPSModule::ApplyChanges()
-     */
-    public function ApplyChanges(): void
-    {
-        parent::ApplyChanges();
-
-        $this->registerReportHook();
-        $this->RegisterMessage(0, IPS_KERNELSTARTED);
-        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
-        $this->RegisterMessage($this->InstanceID, IM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
-
-        $this->SetTimerInterval(self::TIMER_UPDATE, 0);
-        $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
-        $this->SetSummary('Berlin');
-        $this->maintainVariables();
-        $this->synchronizeReportConfiguration();
-
-        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
-            $this->clearWarningState();
-        }
-
-        // During kernel start and repository/module updates the parent interface can
-        // temporarily be unavailable although the connection ID already exists.
-        // Never communicate with the parent from ApplyChanges itself. Initialization
-        // is deferred until KR_READY and after the data-flow interface has reconnected.
-        if (IPS_GetKernelRunlevel() !== KR_READY) {
-            return;
-        }
-
-        if (!$this->hasParent()) {
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-            return;
-        }
-
-        $this->scheduleParentConnectionCheck();
-    }
-
-    /**
-     * UpdateOverviewMessage
-     *
-     * Aktualisiert die Übersicht und liefert einen Ergebnistext.
-     *
-     * Startet eine sofortige Aktualisierung der berlinweiten Übersicht und gibt eine übersetzte Erfolgs- oder
-     * Fehlermeldung für das Konfigurationsformular zurück.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    public function UpdateOverviewMessage(): string
-    {
-        return $this->UpdateOverview()
-            ? $this->Translate('Overview updated successfully.')
-            : $this->Translate('The overview could not be updated. Please check the module status and debug output.');
-    }
-
-    /**
-     * UpdateReportsMessage
-     *
-     * Aktualisiert die Berichte und liefert einen Ergebnistext.
-     *
-     * Prüft die Berichtskonfiguration, startet eine sofortige Neuerzeugung der aktivierten Berichte und gibt eine
-     * übersetzte Rückmeldung zurück.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    public function UpdateReportsMessage(): string
-    {
-        if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
-            return $this->Translate('Daily and monthly reports are disabled.');
-        }
-
-        if (!$this->ReadPropertyBoolean('DailyReportEnabled') && !$this->ReadPropertyBoolean('MonthlyReportEnabled')) {
-            return $this->Translate('No report type is enabled.');
-        }
-
-        return $this->UpdateReports()
-            ? $this->Translate('Daily and monthly reports updated successfully.')
-            : $this->Translate('The reports could not be updated completely. Please check the debug output.');
-    }
-
-    /**
-     * UpdateReports
-     *
-     * Aktualisiert Tages- und Monatsberichte.
-     *
-     * Erzeugt die aktivierten Berichte unabhängig von der regulären Fälligkeitsprüfung neu.
-     *
-     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
-     */
-    public function UpdateReports(): bool
-    {
-        if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
-            return false;
-        }
-
-        if (!$this->isParentReadyForRequests()) {
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-            return false;
-        }
-
-        try {
-            $stationData = $this->requestApi('GetStations');
-
-            return $this->updateReportsIfDue($stationData, true);
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            return false;
-        }
-    }
-
-    /**
-     * SendTestWarning
-     *
-     * Sendet eine Testwarnung.
-     *
-     * Prüft die Benachrichtigungskonfiguration mit einer kontrollierten Testmeldung ohne Warnzustände zu verändern.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    public function SendTestWarning(): string
-    {
-        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
-            return $this->Translate('Overview warnings are disabled.');
-        }
-
-        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
-        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
-            return $this->Translate('No valid tile visualization has been selected.');
-        }
-
-        $sent = $this->postWarningNotification(
-            $this->Translate('LMNB test'),
-            $this->Translate('Test notification for the Berlin air-quality overview.'),
-            false
-        );
-
-        return $sent
-            ? $this->Translate('The test notification was sent successfully.')
-            : $this->Translate('The test notification could not be sent. Please check the selected visualization and debug output.');
-    }
-
-    /**
-     * UpdateOverview
-     *
-     * Aktualisiert die berlinweite Luftqualitätsübersicht.
-     *
-     * Ruft LQI-, Stations-, Meldungs- und Überschreitungsdaten ab und schreibt daraus die Status- und HTML-Ausgaben.
-     *
-     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
-     */
-    public function UpdateOverview(): bool
-    {
-        if (!$this->isParentReadyForRequests()) {
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-            return false;
-        }
-
-        try {
-            $stationData = $this->requestApi('GetStations');
-            $lqiData = $this->requestApi('GetLQIData');
-            $alertData = $this->requestApi('GetAlerts');
-            $exceedanceDefinitionData = $this->requestApi('GetExceeds');
-            $exceedanceData = $this->requestApi('GetExceedsData');
-            $componentData = $this->requestApi('GetComponents');
-            $coreData = $this->requestApi('GetCores');
-
-            $stationMap = $this->buildStationMap($stationData);
-            $summary = array_merge(
-                $this->buildOverviewSummary($lqiData, $stationMap),
-                $this->buildAlertSummary($alertData),
-                $this->buildExceedanceSummary(
-                    $exceedanceData,
-                    $this->buildExceedanceDefinitionMap($exceedanceDefinitionData),
-                    $stationMap
-                ),
-                $this->buildPollutantComparisonSummary($stationData),
-                $this->buildComponentCatalogSummary($componentData, $coreData)
-            );
-
-            $this->SendDebug(
-                'LQISummary',
-                sprintf(
-                    '%d API rows, %d evaluated stations, %d indeterminate stations, highest LQI %d',
-                    count($this->normalizeRows($lqiData)),
-                    $summary['evaluatedStations'],
-                    $summary['indeterminateStations'],
-                    $summary['airQualityIndex']
-                ),
-                0
-            );
-
-            $this->SendDebug(
-                'NoticeAndExceedanceSummary',
-                sprintf(
-                    '%d notices, %d stations with exceedances, %d exceedance series, %d permitted counts exceeded',
-                    $summary['alertCount'],
-                    $summary['exceedanceStations'],
-                    $summary['exceedanceSeries'],
-                    $summary['exceededAllowedCounts']
-                ),
-                0
-            );
-
-            $this->SendDebug(
-                'PollutantComparisonSummary',
-                sprintf(
-                    '%d selected components, %d components with current values, %d distinct stations',
-                    $summary['comparisonSelectedComponents'],
-                    $summary['comparisonAvailableComponents'],
-                    $summary['comparisonStationCount']
-                ),
-                0
-            );
-
-            $this->SendDebug(
-                'ComponentCatalogSummary',
-                sprintf(
-                    '%d core components, %d measurement series, %d measurement periods',
-                    $summary['catalogCoreCount'],
-                    $summary['catalogSeriesCount'],
-                    $summary['catalogPeriodCount']
-                ),
-                0
-            );
-
-            if ($summary['evaluatedStations'] === 0 && $summary['indeterminateStations'] === 0) {
-                $this->SetStatus(self::STATUS_NO_DATA);
-                return false;
-            }
-
-            $this->writeSummaryValues($summary);
-            $this->evaluateWarnings($summary, true);
-            $this->SetStatus(IS_ACTIVE);
-
-            try {
-                $this->updateReportsIfDue($stationData, false);
-            } catch (Throwable $reportException) {
-                $this->SendDebug(
-                    'ReportUpdate',
-                    sprintf('%s: %s', $reportException::class, $reportException->getMessage()),
-                    0
-                );
-            }
-
-            return true;
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->SetStatus($this->statusForException($exception));
-
-            return false;
-        }
     }
 
     /**
@@ -1309,9 +1307,9 @@ class LMNBUebersicht extends IPSModuleStrict
     private function synchronizeReportConfiguration(): void
     {
         $signature = sha1($this->encodeJson([
-            'enabled' => $this->ReadPropertyBoolean('ReportsEnabled'),
-            'daily' => $this->ReadPropertyBoolean('DailyReportEnabled'),
-            'monthly' => $this->ReadPropertyBoolean('MonthlyReportEnabled'),
+            'enabled'              => $this->ReadPropertyBoolean('ReportsEnabled'),
+            'daily'                => $this->ReadPropertyBoolean('DailyReportEnabled'),
+            'monthly'              => $this->ReadPropertyBoolean('MonthlyReportEnabled'),
             'hour'                 => max(0, min(23, $this->ReadPropertyInteger('ReportUpdateHour'))),
             'components'           => array_keys($this->selectedComparisonComponents()),
             'visualizationTheme'   => $this->ReadPropertyInteger('VisualizationTheme'),
@@ -1522,19 +1520,19 @@ class LMNBUebersicht extends IPSModuleStrict
                 $maximumRecord = $maximumRecords[0];
 
                 $sections[] = [
-                    'core' => $core,
-                    'caption' => $this->Translate($definition['caption']),
-                    'unit' => $definition['unit'],
-                    'digits' => $definition['digits'],
-                    'mean' => array_sum($values) / count($values),
-                    'maximum' => $maximum,
-                    'minimum' => $minimum,
-                    'maximumStation' => $maximumRecord['station'],
-                    'maximumTimestamp' => $maximumRecord['timestamp'],
-                    'worstStations' => $worstStations,
+                    'core'                => $core,
+                    'caption'             => $this->Translate($definition['caption']),
+                    'unit'                => $definition['unit'],
+                    'digits'              => $definition['digits'],
+                    'mean'                => array_sum($values) / count($values),
+                    'maximum'             => $maximum,
+                    'minimum'             => $minimum,
+                    'maximumStation'      => $maximumRecord['station'],
+                    'maximumTimestamp'    => $maximumRecord['timestamp'],
+                    'worstStations'       => $worstStations,
                     'worstStationAverage' => $highestStationAverage,
-                    'stationCount' => count($stationAverages),
-                    'dataPointCount' => count($records)
+                    'stationCount'        => count($stationAverages),
+                    'dataPointCount'      => count($records)
                 ];
                 $totalDataPoints += count($records);
             } catch (Throwable $exception) {
@@ -1566,16 +1564,16 @@ class LMNBUebersicht extends IPSModuleStrict
         }
 
         return [
-            'start' => $start->getTimestamp(),
-            'end' => $end->getTimestamp(),
-            'generatedAt' => time(),
-            'period' => $period,
-            'components' => $sections,
+            'start'                 => $start->getTimestamp(),
+            'end'                   => $end->getTimestamp(),
+            'generatedAt'           => time(),
+            'period'                => $period,
+            'components'            => $sections,
             'unavailableComponents' => array_values(array_unique($unavailableComponents)),
-            'stationCount' => count($allStations),
-            'dataPointCount' => $totalDataPoints,
-            'worstStations' => $overallWorstStations,
-            'lqi' => $lqi
+            'stationCount'          => count($allStations),
+            'dataPointCount'        => $totalDataPoints,
+            'worstStations'         => $overallWorstStations,
+            'lqi'                   => $lqi
         ];
     }
 
@@ -1666,8 +1664,8 @@ class LMNBUebersicht extends IPSModuleStrict
             if (!isset($groups[$bucket]) || $value > $groups[$bucket]['value']) {
                 $groups[$bucket] = [
                     'timestamp' => $timestamp,
-                    'value' => $value,
-                    'stations' => [$station]
+                    'value'     => $value,
+                    'stations'  => [$station]
                 ];
             } elseif ($value === $groups[$bucket]['value']) {
                 $groups[$bucket]['stations'][] = $station;
@@ -1686,17 +1684,17 @@ class LMNBUebersicht extends IPSModuleStrict
         foreach ($groups as $group) {
             $points[] = [
                 'timestamp' => (int) $group['timestamp'],
-                'value' => (int) $group['value'],
-                'stations' => array_values(array_unique($group['stations']))
+                'value'     => (int) $group['value'],
+                'stations'  => array_values(array_unique($group['stations']))
             ];
         }
 
         return [
-            'available' => $points !== [],
-            'maximum' => $maximum,
+            'available'     => $points !== [],
+            'maximum'       => $maximum,
             'worstStations' => array_values(array_unique($worstStations)),
-            'points' => $points,
-            'recordCount' => $recordCount
+            'points'        => $points,
+            'recordCount'   => $recordCount
         ];
     }
 
@@ -1719,9 +1717,9 @@ class LMNBUebersicht extends IPSModuleStrict
         DateTimeImmutable $end
     ): array {
         $parameters = [
-            'timespan' => 'custom',
+            'timespan'     => 'custom',
             'stationgroup' => 'all',
-            'start' => [
+            'start'        => [
                 'date' => $start->format('d.m.Y'),
                 'hour' => $start->format('H')
             ],
@@ -1795,9 +1793,9 @@ class LMNBUebersicht extends IPSModuleStrict
             $key = $stationCode . '|' . $timestamp;
             $records[$key] = [
                 'stationCode' => $stationCode,
-                'station' => $activeStations[$stationCode] ?? $this->stationLabel($stationCode, ''),
-                'value' => $value,
-                'timestamp' => $timestamp
+                'station'     => $activeStations[$stationCode] ?? $this->stationLabel($stationCode, ''),
+                'value'       => $value,
+                'timestamp'   => $timestamp
             ];
         }
 
@@ -2182,7 +2180,7 @@ class LMNBUebersicht extends IPSModuleStrict
                 'info', 'information' => $this->Translate('Information'),
                 'warning', 'warn'     => $this->Translate('Warning'),
                 'error', 'danger'     => $this->Translate('Error'),
-                default              => $this->Translate('Notice')
+                default               => $this->Translate('Notice')
             };
 
             $title = $this->htmlToPlainText($this->stringValue($alert['title'] ?? null));
@@ -2386,7 +2384,8 @@ class LMNBUebersicht extends IPSModuleStrict
         natcasesort($exceededDetails);
         usort(
             $records,
-            static function (array $left, array $right): int {
+            static function (array $left, array $right): int
+            {
                 $groupOrder = strnatcasecmp(
                     (string) $left['pollutant'] . (string) $left['periodCaption'],
                     (string) $right['pollutant'] . (string) $right['periodCaption']
@@ -2649,7 +2648,8 @@ class LMNBUebersicht extends IPSModuleStrict
 
         uksort(
             $catalog,
-            static function (string $left, string $right): int {
+            static function (string $left, string $right): int
+            {
                 $order = array_keys(self::COMPARISON_COMPONENTS);
                 $leftPosition = array_search($left, $order, true);
                 $rightPosition = array_search($right, $order, true);
@@ -3010,19 +3010,16 @@ class LMNBUebersicht extends IPSModuleStrict
     private function catalogPeriodCaption(string $period): string
     {
         return match (strtolower(trim($period))) {
-            '1h'        => $this->Translate('Hourly values'),
-            '8h', '8hg' => $this->Translate('Rolling 8-hour values'),
-            '24h', '1d' => $this->Translate('Daily values'),
-            '24hg'      => $this->Translate('Rolling 24-hour values'),
-            '1m'        => $this->Translate('Monthly values'),
+            '1h'          => $this->Translate('Hourly values'),
+            '8h', '8hg'   => $this->Translate('Rolling 8-hour values'),
+            '24h', '1d'   => $this->Translate('Daily values'),
+            '24hg'        => $this->Translate('Rolling 24-hour values'),
+            '1m'          => $this->Translate('Monthly values'),
             '12m', '12mg' => $this->Translate('Rolling 12-month values'),
-            '1y'        => $this->Translate('Annual values'),
-            default     => strtoupper(trim($period))
+            '1y'          => $this->Translate('Annual values'),
+            default       => strtoupper(trim($period))
         };
     }
-
-
-
 
     /**
      * selectedComparisonComponents
@@ -3182,7 +3179,8 @@ class LMNBUebersicht extends IPSModuleStrict
         $records = array_values($latestByStation);
         usort(
             $records,
-            static function (array $left, array $right): int {
+            static function (array $left, array $right): int
+            {
                 $valueOrder = $right['value'] <=> $left['value'];
                 if ($valueOrder !== 0) {
                     return $valueOrder;
@@ -3223,19 +3221,6 @@ class LMNBUebersicht extends IPSModuleStrict
 
         return null;
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     /**
      * normalizeSimpleRows
@@ -3284,7 +3269,8 @@ class LMNBUebersicht extends IPSModuleStrict
 
         $text = preg_replace_callback(
             '~<a\b[^>]*\bhref\s*=\s*(["\'])(.*?)\1[^>]*>(.*?)</a>~isu',
-            static function (array $matches): string {
+            static function (array $matches): string
+            {
                 $caption = trim(strip_tags($matches[3]));
                 $url = trim($matches[2]);
 
@@ -4543,7 +4529,7 @@ class LMNBUebersicht extends IPSModuleStrict
         return array_values(array_unique($result));
     }
 
-        /**
+    /**
      * initializeParentConnection
      *
      * Initialisiert die Verbindung zum LMNB-API-Parent.
@@ -4567,4 +4553,4 @@ class LMNBUebersicht extends IPSModuleStrict
         $this->UpdateOverview();
     }
 
-                        }
+}

@@ -318,7 +318,8 @@ trait LMNBStationVisualization
 
         uksort(
             $summaries,
-            static function (string $left, string $right): int {
+            static function (string $left, string $right): int
+            {
                 $leftPosition = array_search($left, self::COMPONENT_ORDER, true);
                 $rightPosition = array_search($right, self::COMPONENT_ORDER, true);
                 $leftPosition = $leftPosition === false ? PHP_INT_MAX : $leftPosition;
@@ -654,13 +655,13 @@ trait LMNBStationVisualization
     private function componentPeriodCaption(string $period): string
     {
         return $this->Translate(match (strtolower($period)) {
-            '1h'  => 'Hourly values',
-            '8h'  => '8-hour values',
+            '1h'        => 'Hourly values',
+            '8h'        => '8-hour values',
             '24h', '1d' => 'Daily values',
-            '1m'  => 'Monthly values',
-            '12m' => '12-month values',
-            '1y'  => 'Annual values',
-            default => strtoupper($period)
+            '1m'        => 'Monthly values',
+            '12m'       => '12-month values',
+            '1y'        => 'Annual values',
+            default     => strtoupper($period)
         });
     }
 
@@ -678,13 +679,13 @@ trait LMNBStationVisualization
     private function periodSortValue(string $period): int
     {
         return match (strtolower($period)) {
-            '1h'  => 10,
-            '8h'  => 20,
+            '1h'        => 10,
+            '8h'        => 20,
             '24h', '1d' => 30,
-            '1m'  => 40,
-            '12m' => 50,
-            '1y'  => 60,
-            default => 100
+            '1m'        => 40,
+            '12m'       => 50,
+            '1y'        => 60,
+            default     => 100
         };
     }
 
@@ -723,8 +724,7 @@ trait LMNBStationVisualization
         array $series,
         array $preset,
         string $presetKey
-    ): string
-    {
+    ): string {
         return $this->buildHistoryWebContentDocument(
             $this->buildHistoryContent($station, $components, $series, $preset, $presetKey, true)
         );
@@ -1107,8 +1107,7 @@ trait LMNBStationVisualization
         string $message,
         string $notice = '',
         bool $interactive = true
-    ): string
-    {
+    ): string {
         $stationName = $this->stringValue($station['name'] ?? null, $this->ReadPropertyString('StationCode'));
         $noticeHtml = $notice !== ''
             ? '<div class="lmnb-history-notice" role="status">' . $this->escapeHtml($notice) . '</div>'
@@ -1146,8 +1145,7 @@ trait LMNBStationVisualization
         array $preset,
         array $components,
         array $series
-    ): void
-    {
+    ): void {
         $this->WriteAttributeString(
             'HistoryVisualizationCache',
             $this->encodeJson(
@@ -1538,7 +1536,7 @@ trait LMNBStationVisualization
     private function buildHistoryWebContentDocument(string $content): string
     {
         return strtr($this->visualizationAsset('history-web-content.html'), [
-            '{{THEME_SCRIPT}}'    => $this->visualizationThemeScript(),
+            '{{THEME_SCRIPT}}'      => $this->visualizationThemeScript(),
             '{{HISTORY_CSS}}'       => $this->historyCss(),
             '{{HISTORY_SCRIPT}}'    => $this->historyVisualizationScript(),
             '{{INITIAL_CONTENT}}'   => $content,
@@ -1601,10 +1599,10 @@ trait LMNBStationVisualization
     private function historyPeriodCaption(string $period): string
     {
         return match ($period) {
-            '1h'  => 'Hourly values',
-            '24h' => 'Daily values',
-            '1m'  => 'Monthly values',
-            '1y'  => 'Annual values',
+            '1h'    => 'Hourly values',
+            '24h'   => 'Daily values',
+            '1m'    => 'Monthly values',
+            '1y'    => 'Annual values',
             default => $period
         };
     }
@@ -1643,10 +1641,10 @@ trait LMNBStationVisualization
     private function formatHistoryTimestamp(int $timestamp, string $period): string
     {
         return match ($period) {
-            '1h'  => date('d.m. H:i', $timestamp),
-            '24h' => date('d.m.Y', $timestamp),
-            '1m'  => date('m/Y', $timestamp),
-            '1y'  => date('Y', $timestamp),
+            '1h'    => date('d.m. H:i', $timestamp),
+            '24h'   => date('d.m.Y', $timestamp),
+            '1m'    => date('m/Y', $timestamp),
+            '1y'    => date('Y', $timestamp),
             default => date('d.m.Y H:i', $timestamp)
         };
     }
@@ -1675,4 +1673,4 @@ trait LMNBStationVisualization
         return $formatted;
     }
 
-        }
+}

@@ -35,7 +35,7 @@ class IPSModuleStrict
     {
         return match ($name) {
             'StationMetadata' => '{"code":"mc042","name":"042 Neukölln"}',
-            default => '{}'
+            default           => '{}'
         };
     }
 
@@ -68,13 +68,13 @@ $historyMethod->setAccessible(true);
     $station,
     [
         'pm10' => [
-            'caption' => 'Particulate matter PM10',
-            'unit' => 'µg/m³',
+            'caption'       => 'Particulate matter PM10',
+            'unit'          => 'µg/m³',
             'decimalPoints' => 0
         ],
         'co' => [
-            'caption' => 'Carbon monoxide (CO)',
-            'unit' => 'mg/m³',
+            'caption'       => 'Carbon monoxide (CO)',
+            'unit'          => 'mg/m³',
             'decimalPoints' => 1
         ]
     ],
@@ -106,36 +106,36 @@ $start = (new DateTimeImmutable('2026-07-22 00:00:00', new DateTimeZone('Europe/
 $end = (new DateTimeImmutable('2026-07-22 23:59:59', new DateTimeZone('Europe/Berlin')))->getTimestamp();
 
 [$reportFilename, $reportCsv] = $reportMethod->invoke($overview, 'daily', [
-    'start' => $start,
-    'end' => $end,
-    'generatedAt' => $end + 3600,
-    'stationCount' => 2,
-    'dataPointCount' => 48,
-    'worstStations' => ['042 Neukölln'],
+    'start'                 => $start,
+    'end'                   => $end,
+    'generatedAt'           => $end + 3600,
+    'stationCount'          => 2,
+    'dataPointCount'        => 48,
+    'worstStations'         => ['042 Neukölln'],
     'unavailableComponents' => ['Benzene'],
-    'components' => [[
-        'core' => 'pm10',
-        'caption' => 'Particulate matter PM10',
-        'unit' => 'µg/m³',
-        'digits' => 0,
-        'mean' => 14.25,
-        'maximum' => 28.0,
-        'minimum' => 5.0,
-        'maximumStation' => '042 Neukölln',
-        'maximumTimestamp' => $start + 12 * 3600,
-        'worstStations' => ['042 Neukölln'],
+    'components'            => [[
+        'core'                => 'pm10',
+        'caption'             => 'Particulate matter PM10',
+        'unit'                => 'µg/m³',
+        'digits'              => 0,
+        'mean'                => 14.25,
+        'maximum'             => 28.0,
+        'minimum'             => 5.0,
+        'maximumStation'      => '042 Neukölln',
+        'maximumTimestamp'    => $start + 12 * 3600,
+        'worstStations'       => ['042 Neukölln'],
         'worstStationAverage' => 16.5,
-        'stationCount' => 2,
-        'dataPointCount' => 48
+        'stationCount'        => 2,
+        'dataPointCount'      => 48
     ]],
     'lqi' => [
-        'available' => true,
-        'maximum' => 4,
+        'available'     => true,
+        'maximum'       => 4,
         'worstStations' => ['042 Neukölln'],
-        'points' => [[
+        'points'        => [[
             'timestamp' => $start + 12 * 3600,
-            'value' => 4,
-            'stations' => ['042 Neukölln']
+            'value'     => 4,
+            'stations'  => ['042 Neukölln']
         ]]
     ]
 ]);
