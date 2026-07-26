@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Burki24\SymconModuleHelper\ConfigurationFormHelper;
+use Burki24\SymconModuleHelper\VariablePresentationHelper;
 
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
+require_once __DIR__ . '/../libs/helper/VariablePresentationHelper.php';
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
@@ -19,7 +21,7 @@ class LMNBStation extends IPSModuleStrict
     use SymconValueSupport;
     use SymconDateSupport;
     use ConfigurationFormHelper;
-    use SymconPresentationSupport;
+    use VariablePresentationHelper;
     use SymconVisualizationSupport;
     use SymconVisualizationAssetSupport;
     use SymconHttpSupport;

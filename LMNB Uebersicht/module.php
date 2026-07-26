@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Burki24\SymconModuleHelper\VariablePresentationHelper;
+
+require_once __DIR__ . '/../libs/helper/VariablePresentationHelper.php';
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
@@ -14,7 +17,7 @@ class LMNBUebersicht extends IPSModuleStrict
     use LMNBConnectedApiClientSupport;
     use LMNBWarningSupport;
     use SymconValueSupport;
-    use SymconPresentationSupport;
+    use VariablePresentationHelper;
     use SymconVisualizationSupport;
     use SymconVisualizationAssetSupport;
     use SymconHttpSupport;

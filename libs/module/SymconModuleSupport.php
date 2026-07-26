@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helper/VariablePresentationHelper.php';
-
 /**
  * SymconModulePathSupport
  *
@@ -175,24 +173,6 @@ trait SymconDateSupport
             return $value;
         }
     }
-}
-/**
- * SymconPresentationSupport
- *
- * Stellt die bestehende LMNB-Schnittstelle für Variablendarstellungen bereit und
- * delegiert die Implementierung an den gemeinsamen VariablePresentationHelper.
- *
- * Neue Module sollten den gemeinsamen Helper direkt verwenden. LMNB Station und
- * LMNB Übersicht behalten zunächst den vorhandenen Trait-Namen, damit die
- * Umstellung ohne Änderungen an den Modulen selbst erfolgt.
- */
-trait SymconPresentationSupport
-{
-    use \Burki24\SymconModuleHelper\VariablePresentationHelper;
-
-    // Compatibility marker for the existing LMNB regression checks. The actual
-    // implementation is provided by VariablePresentationHelper above.
-    // private function webContentPresentation(): array
 }
 /**
  * SymconVisualizationAssetSupport

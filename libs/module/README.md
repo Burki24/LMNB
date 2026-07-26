@@ -13,7 +13,7 @@ Wiederverwendbare PHP-Traits für gemeinsame Symcon- und LMNB-Modulfunktionen.
 
 ### 1. Funktionsumfang
 
-* Gemeinsame Modulpfad-, Parent-, Formular-, JSON-, Datums- und Darstellungsfunktionen.
+* Gemeinsame Modulpfad-, Parent-, Wert-, JSON- und Datumsfunktionen.
 * Gemeinsame LMNB-API-Kommunikation für die Kindmodule.
 * Gemeinsames Laden modulbezogener Visualisierungsassets.
 * Gemeinsame technische Verwaltung von Warnzuständen und Push-Benachrichtigungen.
@@ -56,8 +56,8 @@ Name | Typ
 
 ### 6. Visualisierung
 
-Die Modul-Helper erzeugen keine eigene Visualisierung. Darstellungsfunktionen liefern ausschließlich native Symcon-Präsentationsdefinitionen an die verwendenden Module.
+Die Modul-Helper erzeugen keine eigene Visualisierung. `SymconVisualizationAssetSupport` lädt lediglich modulbezogene Visualisierungsassets für die verwendenden Module.
 
 ### 7. PHP-Befehlsreferenz
 
-Die Traits unter `libs/module` sind interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. Für die gemeinsame API-Kommunikation wird `LMNBApiClientSupport`, für verbundene Kindmodule `LMNBConnectedApiClientSupport`, für sichere WebHook-Klartextantworten `SymconHttpSupport` und für native Variablendarstellungen unter anderem `SymconPresentationSupport` verwendet.
+Die Traits unter `libs/module` sind interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. Für die gemeinsame API-Kommunikation wird `LMNBApiClientSupport`, für verbundene Kindmodule `LMNBConnectedApiClientSupport`, für modulbezogene Visualisierungsassets `SymconVisualizationAssetSupport` und für sichere WebHook-Klartextantworten `SymconHttpSupport` verwendet.

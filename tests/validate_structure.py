@@ -37,12 +37,14 @@ MODULE_README_REQUIRED_MARKERS = [
 REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'LMNB Station': {
         'module.php': [
+            "../libs/helper/VariablePresentationHelper.php",
             "../libs/visualization/SymconVisualization.php",
             "../libs/export/SymconCsvExport.php",
             "../libs/module/SymconModuleSupport.php",
             "../libs/module/LMNBModuleSupport.php",
             'use LMNBConnectedApiClientSupport;',
             'use LMNBWarningSupport;',
+            'use VariablePresentationHelper;',
             "'StationInfoHtml'",
             "'VisualizationTheme'",
             '$this->maintainVariables([]);',
@@ -119,12 +121,14 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     },
     'LMNB Uebersicht': {
         'module.php': [
+            "../libs/helper/VariablePresentationHelper.php",
             "../libs/visualization/SymconVisualization.php",
             "../libs/export/SymconCsvExport.php",
             "../libs/module/SymconModuleSupport.php",
             "../libs/module/LMNBModuleSupport.php",
             'use LMNBConnectedApiClientSupport;',
             'use LMNBWarningSupport;',
+            'use VariablePresentationHelper;',
             'visualization/OverviewVisualization.php',
             "'VisualizationTheme'",
             "'ReportsEnabled'",
@@ -188,11 +192,9 @@ LIBRARY_HELPER_MARKERS = {
         'trait SymconParentSupport',
         'trait SymconValueSupport',
         'trait SymconDateSupport',
-        'trait SymconPresentationSupport',
         'trait SymconVisualizationAssetSupport',
         'trait SymconVisualizationSupport',
         'trait SymconHttpSupport',
-        'private function webContentPresentation(): array',
         'private function visualizationAsset(string $filename): string',
         'private function escapeHtml(string $value): string',
         'private function sendPlainTextResponse(int $statusCode, string $message): void',
@@ -210,7 +212,7 @@ LIBRARY_HELPER_MARKERS = {
         '### 1. Funktionsumfang',
         'libs/module',
         'LMNBApiClientSupport',
-        'SymconPresentationSupport',
+        'SymconVisualizationAssetSupport',
         '### 7. PHP-Befehlsreferenz',
     ],
     'libs/helper/ConfigurationFormHelper.php': [
@@ -219,10 +221,20 @@ LIBRARY_HELPER_MARKERS = {
         'protected function LoadConfigurationForm(): array',
         'protected function EncodeConfigurationForm(array $form): string',
     ],
+    'libs/helper/VariablePresentationHelper.php': [
+        '@version 1.0.0',
+        'trait VariablePresentationHelper',
+        'protected function BooleanPresentation(',
+        'protected function TextPresentation(',
+        'protected function WebContentPresentation(',
+        'protected function DateTimePresentation(',
+    ],
     'libs/helper/README.md': [
         'Burki24/Symcon_ModuleHelper',
         'ConfigurationFormHelper.php',
         'fa87dd4c67f43a3838fe87110387e4c1a1b98685c13403eeb52c189246045678',
+        'VariablePresentationHelper.php',
+        'ba647c0abad739571be6fac1ab634eb1440ed1e62329b7fea3c0546c0f3c1759',
     ],
     'libs/visualization/SymconVisualization.php': [
         'final class SymconVisualizationHelper',
