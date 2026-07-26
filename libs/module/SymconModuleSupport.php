@@ -34,46 +34,6 @@ trait SymconModulePathSupport
     }
 }
 /**
- * SymconParentSupport
- *
- * Bündelt wiederkehrende Hilfsfunktionen für Parent-Verbindungen von Symcon-Modulen.
- *
- * Der Trait liest die aktuelle ConnectionID der Instanz aus und prüft, ob die
- * zugehörige Parent-Instanz noch vorhanden ist.
- */
-trait SymconParentSupport
-{
-    /**
-     * getParentID
-     *
-     * Ermittelt die Parent-ID der Instanz.
-     *
-     * Liest die aktuelle ConnectionID aus den Instanzinformationen und liefert sie als Ganzzahl zurück.
-     *
-     * @return int Ermittelter Ganzzahlwert
-     */
-    private function getParentID(): int
-    {
-        $instance = IPS_GetInstance($this->InstanceID);
-        return (int) ($instance['ConnectionID'] ?? 0);
-    }
-
-    /**
-     * hasParent
-     *
-     * Prüft, ob eine gültige Parent-Instanz verbunden ist.
-     *
-     * Liest die aktuelle Parent-ID und stellt sicher, dass die referenzierte Symcon-Instanz noch existiert.
-     *
-     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
-     */
-    private function hasParent(): bool
-    {
-        $parentID = $this->getParentID();
-        return $parentID > 0 && IPS_InstanceExists($parentID);
-    }
-}
-/**
  * SymconValueSupport
  *
  * Zentralisiert häufig verwendete Konvertierungs- und Variablenhilfen.

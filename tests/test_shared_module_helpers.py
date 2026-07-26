@@ -9,20 +9,19 @@ CONFIGURATION_FORM_HELPER_PATH = ROOT / 'libs/helper/ConfigurationFormHelper.php
 CONFIGURATION_FORM_HELPER = CONFIGURATION_FORM_HELPER_PATH.read_text(encoding='utf-8')
 VARIABLE_PRESENTATION_HELPER_PATH = ROOT / 'libs/helper/VariablePresentationHelper.php'
 VARIABLE_PRESENTATION_HELPER = VARIABLE_PRESENTATION_HELPER_PATH.read_text(encoding='utf-8')
+PARENT_CONNECTION_HELPER_PATH = ROOT / 'libs/helper/ParentConnectionHelper.php'
+PARENT_CONNECTION_HELPER = PARENT_CONNECTION_HELPER_PATH.read_text(encoding='utf-8')
 STATION = (ROOT / 'LMNB Station/module.php').read_text(encoding='utf-8')
 OVERVIEW = (ROOT / 'LMNB Uebersicht/module.php').read_text(encoding='utf-8')
 CONFIGURATOR = (ROOT / 'LMNB Konfigurator/module.php').read_text(encoding='utf-8')
 
 shared_symcon_markers = [
     'trait SymconModulePathSupport',
-    'trait SymconParentSupport',
     'trait SymconValueSupport',
     'trait SymconDateSupport',
     'trait SymconVisualizationAssetSupport',
     'trait SymconVisualizationSupport',
     'trait SymconHttpSupport',
-    'private function getParentID(): int',
-    'private function hasParent(): bool',
     'private function visualizationAsset(string $filename): string',
     'private function escapeHtml(string $value): string',
     'private function sendPlainTextResponse(int $statusCode, string $message): void',
@@ -33,6 +32,14 @@ for marker in shared_symcon_markers:
 
 if 'trait SymconFormSupport' in SHARED_SYMCON:
     raise SystemExit('Legacy SymconFormSupport is still present in SymconModuleSupport.php')
+
+for marker in [
+    'trait SymconParentSupport',
+    'private function getParentID(): int',
+    'private function hasParent(): bool',
+]:
+    if marker in SHARED_SYMCON:
+        raise SystemExit(f'Legacy parent helper is still present in SymconModuleSupport.php: {marker}')
 
 for marker in [
     'trait SymconPresentationSupport',
@@ -70,6 +77,33 @@ for marker in variable_presentation_helper_markers:
 expected_variable_presentation_helper_sha256 = 'ba647c0abad739571be6fac1ab634eb1440ed1e62329b7fea3c0546c0f3c1759'
 if sha256(VARIABLE_PRESENTATION_HELPER_PATH.read_bytes()).hexdigest() != expected_variable_presentation_helper_sha256:
     raise SystemExit('Vendored VariablePresentationHelper does not match upstream v1.0.0.')
+
+parent_connection_helper_markers = [
+    '@version 1.0.0',
+    'trait ParentConnectionHelper',
+    'protected function GetParentID(): int',
+    'protected function HasParent(): bool',
+    "IPS_GetInstance($this->InstanceID)",
+    'IPS_InstanceExists($parentID)',
+]
+for marker in parent_connection_helper_markers:
+    if marker not in PARENT_CONNECTION_HELPER:
+        raise SystemExit(f'Missing ParentConnectionHelper marker: {marker}')
+
+expected_parent_connection_helper_sha256 = 'd4f01dee721aa32e64410979ca15b2795a0fcc59c0232c0ad69e4702d9ff573c'
+if sha256(PARENT_CONNECTION_HELPER_PATH.read_bytes()).hexdigest() != expected_parent_connection_helper_sha256:
+    raise SystemExit('Vendored ParentConnectionHelper does not match upstream v1.0.0.')
+
+for marker in [
+    'use Burki24\\SymconModuleHelper\\ParentConnectionHelper;',
+    "require_once __DIR__ . '/../helper/ParentConnectionHelper.php';",
+    'use ParentConnectionHelper;',
+]:
+    if marker not in SHARED_LMNB:
+        raise SystemExit(f'LMNBModuleSupport.php is missing ParentConnectionHelper integration: {marker}')
+
+if "require_once __DIR__ . '/SymconModuleSupport.php';" in SHARED_LMNB:
+    raise SystemExit('LMNBModuleSupport.php still depends on SymconModuleSupport.php for parent handling.')
 
 shared_lmnb_markers = [
     'trait LMNBApiClientSupport',
@@ -139,7 +173,9 @@ for relative in ['LMNB Station/module.php', 'LMNB Uebersicht/module.php']:
 forbidden_local = {
     'LMNB Station/module.php': [
         'private function hasParent(',
+        'private function HasParent(',
         'private function getParentID(',
+        'private function GetParentID(',
         'private function isParentReadyForRequests(',
         'private function readWarningStates(',
         'private function postWarningNotification(',
@@ -153,7 +189,9 @@ forbidden_local = {
     ],
     'LMNB Uebersicht/module.php': [
         'private function hasParent(',
+        'private function HasParent(',
         'private function getParentID(',
+        'private function GetParentID(',
         'private function isParentReadyForRequests(',
         'private function readWarningStates(',
         'private function postWarningNotification(',
@@ -166,7 +204,9 @@ forbidden_local = {
     'LMNB Konfigurator/module.php': [
         'public function ReceiveData(',
         'private function hasParent(',
+        'private function HasParent(',
         'private function getParentID(',
+        'private function GetParentID(',
         'private function loadFormTemplate(',
         'private function formatDate(',
         'loadFormTemplate(',

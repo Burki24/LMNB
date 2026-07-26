@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/SymconModuleSupport.php';
+use Burki24\SymconModuleHelper\ParentConnectionHelper;
+
+require_once __DIR__ . '/../helper/ParentConnectionHelper.php';
 
 /**
  * LMNBApiClientSupport
@@ -14,7 +16,7 @@ require_once __DIR__ . '/SymconModuleSupport.php';
  */
 trait LMNBApiClientSupport
 {
-    use SymconParentSupport;
+    use ParentConnectionHelper;
 
     /**
      * ReceiveData
@@ -46,11 +48,11 @@ trait LMNBApiClientSupport
      */
     private function isParentReadyForRequests(): bool
     {
-        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->hasParent() || !$this->HasActiveParent()) {
+        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->HasParent() || !$this->HasActiveParent()) {
             return false;
         }
 
-        $parentID = $this->getParentID();
+        $parentID = $this->GetParentID();
         $parent = $parentID > 0 ? @IPS_GetInstance($parentID) : false;
 
         if (!is_array($parent)) {
@@ -216,7 +218,7 @@ trait LMNBConnectedApiClientSupport
      */
     private function scheduleParentConnectionCheck(): void
     {
-        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->hasParent()) {
+        if (IPS_GetKernelRunlevel() !== KR_READY || !$this->HasParent()) {
             return;
         }
 

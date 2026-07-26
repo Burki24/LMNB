@@ -100,7 +100,7 @@ class LMNBKonfigurator extends IPSModuleStrict
         $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
         $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
 
-        $this->SetStatus($this->hasParent() ? IS_ACTIVE : self::STATUS_PARENT_MISSING);
+        $this->SetStatus($this->HasParent() ? IS_ACTIVE : self::STATUS_PARENT_MISSING);
     }
 
     /**
@@ -153,7 +153,7 @@ class LMNBKonfigurator extends IPSModuleStrict
         $values = [];
         $message = '';
 
-        if (!$this->hasParent()) {
+        if (!$this->HasParent()) {
             $message = $this->Translate('No LMNB API splitter is connected. Please select or create an LMNB Api parent instance.');
             $this->SetStatus(self::STATUS_PARENT_MISSING);
         } else {
@@ -274,7 +274,7 @@ class LMNBKonfigurator extends IPSModuleStrict
      */
     private function requestStations(): array
     {
-        if (!$this->hasParent()) {
+        if (!$this->HasParent()) {
             throw new RuntimeException('No LMNB API splitter is connected.');
         }
 
@@ -299,7 +299,7 @@ class LMNBKonfigurator extends IPSModuleStrict
     private function getExistingStationInstances(): array
     {
         $instances = [];
-        $parentID = $this->getParentID();
+        $parentID = $this->GetParentID();
 
         foreach (IPS_GetInstanceListByModuleID(self::STATION_MODULE_ID) as $stationInstanceID) {
             if (!IPS_InstanceExists($stationInstanceID)) {

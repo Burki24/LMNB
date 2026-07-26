@@ -58,6 +58,9 @@ jobs:
       - name: Test shared module helpers
         run: python3 tests/test_shared_module_helpers.py
 
+      - name: Test parent connection helper
+        run: php tests/test_parent_connection_helper.php
+
       - name: Validate PHPDoc coverage
         run: php tests/test_phpdoc.php
 

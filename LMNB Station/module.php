@@ -452,7 +452,7 @@ class LMNBStation extends IPSModuleStrict
             return;
         }
 
-        if (!$this->hasParent()) {
+        if (!$this->HasParent()) {
             $this->SetStatus(self::STATUS_PARENT_MISSING);
             return;
         }
@@ -504,7 +504,7 @@ class LMNBStation extends IPSModuleStrict
 
         if (!$this->isValidCode($stationCode)) {
             $errorMessage = $this->Translate('The station code is missing or invalid.');
-        } elseif (!$this->hasParent()) {
+        } elseif (!$this->HasParent()) {
             $errorMessage = $this->Translate('No LMNB API splitter is connected. Please select or create an LMNB Api parent instance.');
         } elseif ($station === [] || $componentDefinitions === []) {
             $errorMessage = sprintf(

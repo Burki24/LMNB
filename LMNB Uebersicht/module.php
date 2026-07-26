@@ -298,7 +298,7 @@ class LMNBUebersicht extends IPSModuleStrict
             return;
         }
 
-        if (!$this->hasParent()) {
+        if (!$this->HasParent()) {
             $this->SetStatus(self::STATUS_PARENT_MISSING);
             return;
         }

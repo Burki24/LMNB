@@ -189,7 +189,6 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
 LIBRARY_HELPER_MARKERS = {
     'libs/module/SymconModuleSupport.php': [
         'trait SymconModulePathSupport',
-        'trait SymconParentSupport',
         'trait SymconValueSupport',
         'trait SymconDateSupport',
         'trait SymconVisualizationAssetSupport',
@@ -229,12 +228,20 @@ LIBRARY_HELPER_MARKERS = {
         'protected function WebContentPresentation(',
         'protected function DateTimePresentation(',
     ],
+    'libs/helper/ParentConnectionHelper.php': [
+        '@version 1.0.0',
+        'trait ParentConnectionHelper',
+        'protected function GetParentID(): int',
+        'protected function HasParent(): bool',
+    ],
     'libs/helper/README.md': [
         'Burki24/Symcon_ModuleHelper',
         'ConfigurationFormHelper.php',
         'fa87dd4c67f43a3838fe87110387e4c1a1b98685c13403eeb52c189246045678',
         'VariablePresentationHelper.php',
         'ba647c0abad739571be6fac1ab634eb1440ed1e62329b7fea3c0546c0f3c1759',
+        'ParentConnectionHelper.php',
+        'd4f01dee721aa32e64410979ca15b2795a0fcc59c0232c0ad69e4702d9ff573c',
     ],
     'libs/visualization/SymconVisualization.php': [
         'final class SymconVisualizationHelper',
