@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
+from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SHARED_SYMCON = (ROOT / 'libs/module/SymconModuleSupport.php').read_text(encoding='utf-8')
 SHARED_LMNB = (ROOT / 'libs/module/LMNBModuleSupport.php').read_text(encoding='utf-8')
+CONFIGURATION_FORM_HELPER_PATH = ROOT / 'libs/helper/ConfigurationFormHelper.php'
+CONFIGURATION_FORM_HELPER = CONFIGURATION_FORM_HELPER_PATH.read_text(encoding='utf-8')
 STATION = (ROOT / 'LMNB Station/module.php').read_text(encoding='utf-8')
 OVERVIEW = (ROOT / 'LMNB Uebersicht/module.php').read_text(encoding='utf-8')
 CONFIGURATOR = (ROOT / 'LMNB Konfigurator/module.php').read_text(encoding='utf-8')
@@ -13,14 +16,12 @@ shared_symcon_markers = [
     'trait SymconParentSupport',
     'trait SymconValueSupport',
     'trait SymconDateSupport',
-    'trait SymconFormSupport',
     'trait SymconPresentationSupport',
     'trait SymconVisualizationAssetSupport',
     'trait SymconVisualizationSupport',
     'trait SymconHttpSupport',
     'private function getParentID(): int',
     'private function hasParent(): bool',
-    'private function loadFormTemplate(): array',
     'private function webContentPresentation(): array',
     'private function visualizationAsset(string $filename): string',
     'private function escapeHtml(string $value): string',
@@ -29,6 +30,23 @@ shared_symcon_markers = [
 for marker in shared_symcon_markers:
     if marker not in SHARED_SYMCON:
         raise SystemExit(f'Missing shared Symcon helper marker: {marker}')
+
+if 'trait SymconFormSupport' in SHARED_SYMCON:
+    raise SystemExit('Legacy SymconFormSupport is still present in SymconModuleSupport.php')
+
+configuration_form_helper_markers = [
+    '@version 1.0.0',
+    'trait ConfigurationFormHelper',
+    'protected function LoadConfigurationForm(): array',
+    'protected function EncodeConfigurationForm(array $form): string',
+]
+for marker in configuration_form_helper_markers:
+    if marker not in CONFIGURATION_FORM_HELPER:
+        raise SystemExit(f'Missing ConfigurationFormHelper marker: {marker}')
+
+expected_helper_sha256 = 'fa87dd4c67f43a3838fe87110387e4c1a1b98685c13403eeb52c189246045678'
+if sha256(CONFIGURATION_FORM_HELPER_PATH.read_bytes()).hexdigest() != expected_helper_sha256:
+    raise SystemExit('Vendored ConfigurationFormHelper does not match upstream v1.0.0.')
 
 shared_lmnb_markers = [
     'trait LMNBApiClientSupport',
@@ -48,7 +66,7 @@ required_uses = {
     'LMNB Station/module.php': [
         'use LMNBConnectedApiClientSupport;',
         'use LMNBWarningSupport;',
-        'use SymconFormSupport;',
+        'use ConfigurationFormHelper;',
         'use SymconPresentationSupport;',
         'use SymconVisualizationAssetSupport;',
         'use SymconHttpSupport;',
@@ -62,7 +80,7 @@ required_uses = {
     ],
     'LMNB Konfigurator/module.php': [
         'use LMNBApiClientSupport;',
-        'use SymconFormSupport;',
+        'use ConfigurationFormHelper;',
         'use SymconDateSupport;',
     ],
 }
@@ -71,6 +89,17 @@ for relative, markers in required_uses.items():
     for marker in markers:
         if marker not in source:
             raise SystemExit(f'{relative} is missing shared helper use: {marker}')
+
+for relative in ['LMNB Station/module.php', 'LMNB Konfigurator/module.php']:
+    source = (ROOT / relative).read_text(encoding='utf-8')
+    for marker in [
+        'use Burki24\\SymconModuleHelper\\ConfigurationFormHelper;',
+        "require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';",
+        '$this->LoadConfigurationForm()',
+        '$this->EncodeConfigurationForm(',
+    ]:
+        if marker not in source:
+            raise SystemExit(f'{relative} is missing ConfigurationFormHelper integration: {marker}')
 
 forbidden_local = {
     'LMNB Station/module.php': [
@@ -85,6 +114,7 @@ forbidden_local = {
         'private function scheduleParentConnectionCheck(',
         'private function sendCsvError(',
         'private function scheduleInitialization(',
+        'loadFormTemplate(',
     ],
     'LMNB Uebersicht/module.php': [
         'private function hasParent(',
@@ -104,6 +134,7 @@ forbidden_local = {
         'private function getParentID(',
         'private function loadFormTemplate(',
         'private function formatDate(',
+        'loadFormTemplate(',
     ],
 }
 for relative, markers in forbidden_local.items():

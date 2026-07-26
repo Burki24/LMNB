@@ -186,52 +186,6 @@ trait SymconDateSupport
 }
 
 /**
- * SymconFormSupport
- *
- * Kapselt das Laden und Validieren einer form.json im Modulverzeichnis.
- */
-trait SymconFormSupport
-{
-    use SymconModulePathSupport;
-
-    /**
-     * loadFormTemplate
-     *
-     * Lädt die Vorlage des Konfigurationsformulars.
-     *
-     * Liest die form.json des konkreten Moduls, dekodiert sie und liefert die validierte Formularstruktur für
-     * dynamische Ergänzungen zurück.
-     *
-     * @return array Aufbereitete Daten in der beschriebenen Struktur
-     *
-     * @throws \RuntimeException Wenn eine benötigte Ressource oder Schnittstelle nicht verfügbar ist
-     *
-     * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
-     */
-    private function loadFormTemplate(): array
-    {
-        $path = $this->moduleDirectory() . '/form.json';
-
-        $json = @file_get_contents($path);
-        if ($json === false) {
-            throw new RuntimeException('form.json could not be read.');
-        }
-
-        try {
-            $form = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new UnexpectedValueException('form.json contains invalid JSON.', 0, $exception);
-        }
-
-        if (!is_array($form) || array_is_list($form)) {
-            throw new UnexpectedValueException('form.json does not contain a JSON object.');
-        }
-
-        return $form;
-    }
-}
-
-/**
  * SymconPresentationSupport
  *
  * Stellt wiederverwendbare native Symcon-Darstellungen für Statusvariablen bereit.

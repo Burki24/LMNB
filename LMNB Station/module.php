@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Burki24\SymconModuleHelper\ConfigurationFormHelper;
+
+require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
@@ -15,7 +18,7 @@ class LMNBStation extends IPSModuleStrict
     use LMNBWarningSupport;
     use SymconValueSupport;
     use SymconDateSupport;
-    use SymconFormSupport;
+    use ConfigurationFormHelper;
     use SymconPresentationSupport;
     use SymconVisualizationSupport;
     use SymconVisualizationAssetSupport;
@@ -469,11 +472,11 @@ class LMNBStation extends IPSModuleStrict
     public function GetConfigurationForm(): string
     {
         try {
-            $form = $this->loadFormTemplate();
+            $form = $this->LoadConfigurationForm();
         } catch (Throwable $exception) {
             $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
 
-            return $this->encodeJson(
+            return $this->EncodeConfigurationForm(
                 [
                     'elements' => [
                         [
@@ -483,8 +486,7 @@ class LMNBStation extends IPSModuleStrict
                     ],
                     'actions' => [],
                     'status'  => []
-                ],
-                '{"elements":[],"actions":[],"status":[]}'
+                ]
             );
         }
 
@@ -654,7 +656,7 @@ class LMNBStation extends IPSModuleStrict
         } catch (Throwable $exception) {
             $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
 
-            return $this->encodeJson(
+            return $this->EncodeConfigurationForm(
                 [
                     'elements' => [
                         [
@@ -664,12 +666,23 @@ class LMNBStation extends IPSModuleStrict
                     ],
                     'actions' => [],
                     'status'  => []
-                ],
-                '{"elements":[],"actions":[],"status":[]}'
+                ]
             );
         }
 
-        return $this->encodeJson($form, '{"elements":[],"actions":[],"status":[]}');
+        try {
+            return $this->EncodeConfigurationForm($form);
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+
+            return $this->EncodeConfigurationForm(
+                [
+                    'elements' => [],
+                    'actions'  => [],
+                    'status'   => []
+                ]
+            );
+        }
     }
 
     /**

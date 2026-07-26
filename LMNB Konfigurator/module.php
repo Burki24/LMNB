@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Burki24\SymconModuleHelper\ConfigurationFormHelper;
+
+require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
 require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
 
@@ -9,7 +12,7 @@ class LMNBKonfigurator extends IPSModuleStrict
 {
     use LMNBApiClientSupport;
     use SymconDateSupport;
-    use SymconFormSupport;
+    use ConfigurationFormHelper;
 
     private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';
     private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
@@ -128,12 +131,12 @@ class LMNBKonfigurator extends IPSModuleStrict
     public function GetConfigurationForm(): string
     {
         try {
-            $form = $this->loadFormTemplate();
+            $form = $this->LoadConfigurationForm();
         } catch (Throwable $exception) {
             $this->SetStatus(self::STATUS_INVALID_RESPONSE);
             $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
 
-            return $this->encodeForm(
+            return $this->EncodeConfigurationForm(
                 [
                     'elements' => [
                         [
@@ -176,7 +179,7 @@ class LMNBKonfigurator extends IPSModuleStrict
             $this->SetStatus(self::STATUS_INVALID_RESPONSE);
             $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
 
-            return $this->encodeForm(
+            return $this->EncodeConfigurationForm(
                 [
                     'elements' => [
                         [
@@ -197,7 +200,25 @@ class LMNBKonfigurator extends IPSModuleStrict
             ];
         }
 
-        return $this->encodeForm($form);
+        try {
+            return $this->EncodeConfigurationForm($form);
+        } catch (Throwable $exception) {
+            $this->SetStatus(self::STATUS_INVALID_RESPONSE);
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+
+            return $this->EncodeConfigurationForm(
+                [
+                    'elements' => [
+                        [
+                            'type'    => 'Label',
+                            'caption' => 'The configuration form could not be created.'
+                        ]
+                    ],
+                    'actions' => [],
+                    'status'  => []
+                ]
+            );
+        }
     }
 
     /**
@@ -485,31 +506,5 @@ class LMNBKonfigurator extends IPSModuleStrict
     private function stringValue(mixed $value, string $fallback = ''): string
     {
         return is_string($value) ? $value : $fallback;
-    }
-
-    /**
-     * encodeForm
-     *
-     * Kodiert das Konfigurationsformular als JSON.
-     *
-     * Wandelt die Formularstruktur in JSON um und liefert bei einem Kodierungsfehler ein minimales gültiges
-     * Fehlerformular zurück.
-     *
-     * @param array<string, mixed> $form Konfigurationsformular als Array
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function encodeForm(array $form): string
-    {
-        try {
-            return json_encode(
-                $form,
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
-            );
-        } catch (JsonException $exception) {
-            $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
-
-            return '{"elements":[{"type":"Label","caption":"The configuration form could not be created."}],"actions":[],"status":[]}';
-        }
     }
 }
