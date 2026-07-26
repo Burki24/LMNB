@@ -64,6 +64,9 @@ jobs:
       - name: Test visualization asset helper
         run: php tests/test_visualization_asset_helper.php
 
+      - name: Test HTTP response helper
+        run: php tests/test_http_response_helper.php
+
       - name: Validate PHPDoc coverage
         run: php tests/test_phpdoc.php
 

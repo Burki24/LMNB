@@ -39,6 +39,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
         'module.php': [
             "../libs/helper/VariablePresentationHelper.php",
             "../libs/helper/VisualizationAssetHelper.php",
+            "../libs/helper/HttpResponseHelper.php",
             "../libs/visualization/SymconVisualization.php",
             "../libs/export/SymconCsvExport.php",
             "../libs/module/SymconModuleSupport.php",
@@ -47,6 +48,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'use LMNBWarningSupport;',
             'use VariablePresentationHelper;',
             'use VisualizationAssetHelper;',
+            'use HttpResponseHelper;',
             "'StationInfoHtml'",
             "'VisualizationTheme'",
             '$this->maintainVariables([]);',
@@ -125,6 +127,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
         'module.php': [
             "../libs/helper/VariablePresentationHelper.php",
             "../libs/helper/VisualizationAssetHelper.php",
+            "../libs/helper/HttpResponseHelper.php",
             "../libs/visualization/SymconVisualization.php",
             "../libs/export/SymconCsvExport.php",
             "../libs/module/SymconModuleSupport.php",
@@ -133,6 +136,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'use LMNBWarningSupport;',
             'use VariablePresentationHelper;',
             'use VisualizationAssetHelper;',
+            'use HttpResponseHelper;',
             'visualization/OverviewVisualization.php',
             "'VisualizationTheme'",
             "'ReportsEnabled'",
@@ -195,9 +199,7 @@ LIBRARY_HELPER_MARKERS = {
         'trait SymconValueSupport',
         'trait SymconDateSupport',
         'trait SymconVisualizationSupport',
-        'trait SymconHttpSupport',
         'private function escapeHtml(string $value): string',
-        'private function sendPlainTextResponse(int $statusCode, string $message): void',
     ],
     'libs/module/LMNBModuleSupport.php': [
         'trait LMNBApiClientSupport',
@@ -213,6 +215,7 @@ LIBRARY_HELPER_MARKERS = {
         'libs/module',
         'LMNBApiClientSupport',
         'VisualizationAssetHelper',
+        'HttpResponseHelper',
         '### 7. PHP-Befehlsreferenz',
     ],
     'libs/helper/ConfigurationFormHelper.php': [
@@ -241,6 +244,14 @@ LIBRARY_HELPER_MARKERS = {
         'protected function VisualizationAsset(string $filename): string',
         'private function ResolveVisualizationAssetPath(string $filename): string',
     ],
+    'libs/helper/HttpResponseHelper.php': [
+        '@version 1.0.0',
+        'trait HttpResponseHelper',
+        'protected function SendPlainTextResponse(int $statusCode, string $message): void',
+        "header('Content-Type: text/plain; charset=utf-8');",
+        "header('Cache-Control: no-store, max-age=0');",
+        "header('X-Content-Type-Options: nosniff');",
+    ],
     'libs/helper/README.md': [
         'Burki24/Symcon_ModuleHelper',
         'ConfigurationFormHelper.php',
@@ -251,6 +262,8 @@ LIBRARY_HELPER_MARKERS = {
         'd4f01dee721aa32e64410979ca15b2795a0fcc59c0232c0ad69e4702d9ff573c',
         'VisualizationAssetHelper.php',
         '1693b2399bcf95d270a6d9a01df6534caad906497bd4ba9489916a951abaffcc',
+        'HttpResponseHelper.php',
+        '3a477af170b6389f5d069ed1af96e3272f1118a227bbf68675bf389a89f5a6ef',
     ],
     'libs/visualization/SymconVisualization.php': [
         'final class SymconVisualizationHelper',
@@ -520,6 +533,7 @@ def main() -> None:
             'python3 tests/test_overview_parent_lifecycle.py',
             'python3 tests/test_shared_module_helpers.py',
             'php tests/test_visualization_asset_helper.php',
+            'php tests/test_http_response_helper.php',
             'php tests/test_phpdoc.php',
         'php tests/test_duplicate_methods.php',
             'python3 tests/test_update_library_metadata.py',
@@ -551,6 +565,10 @@ def main() -> None:
         'tests/test_visualization_asset_helper.php': [
             'VisualizationAssetHelperProbe',
             'VisualizationAssetHelper regression test passed.',
+        ],
+        'tests/test_http_response_helper.php': [
+            'HttpResponseHelperProbe',
+            'HttpResponseHelper regression test passed.',
         ],
         'tests/test_phpdoc.php': [
             'PHPDoc coverage regression test passed for %d named functions.',

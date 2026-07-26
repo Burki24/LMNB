@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use Burki24\SymconModuleHelper\ConfigurationFormHelper;
+use Burki24\SymconModuleHelper\HttpResponseHelper;
 use Burki24\SymconModuleHelper\VariablePresentationHelper;
 use Burki24\SymconModuleHelper\VisualizationAssetHelper;
 
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/helper/VariablePresentationHelper.php';
 require_once __DIR__ . '/../libs/helper/VisualizationAssetHelper.php';
+require_once __DIR__ . '/../libs/helper/HttpResponseHelper.php';
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
@@ -26,7 +28,7 @@ class LMNBStation extends IPSModuleStrict
     use VariablePresentationHelper;
     use SymconVisualizationSupport;
     use VisualizationAssetHelper;
-    use SymconHttpSupport;
+    use HttpResponseHelper;
 
     private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';
     private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
@@ -1417,7 +1419,7 @@ class LMNBStation extends IPSModuleStrict
     private function sendHistoryCsvDownload(): void
     {
         if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
-            $this->sendPlainTextResponse(409, $this->Translate('Historical measurement trends are disabled.'));
+            $this->SendPlainTextResponse(409, $this->Translate('Historical measurement trends are disabled.'));
             return;
         }
 
@@ -1427,7 +1429,7 @@ class LMNBStation extends IPSModuleStrict
         $preset = $cache['presetDefinition'] ?? null;
 
         if (!is_array($components) || !is_array($series) || !is_array($preset)) {
-            $this->sendPlainTextResponse(404, $this->Translate('Historical data has not been loaded yet.'));
+            $this->SendPlainTextResponse(404, $this->Translate('Historical data has not been loaded yet.'));
             return;
         }
 
@@ -1436,7 +1438,7 @@ class LMNBStation extends IPSModuleStrict
             SymconCsvExportHelper::sendDownload($filename, $csv);
         } catch (Throwable $exception) {
             $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->sendPlainTextResponse(500, $this->Translate('The CSV export could not be created.'));
+            $this->SendPlainTextResponse(500, $this->Translate('The CSV export could not be created.'));
         }
     }
 

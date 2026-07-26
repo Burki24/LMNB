@@ -13,6 +13,8 @@ PARENT_CONNECTION_HELPER_PATH = ROOT / 'libs/helper/ParentConnectionHelper.php'
 PARENT_CONNECTION_HELPER = PARENT_CONNECTION_HELPER_PATH.read_text(encoding='utf-8')
 VISUALIZATION_ASSET_HELPER_PATH = ROOT / 'libs/helper/VisualizationAssetHelper.php'
 VISUALIZATION_ASSET_HELPER = VISUALIZATION_ASSET_HELPER_PATH.read_text(encoding='utf-8')
+HTTP_RESPONSE_HELPER_PATH = ROOT / 'libs/helper/HttpResponseHelper.php'
+HTTP_RESPONSE_HELPER = HTTP_RESPONSE_HELPER_PATH.read_text(encoding='utf-8')
 STATION = (ROOT / 'LMNB Station/module.php').read_text(encoding='utf-8')
 OVERVIEW = (ROOT / 'LMNB Uebersicht/module.php').read_text(encoding='utf-8')
 CONFIGURATOR = (ROOT / 'LMNB Konfigurator/module.php').read_text(encoding='utf-8')
@@ -21,9 +23,7 @@ shared_symcon_markers = [
     'trait SymconValueSupport',
     'trait SymconDateSupport',
     'trait SymconVisualizationSupport',
-    'trait SymconHttpSupport',
     'private function escapeHtml(string $value): string',
-    'private function sendPlainTextResponse(int $statusCode, string $message): void',
 ]
 for marker in shared_symcon_markers:
     if marker not in SHARED_SYMCON:
@@ -54,6 +54,13 @@ for marker in [
 ]:
     if marker in SHARED_SYMCON:
         raise SystemExit(f'Legacy visualization asset support is still present in SymconModuleSupport.php: {marker}')
+
+for marker in [
+    'trait SymconHttpSupport',
+    'private function sendPlainTextResponse(int $statusCode, string $message): void',
+]:
+    if marker in SHARED_SYMCON:
+        raise SystemExit(f'Legacy HTTP response support is still present in SymconModuleSupport.php: {marker}')
 
 configuration_form_helper_markers = [
     '@version 1.0.0',
@@ -115,6 +122,22 @@ expected_visualization_asset_helper_sha256 = '1693b2399bcf95d270a6d9a01df6534caa
 if sha256(VISUALIZATION_ASSET_HELPER_PATH.read_bytes()).hexdigest() != expected_visualization_asset_helper_sha256:
     raise SystemExit('Vendored VisualizationAssetHelper does not match upstream v1.0.0.')
 
+http_response_helper_markers = [
+    '@version 1.0.0',
+    'trait HttpResponseHelper',
+    'protected function SendPlainTextResponse(int $statusCode, string $message): void',
+    "header('Content-Type: text/plain; charset=utf-8');",
+    "header('Cache-Control: no-store, max-age=0');",
+    "header('X-Content-Type-Options: nosniff');",
+]
+for marker in http_response_helper_markers:
+    if marker not in HTTP_RESPONSE_HELPER:
+        raise SystemExit(f'Missing HttpResponseHelper marker: {marker}')
+
+expected_http_response_helper_sha256 = '3a477af170b6389f5d069ed1af96e3272f1118a227bbf68675bf389a89f5a6ef'
+if sha256(HTTP_RESPONSE_HELPER_PATH.read_bytes()).hexdigest() != expected_http_response_helper_sha256:
+    raise SystemExit('Vendored HttpResponseHelper does not match upstream v1.0.0.')
+
 for marker in [
     'use Burki24\\SymconModuleHelper\\ParentConnectionHelper;',
     "require_once __DIR__ . '/../helper/ParentConnectionHelper.php';",
@@ -147,14 +170,14 @@ required_uses = {
         'use ConfigurationFormHelper;',
         'use VariablePresentationHelper;',
         'use VisualizationAssetHelper;',
-        'use SymconHttpSupport;',
+        'use HttpResponseHelper;',
     ],
     'LMNB Uebersicht/module.php': [
         'use LMNBConnectedApiClientSupport;',
         'use LMNBWarningSupport;',
         'use VariablePresentationHelper;',
         'use VisualizationAssetHelper;',
-        'use SymconHttpSupport;',
+        'use HttpResponseHelper;',
     ],
     'LMNB Konfigurator/module.php': [
         'use LMNBApiClientSupport;',
@@ -202,6 +225,21 @@ for relative in ['LMNB Station/module.php', 'LMNB Uebersicht/module.php']:
             raise SystemExit(f'{relative} is missing VisualizationAssetHelper integration: {marker}')
     if 'use SymconVisualizationAssetSupport;' in source:
         raise SystemExit(f'{relative} still uses the legacy SymconVisualizationAssetSupport adapter.')
+
+for relative in ['LMNB Station/module.php', 'LMNB Uebersicht/module.php']:
+    source = (ROOT / relative).read_text(encoding='utf-8')
+    for marker in [
+        'use Burki24\\SymconModuleHelper\\HttpResponseHelper;',
+        "require_once __DIR__ . '/../libs/helper/HttpResponseHelper.php';",
+        'use HttpResponseHelper;',
+        '$this->SendPlainTextResponse(',
+    ]:
+        if marker not in source:
+            raise SystemExit(f'{relative} is missing HttpResponseHelper integration: {marker}')
+    if 'use SymconHttpSupport;' in source:
+        raise SystemExit(f'{relative} still uses the legacy SymconHttpSupport trait.')
+    if '$this->sendPlainTextResponse(' in source:
+        raise SystemExit(f'{relative} still uses the legacy HTTP response method spelling.')
 
 forbidden_local = {
     'LMNB Station/module.php': [

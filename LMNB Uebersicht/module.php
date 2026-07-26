@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use Burki24\SymconModuleHelper\HttpResponseHelper;
 use Burki24\SymconModuleHelper\VariablePresentationHelper;
 use Burki24\SymconModuleHelper\VisualizationAssetHelper;
 
 require_once __DIR__ . '/../libs/helper/VariablePresentationHelper.php';
 require_once __DIR__ . '/../libs/helper/VisualizationAssetHelper.php';
+require_once __DIR__ . '/../libs/helper/HttpResponseHelper.php';
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
@@ -22,7 +24,7 @@ class LMNBUebersicht extends IPSModuleStrict
     use VariablePresentationHelper;
     use SymconVisualizationSupport;
     use VisualizationAssetHelper;
-    use SymconHttpSupport;
+    use HttpResponseHelper;
 
     private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';
     private const API_MODULE_ID = '{CF4AA9A4-D86A-D71E-4C6D-78099CD7B5A7}';
@@ -545,7 +547,7 @@ class LMNBUebersicht extends IPSModuleStrict
 
         $reportType = strtolower((string) ($_GET['report'] ?? ''));
         if (!in_array($reportType, ['daily', 'monthly'], true)) {
-            $this->sendPlainTextResponse(400, $this->Translate('Invalid report type.'));
+            $this->SendPlainTextResponse(400, $this->Translate('Invalid report type.'));
             return;
         }
 
@@ -644,13 +646,13 @@ class LMNBUebersicht extends IPSModuleStrict
                 ? $this->ReadPropertyBoolean('DailyReportEnabled')
                 : $this->ReadPropertyBoolean('MonthlyReportEnabled'));
         if (!$enabled) {
-            $this->sendPlainTextResponse(409, $this->Translate('The selected report is disabled.'));
+            $this->SendPlainTextResponse(409, $this->Translate('The selected report is disabled.'));
             return;
         }
 
         $report = $this->readReportData($reportType);
         if ($report === []) {
-            $this->sendPlainTextResponse(404, $this->Translate('No report data is available for CSV export.'));
+            $this->SendPlainTextResponse(404, $this->Translate('No report data is available for CSV export.'));
             return;
         }
 
@@ -659,7 +661,7 @@ class LMNBUebersicht extends IPSModuleStrict
             SymconCsvExportHelper::sendDownload($filename, $csv);
         } catch (Throwable $exception) {
             $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->sendPlainTextResponse(500, $this->Translate('The CSV export could not be created.'));
+            $this->SendPlainTextResponse(500, $this->Translate('The CSV export could not be created.'));
         }
     }
 

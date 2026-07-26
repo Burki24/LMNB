@@ -104,40 +104,6 @@ trait SymconDateSupport
     }
 }
 /**
- * SymconHttpSupport
- *
- * Bündelt kleine, wiederkehrende HTTP-Antworten für Modul-WebHooks.
- *
- * Der Trait setzt sichere Standard-Header und liefert Klartextantworten mit
- * einem expliziten HTTP-Status an den aufrufenden Client aus.
- */
-trait SymconHttpSupport
-{
-    /**
-     * sendPlainTextResponse
-     *
-     * Sendet eine Klartextantwort über einen Modul-WebHook.
-     *
-     * Setzt HTTP-Status, Zeichensatz, Cache-Schutz und nosniff-Header und gibt anschließend den übergebenen Text aus.
-     *
-     * @param int $statusCode Zu sendender HTTP-Statuscode
-     * @param string $message Text der HTTP-Antwort
-     *
-     * @return void Kein Rückgabewert
-     *
-     * @see http_response_code()
-     * @see header()
-     */
-    private function sendPlainTextResponse(int $statusCode, string $message): void
-    {
-        http_response_code($statusCode);
-        header('Content-Type: text/plain; charset=utf-8');
-        header('Cache-Control: no-store, max-age=0');
-        header('X-Content-Type-Options: nosniff');
-        echo $message;
-    }
-}
-/**
  * SymconVisualizationSupport
  *
  * Stellt kleine, modulübergreifende Hilfen für HTML-Renderer bereit.
