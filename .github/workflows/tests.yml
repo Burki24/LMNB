@@ -1,0 +1,62 @@
+name: Tests
+
+on:
+  pull_request:
+    branches:
+      - dev
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+
+      - name: Verify vendored helper integrity
+        run: python3 tests/helper_integrity.py
+
+      - name: Validate structure
+        run: python3 tests/validate_structure.py
+
+      - name: Test shared module helpers
+        run: python3 tests/test_shared_module_helpers.py
+
+      - name: Run PHP regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in \
+            tests/test_visualization_helper.php \
+            tests/test_report_renderer.php \
+            tests/test_report_aggregation.php \
+            tests/test_csv_export.php \
+            tests/test_parent_connection_helper.php \
+            tests/test_variable_helper.php \
+            tests/test_date_helper.php \
+            tests/test_visualization_asset_helper.php \
+            tests/test_http_response_helper.php \
+            tests/test_phpdoc.php \
+            tests/test_duplicate_methods.php; do
+            php "$test"
+          done
+
+      - name: Run remaining regression tests
+        run: |
+          node tests/test_theme_detection.js
+          python3 tests/test_overview_parent_lifecycle.py
+          python3 tests/test_update_library_metadata.py

@@ -16,6 +16,11 @@ foreach ($iterator as $file) {
         continue;
     }
 
+    // Vendored shared helpers are validated in Symcon_ModuleHelper itself.
+    if (str_contains($path, DIRECTORY_SEPARATOR . 'libs' . DIRECTORY_SEPARATOR . 'helper' . DIRECTORY_SEPARATOR)) {
+        continue;
+    }
+
     $code = file_get_contents($path);
     if (!is_string($code)) {
         throw new RuntimeException('Could not read PHP source: ' . $path);

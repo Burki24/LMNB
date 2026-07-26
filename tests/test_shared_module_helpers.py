@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,115 +25,60 @@ CONFIGURATOR = (ROOT / 'LMNB Konfigurator/module.php').read_text(encoding='utf-8
 if SYSCON_MODULE_SUPPORT_PATH.exists():
     raise SystemExit('Obsolete libs/module/SymconModuleSupport.php is still present.')
 
-configuration_form_helper_markers = [
-    '@version 1.0.0',
-    'trait ConfigurationFormHelper',
-    'protected function LoadConfigurationForm(): array',
-    'protected function EncodeConfigurationForm(array $form): string',
-]
-for marker in configuration_form_helper_markers:
-    if marker not in CONFIGURATION_FORM_HELPER:
-        raise SystemExit(f'Missing ConfigurationFormHelper marker: {marker}')
-
-expected_helper_sha256 = 'fa87dd4c67f43a3838fe87110387e4c1a1b98685c13403eeb52c189246045678'
-if sha256(CONFIGURATION_FORM_HELPER_PATH.read_bytes()).hexdigest() != expected_helper_sha256:
-    raise SystemExit('Vendored ConfigurationFormHelper does not match upstream v1.0.0.')
-
-variable_presentation_helper_markers = [
-    '@version 1.0.0',
-    'trait VariablePresentationHelper',
-    'protected function BooleanPresentation(',
-    'protected function TextPresentation(',
-    'protected function WebContentPresentation(',
-    'protected function DateTimePresentation(',
-]
-for marker in variable_presentation_helper_markers:
-    if marker not in VARIABLE_PRESENTATION_HELPER:
-        raise SystemExit(f'Missing VariablePresentationHelper marker: {marker}')
-
-expected_variable_presentation_helper_sha256 = 'ba647c0abad739571be6fac1ab634eb1440ed1e62329b7fea3c0546c0f3c1759'
-if sha256(VARIABLE_PRESENTATION_HELPER_PATH.read_bytes()).hexdigest() != expected_variable_presentation_helper_sha256:
-    raise SystemExit('Vendored VariablePresentationHelper does not match upstream v1.0.0.')
-
-parent_connection_helper_markers = [
-    '@version 1.0.0',
-    'trait ParentConnectionHelper',
-    'protected function GetParentID(): int',
-    'protected function HasParent(): bool',
-    "IPS_GetInstance($this->InstanceID)",
-    'IPS_InstanceExists($parentID)',
-]
-for marker in parent_connection_helper_markers:
-    if marker not in PARENT_CONNECTION_HELPER:
-        raise SystemExit(f'Missing ParentConnectionHelper marker: {marker}')
-
-expected_parent_connection_helper_sha256 = 'd4f01dee721aa32e64410979ca15b2795a0fcc59c0232c0ad69e4702d9ff573c'
-if sha256(PARENT_CONNECTION_HELPER_PATH.read_bytes()).hexdigest() != expected_parent_connection_helper_sha256:
-    raise SystemExit('Vendored ParentConnectionHelper does not match upstream v1.0.0.')
-
-variable_helper_markers = [
-    '@version 1.1.0',
-    'trait VariableHelper',
-    'protected function GetVariableIDByIdent(string $ident, ?int $parentID = null): int',
-    'protected function VariableExists(string $ident, ?int $parentID = null): bool',
-    '$resolvedParentID = $parentID ?? $this->InstanceID;',
-    '@IPS_GetObjectIDByIdent($ident, $resolvedParentID)',
-    'IPS_VariableExists($variableID)',
-]
-for marker in variable_helper_markers:
-    if marker not in VARIABLE_HELPER:
-        raise SystemExit(f'Missing VariableHelper marker: {marker}')
-
-expected_variable_helper_sha256 = 'd1c1bb4d170ebe3d0b2976590c027f341cc3f11ecd5e43e02a0abe17340484f4'
-if sha256(VARIABLE_HELPER_PATH.read_bytes()).hexdigest() != expected_variable_helper_sha256:
-    raise SystemExit('Vendored VariableHelper does not match upstream v1.1.0.')
-
-date_helper_markers = [
-    '@version 1.0.0',
-    'trait DateHelper',
-    "protected function FormatDate(mixed $value, string $format = 'd.m.Y'): string",
-    'new \\DateTimeImmutable($value)',
-]
-for marker in date_helper_markers:
-    if marker not in DATE_HELPER:
-        raise SystemExit(f'Missing DateHelper marker: {marker}')
-
-expected_date_helper_sha256 = 'feee6f0260ac33bb87027ecb461e23007edfdc22aeff9c44369ca03e76f80fae'
-if sha256(DATE_HELPER_PATH.read_bytes()).hexdigest() != expected_date_helper_sha256:
-    raise SystemExit('Vendored DateHelper does not match upstream v1.0.0.')
-
-visualization_asset_helper_markers = [
-    '@version 1.0.0',
-    'trait VisualizationAssetHelper',
-    'protected function VisualizationAsset(string $filename): string',
-    'private function ResolveVisualizationAssetPath(string $filename): string',
-]
-for marker in visualization_asset_helper_markers:
-    if marker not in VISUALIZATION_ASSET_HELPER:
-        raise SystemExit(f'Missing VisualizationAssetHelper marker: {marker}')
-
-expected_visualization_asset_helper_sha256 = '1693b2399bcf95d270a6d9a01df6534caad906497bd4ba9489916a951abaffcc'
-if sha256(VISUALIZATION_ASSET_HELPER_PATH.read_bytes()).hexdigest() != expected_visualization_asset_helper_sha256:
-    raise SystemExit('Vendored VisualizationAssetHelper does not match upstream v1.0.0.')
-
-http_response_helper_markers = [
-    '@version 1.1.0',
-    'trait HttpResponseHelper',
-    'protected function SendPlainTextResponse(int $statusCode, string $message): void',
-    'protected function SendHtmlTextResponse(int $statusCode, string $message): void',
-    'private function SendResponse(int $statusCode, string $contentType, string $body): void',
-    "htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')",
-    "header('Content-Type: ' . $contentType . '; charset=utf-8');",
-    "header('Cache-Control: no-store, max-age=0');",
-    "header('X-Content-Type-Options: nosniff');",
-]
-for marker in http_response_helper_markers:
-    if marker not in HTTP_RESPONSE_HELPER:
-        raise SystemExit(f'Missing HttpResponseHelper marker: {marker}')
-
-expected_http_response_helper_sha256 = 'be4fae4c23f757ab462237d8e74d2a9dca1b504937ed4d4b51c7ff76004cf1cd'
-if sha256(HTTP_RESPONSE_HELPER_PATH.read_bytes()).hexdigest() != expected_http_response_helper_sha256:
-    raise SystemExit('Vendored HttpResponseHelper does not match upstream v1.1.0.')
+helper_markers = {
+    'ConfigurationFormHelper': (CONFIGURATION_FORM_HELPER, [
+        'trait ConfigurationFormHelper',
+        'protected function LoadConfigurationForm(): array',
+        'protected function EncodeConfigurationForm(array $form): string',
+    ]),
+    'VariablePresentationHelper': (VARIABLE_PRESENTATION_HELPER, [
+        'trait VariablePresentationHelper',
+        'protected function BooleanPresentation(',
+        'protected function TextPresentation(',
+        'protected function WebContentPresentation(',
+        'protected function DateTimePresentation(',
+        'protected function ValuePresentation(',
+    ]),
+    'ParentConnectionHelper': (PARENT_CONNECTION_HELPER, [
+        'trait ParentConnectionHelper',
+        'protected function GetParentID(): int',
+        'protected function HasParent(): bool',
+        "IPS_GetInstance($this->InstanceID)",
+        'IPS_InstanceExists($parentID)',
+    ]),
+    'VariableHelper': (VARIABLE_HELPER, [
+        'trait VariableHelper',
+        'protected function GetVariableIDByIdent(string $ident, ?int $parentID = null): int',
+        'protected function VariableExists(string $ident, ?int $parentID = null): bool',
+        '$resolvedParentID = $parentID ?? $this->InstanceID;',
+        '@IPS_GetObjectIDByIdent($ident, $resolvedParentID)',
+        'IPS_VariableExists($variableID)',
+    ]),
+    'DateHelper': (DATE_HELPER, [
+        'trait DateHelper',
+        "protected function FormatDate(mixed $value, string $format = 'd.m.Y'): string",
+        'new \\DateTimeImmutable($value)',
+    ]),
+    'VisualizationAssetHelper': (VISUALIZATION_ASSET_HELPER, [
+        'trait VisualizationAssetHelper',
+        'protected function VisualizationAsset(string $filename): string',
+        'private function ResolveVisualizationAssetPath(string $filename): string',
+    ]),
+    'HttpResponseHelper': (HTTP_RESPONSE_HELPER, [
+        'trait HttpResponseHelper',
+        'protected function SendPlainTextResponse(int $statusCode, string $message): void',
+        'protected function SendHtmlTextResponse(int $statusCode, string $message): void',
+        'private function SendResponse(int $statusCode, string $contentType, string $body): void',
+        "htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')",
+        "header('Content-Type: ' . $contentType . '; charset=utf-8');",
+        "header('Cache-Control: no-store, max-age=0');",
+        "header('X-Content-Type-Options: nosniff');",
+    ]),
+}
+for helper_name, (source, markers) in helper_markers.items():
+    for marker in markers:
+        if marker not in source:
+            raise SystemExit(f'Missing {helper_name} marker: {marker}')
 
 for marker in [
     'use Burki24\\SymconModuleHelper\\ParentConnectionHelper;',
