@@ -70,7 +70,7 @@ trait LMNBStationVisualization
             );
         }
 
-        if ($this->stringVariableValue('StationInfoHtml') !== $html) {
+        if ($this->GetStringVariableValueByIdent('StationInfoHtml') !== $html) {
             $this->SetValue('StationInfoHtml', $html);
         }
     }
@@ -135,11 +135,11 @@ trait LMNBStationVisualization
             }
         }
 
-        $dataStatus = $this->integerVariableValue('DataStatus', self::DATA_STATUS_UNKNOWN);
-        $maximumAge = $this->integerVariableValue('LastMeasurementAge', -1);
-        $lastMeasurement = $this->integerVariableValue('LastMeasurement', 0);
-        $lastSuccessfulUpdate = $this->integerVariableValue('LastSuccessfulUpdate', 0);
-        $missingComponents = $this->stringVariableValue('MissingComponents');
+        $dataStatus = $this->GetIntegerVariableValueByIdent('DataStatus', null, self::DATA_STATUS_UNKNOWN);
+        $maximumAge = $this->GetIntegerVariableValueByIdent('LastMeasurementAge', null, -1);
+        $lastMeasurement = $this->GetIntegerVariableValueByIdent('LastMeasurement');
+        $lastSuccessfulUpdate = $this->GetIntegerVariableValueByIdent('LastSuccessfulUpdate');
+        $missingComponents = $this->GetStringVariableValueByIdent('MissingComponents');
         $dataStatusCaption = $this->dataStatusCaption($dataStatus);
         $dataStatusDescription = $this->dataStatusDescription($dataStatus);
         $stationStatusCaption = $this->Translate($active ? 'Active' : 'Archived');
@@ -746,7 +746,7 @@ trait LMNBStationVisualization
         }
 
         $html = $this->buildHistoryWebContentDocument($this->buildHistoryVisualizationContent());
-        if ($this->stringVariableValue('HistoryHtml') !== $html) {
+        if ($this->GetStringVariableValueByIdent('HistoryHtml') !== $html) {
             $this->SetValue('HistoryHtml', $html);
         }
     }

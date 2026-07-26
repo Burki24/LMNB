@@ -3953,9 +3953,9 @@ class LMNBStation extends IPSModuleStrict
     private function buildCurrentWarningStates(array $previousStates): array
     {
         $warnings = [];
-        $dataStatus = $this->integerVariableValue('DataStatus', self::DATA_STATUS_UNKNOWN);
-        $maximumAge = $this->integerVariableValue('LastMeasurementAge', -1);
-        $missingComponents = $this->stringVariableValue('MissingComponents');
+        $dataStatus = $this->GetIntegerVariableValueByIdent('DataStatus', null, self::DATA_STATUS_UNKNOWN);
+        $maximumAge = $this->GetIntegerVariableValueByIdent('LastMeasurementAge', null, -1);
+        $missingComponents = $this->GetStringVariableValueByIdent('MissingComponents');
 
         if ($dataStatus === self::DATA_STATUS_DELAYED && $this->ReadPropertyBoolean('WarnOnDelayedData')) {
             $warnings[self::WARNING_KEY_DELAYED] = [
@@ -4139,58 +4139,8 @@ class LMNBStation extends IPSModuleStrict
      */
     private function measurementVariableValue(string $core): ?float
     {
-        $variableID = $this->GetVariableIDByIdent($this->measurementIdent($core));
-        if ($variableID <= 0) {
-            return null;
-        }
-
-        $value = GetValue($variableID);
+        $value = $this->GetVariableValueByIdent($this->measurementIdent($core));
         return is_int($value) || is_float($value) ? (float) $value : null;
-    }
-
-    /**
-     * integerVariableValue
-     *
-     * Liest einen Ganzzahlwert aus einer Instanzvariable.
-     *
-     * Prüft die Variable über ihren Ident und liefert ihren aktuellen Ganzzahlwert oder den angegebenen Fallback zurück.
-     *
-     * @param string $ident Ident des zugehörigen Symcon-Objekts
-     * @param int $fallback Rückgabewert für den Fehlerfall
-     *
-     * @return int Ermittelter Ganzzahlwert
-     */
-    private function integerVariableValue(string $ident, int $fallback): int
-    {
-        $variableID = $this->GetVariableIDByIdent($ident);
-        if ($variableID <= 0) {
-            return $fallback;
-        }
-
-        $value = GetValue($variableID);
-        return is_int($value) ? $value : $fallback;
-    }
-
-    /**
-     * stringVariableValue
-     *
-     * Liest einen Stringwert aus einer Instanzvariable.
-     *
-     * Prüft die Variable über ihren Ident und liefert ihren aktuellen Textwert oder einen leeren String zurück.
-     *
-     * @param string $ident Ident des zugehörigen Symcon-Objekts
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function stringVariableValue(string $ident): string
-    {
-        $variableID = $this->GetVariableIDByIdent($ident);
-        if ($variableID <= 0) {
-            return '';
-        }
-
-        $value = GetValue($variableID);
-        return is_string($value) ? $value : '';
     }
 
 }

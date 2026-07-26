@@ -50,6 +50,10 @@ helper_markers = {
         'trait VariableHelper',
         'protected function GetVariableIDByIdent(string $ident, ?int $parentID = null): int',
         'protected function VariableExists(string $ident, ?int $parentID = null): bool',
+        'protected function GetVariableValueByIdent(string $ident, ?int $parentID = null, mixed $default = null): mixed',
+        'protected function GetFloatVariableValueByIdent(string $ident, ?int $parentID = null, float $default = 0.0): float',
+        'protected function GetIntegerVariableValueByIdent(string $ident, ?int $parentID = null, int $default = 0): int',
+        "protected function GetStringVariableValueByIdent(string $ident, ?int $parentID = null, string $default = ''): string",
         '$resolvedParentID = $parentID ?? $this->InstanceID;',
         '@IPS_GetObjectIDByIdent($ident, $resolvedParentID)',
         'IPS_VariableExists($variableID)',
@@ -191,7 +195,9 @@ for marker in [
     "require_once __DIR__ . '/../libs/helper/VariableHelper.php';",
     'use VariableHelper;',
     '$this->VariableExists(',
-    '$this->GetVariableIDByIdent(',
+    '$this->GetVariableValueByIdent(',
+    '$this->GetIntegerVariableValueByIdent(',
+    '$this->GetStringVariableValueByIdent(',
 ]:
     if marker not in source:
         raise SystemExit(f'LMNB Station/module.php is missing VariableHelper integration: {marker}')
@@ -257,6 +263,8 @@ forbidden_local = {
         'private function scheduleParentConnectionCheck(',
         'private function sendCsvError(',
         'private function scheduleInitialization(',
+        'private function integerVariableValue(',
+        'private function stringVariableValue(',
         'loadFormTemplate(',
     ],
     'LMNB Uebersicht/module.php': [
