@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Burki24\SymconModuleHelper\VariablePresentationHelper;
+use Burki24\SymconModuleHelper\VisualizationAssetHelper;
 
 require_once __DIR__ . '/../libs/helper/VariablePresentationHelper.php';
+require_once __DIR__ . '/../libs/helper/VisualizationAssetHelper.php';
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
@@ -19,7 +21,7 @@ class LMNBUebersicht extends IPSModuleStrict
     use SymconValueSupport;
     use VariablePresentationHelper;
     use SymconVisualizationSupport;
-    use SymconVisualizationAssetSupport;
+    use VisualizationAssetHelper;
     use SymconHttpSupport;
 
     private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';

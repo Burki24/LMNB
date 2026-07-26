@@ -13,9 +13,8 @@ Wiederverwendbare PHP-Traits für gemeinsame Symcon- und LMNB-Modulfunktionen.
 
 ### 1. Funktionsumfang
 
-* Gemeinsame Modulpfad-, Wert-, JSON- und Datumsfunktionen.
+* Gemeinsame Wert-, JSON- und Datumsfunktionen.
 * Gemeinsame LMNB-API-Kommunikation für die Kindmodule.
-* Gemeinsames Laden modulbezogener Visualisierungsassets.
 * Gemeinsame technische Verwaltung von Warnzuständen und Push-Benachrichtigungen.
 * Gemeinsame Parent-Initialisierung sowie sichere Klartextantworten für Modul-WebHooks.
 
@@ -56,8 +55,8 @@ Name | Typ
 
 ### 6. Visualisierung
 
-Die Modul-Helper erzeugen keine eigene Visualisierung. `SymconVisualizationAssetSupport` lädt lediglich modulbezogene Visualisierungsassets für die verwendenden Module.
+Die Modul-Helper erzeugen keine eigene Visualisierung. Modulbezogene Visualisierungsassets werden über den gemeinsamen `VisualizationAssetHelper` aus `libs/helper` geladen.
 
 ### 7. PHP-Befehlsreferenz
 
-Die Traits unter `libs/module` sind interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. Für Parent-Verbindungen verwendet `LMNBApiClientSupport` den gemeinsamen `ParentConnectionHelper` aus `libs/helper`. Für die gemeinsame API-Kommunikation wird `LMNBApiClientSupport`, für verbundene Kindmodule `LMNBConnectedApiClientSupport`, für modulbezogene Visualisierungsassets `SymconVisualizationAssetSupport` und für sichere WebHook-Klartextantworten `SymconHttpSupport` verwendet.
+Die Traits unter `libs/module` sind interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. Für Parent-Verbindungen verwendet `LMNBApiClientSupport` den gemeinsamen `ParentConnectionHelper` aus `libs/helper`. Für die gemeinsame API-Kommunikation wird `LMNBApiClientSupport`, für verbundene Kindmodule `LMNBConnectedApiClientSupport` und für sichere WebHook-Klartextantworten `SymconHttpSupport` verwendet. Modulbezogene Visualisierungsassets werden über den gemeinsamen `VisualizationAssetHelper` aus `libs/helper` geladen.

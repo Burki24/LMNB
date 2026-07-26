@@ -38,6 +38,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'LMNB Station': {
         'module.php': [
             "../libs/helper/VariablePresentationHelper.php",
+            "../libs/helper/VisualizationAssetHelper.php",
             "../libs/visualization/SymconVisualization.php",
             "../libs/export/SymconCsvExport.php",
             "../libs/module/SymconModuleSupport.php",
@@ -45,6 +46,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'use LMNBConnectedApiClientSupport;',
             'use LMNBWarningSupport;',
             'use VariablePresentationHelper;',
+            'use VisualizationAssetHelper;',
             "'StationInfoHtml'",
             "'VisualizationTheme'",
             '$this->maintainVariables([]);',
@@ -122,6 +124,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'LMNB Uebersicht': {
         'module.php': [
             "../libs/helper/VariablePresentationHelper.php",
+            "../libs/helper/VisualizationAssetHelper.php",
             "../libs/visualization/SymconVisualization.php",
             "../libs/export/SymconCsvExport.php",
             "../libs/module/SymconModuleSupport.php",
@@ -129,6 +132,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'use LMNBConnectedApiClientSupport;',
             'use LMNBWarningSupport;',
             'use VariablePresentationHelper;',
+            'use VisualizationAssetHelper;',
             'visualization/OverviewVisualization.php',
             "'VisualizationTheme'",
             "'ReportsEnabled'",
@@ -188,13 +192,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
 
 LIBRARY_HELPER_MARKERS = {
     'libs/module/SymconModuleSupport.php': [
-        'trait SymconModulePathSupport',
         'trait SymconValueSupport',
         'trait SymconDateSupport',
-        'trait SymconVisualizationAssetSupport',
         'trait SymconVisualizationSupport',
         'trait SymconHttpSupport',
-        'private function visualizationAsset(string $filename): string',
         'private function escapeHtml(string $value): string',
         'private function sendPlainTextResponse(int $statusCode, string $message): void',
     ],
@@ -211,7 +212,7 @@ LIBRARY_HELPER_MARKERS = {
         '### 1. Funktionsumfang',
         'libs/module',
         'LMNBApiClientSupport',
-        'SymconVisualizationAssetSupport',
+        'VisualizationAssetHelper',
         '### 7. PHP-Befehlsreferenz',
     ],
     'libs/helper/ConfigurationFormHelper.php': [
@@ -234,6 +235,12 @@ LIBRARY_HELPER_MARKERS = {
         'protected function GetParentID(): int',
         'protected function HasParent(): bool',
     ],
+    'libs/helper/VisualizationAssetHelper.php': [
+        '@version 1.0.0',
+        'trait VisualizationAssetHelper',
+        'protected function VisualizationAsset(string $filename): string',
+        'private function ResolveVisualizationAssetPath(string $filename): string',
+    ],
     'libs/helper/README.md': [
         'Burki24/Symcon_ModuleHelper',
         'ConfigurationFormHelper.php',
@@ -242,6 +249,8 @@ LIBRARY_HELPER_MARKERS = {
         'ba647c0abad739571be6fac1ab634eb1440ed1e62329b7fea3c0546c0f3c1759',
         'ParentConnectionHelper.php',
         'd4f01dee721aa32e64410979ca15b2795a0fcc59c0232c0ad69e4702d9ff573c',
+        'VisualizationAssetHelper.php',
+        '1693b2399bcf95d270a6d9a01df6534caad906497bd4ba9489916a951abaffcc',
     ],
     'libs/visualization/SymconVisualization.php': [
         'final class SymconVisualizationHelper',
@@ -510,6 +519,7 @@ def main() -> None:
             'php tests/test_csv_export.php',
             'python3 tests/test_overview_parent_lifecycle.py',
             'python3 tests/test_shared_module_helpers.py',
+            'php tests/test_visualization_asset_helper.php',
             'php tests/test_phpdoc.php',
         'php tests/test_duplicate_methods.php',
             'python3 tests/test_update_library_metadata.py',
@@ -537,6 +547,10 @@ def main() -> None:
         'tests/test_shared_module_helpers.py': [
             'Shared module helper regression test passed.',
             'reintroduced the centralized visualizationAsset helper.',
+        ],
+        'tests/test_visualization_asset_helper.php': [
+            'VisualizationAssetHelperProbe',
+            'VisualizationAssetHelper regression test passed.',
         ],
         'tests/test_phpdoc.php': [
             'PHPDoc coverage regression test passed for %d named functions.',

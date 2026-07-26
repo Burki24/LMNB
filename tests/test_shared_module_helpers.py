@@ -11,18 +11,17 @@ VARIABLE_PRESENTATION_HELPER_PATH = ROOT / 'libs/helper/VariablePresentationHelp
 VARIABLE_PRESENTATION_HELPER = VARIABLE_PRESENTATION_HELPER_PATH.read_text(encoding='utf-8')
 PARENT_CONNECTION_HELPER_PATH = ROOT / 'libs/helper/ParentConnectionHelper.php'
 PARENT_CONNECTION_HELPER = PARENT_CONNECTION_HELPER_PATH.read_text(encoding='utf-8')
+VISUALIZATION_ASSET_HELPER_PATH = ROOT / 'libs/helper/VisualizationAssetHelper.php'
+VISUALIZATION_ASSET_HELPER = VISUALIZATION_ASSET_HELPER_PATH.read_text(encoding='utf-8')
 STATION = (ROOT / 'LMNB Station/module.php').read_text(encoding='utf-8')
 OVERVIEW = (ROOT / 'LMNB Uebersicht/module.php').read_text(encoding='utf-8')
 CONFIGURATOR = (ROOT / 'LMNB Konfigurator/module.php').read_text(encoding='utf-8')
 
 shared_symcon_markers = [
-    'trait SymconModulePathSupport',
     'trait SymconValueSupport',
     'trait SymconDateSupport',
-    'trait SymconVisualizationAssetSupport',
     'trait SymconVisualizationSupport',
     'trait SymconHttpSupport',
-    'private function visualizationAsset(string $filename): string',
     'private function escapeHtml(string $value): string',
     'private function sendPlainTextResponse(int $statusCode, string $message): void',
 ]
@@ -47,6 +46,14 @@ for marker in [
 ]:
     if marker in SHARED_SYMCON:
         raise SystemExit(f'Legacy presentation adapter is still present in SymconModuleSupport.php: {marker}')
+
+for marker in [
+    'trait SymconModulePathSupport',
+    'trait SymconVisualizationAssetSupport',
+    'private function visualizationAsset(string $filename): string',
+]:
+    if marker in SHARED_SYMCON:
+        raise SystemExit(f'Legacy visualization asset support is still present in SymconModuleSupport.php: {marker}')
 
 configuration_form_helper_markers = [
     '@version 1.0.0',
@@ -94,6 +101,20 @@ expected_parent_connection_helper_sha256 = 'd4f01dee721aa32e64410979ca15b2795a0f
 if sha256(PARENT_CONNECTION_HELPER_PATH.read_bytes()).hexdigest() != expected_parent_connection_helper_sha256:
     raise SystemExit('Vendored ParentConnectionHelper does not match upstream v1.0.0.')
 
+visualization_asset_helper_markers = [
+    '@version 1.0.0',
+    'trait VisualizationAssetHelper',
+    'protected function VisualizationAsset(string $filename): string',
+    'private function ResolveVisualizationAssetPath(string $filename): string',
+]
+for marker in visualization_asset_helper_markers:
+    if marker not in VISUALIZATION_ASSET_HELPER:
+        raise SystemExit(f'Missing VisualizationAssetHelper marker: {marker}')
+
+expected_visualization_asset_helper_sha256 = '1693b2399bcf95d270a6d9a01df6534caad906497bd4ba9489916a951abaffcc'
+if sha256(VISUALIZATION_ASSET_HELPER_PATH.read_bytes()).hexdigest() != expected_visualization_asset_helper_sha256:
+    raise SystemExit('Vendored VisualizationAssetHelper does not match upstream v1.0.0.')
+
 for marker in [
     'use Burki24\\SymconModuleHelper\\ParentConnectionHelper;',
     "require_once __DIR__ . '/../helper/ParentConnectionHelper.php';",
@@ -125,14 +146,14 @@ required_uses = {
         'use LMNBWarningSupport;',
         'use ConfigurationFormHelper;',
         'use VariablePresentationHelper;',
-        'use SymconVisualizationAssetSupport;',
+        'use VisualizationAssetHelper;',
         'use SymconHttpSupport;',
     ],
     'LMNB Uebersicht/module.php': [
         'use LMNBConnectedApiClientSupport;',
         'use LMNBWarningSupport;',
         'use VariablePresentationHelper;',
-        'use SymconVisualizationAssetSupport;',
+        'use VisualizationAssetHelper;',
         'use SymconHttpSupport;',
     ],
     'LMNB Konfigurator/module.php': [
@@ -169,6 +190,18 @@ for relative in ['LMNB Station/module.php', 'LMNB Uebersicht/module.php']:
             raise SystemExit(f'{relative} is missing VariablePresentationHelper integration: {marker}')
     if 'use SymconPresentationSupport;' in source:
         raise SystemExit(f'{relative} still uses the legacy SymconPresentationSupport adapter.')
+
+for relative in ['LMNB Station/module.php', 'LMNB Uebersicht/module.php']:
+    source = (ROOT / relative).read_text(encoding='utf-8')
+    for marker in [
+        'use Burki24\\SymconModuleHelper\\VisualizationAssetHelper;',
+        "require_once __DIR__ . '/../libs/helper/VisualizationAssetHelper.php';",
+        'use VisualizationAssetHelper;',
+    ]:
+        if marker not in source:
+            raise SystemExit(f'{relative} is missing VisualizationAssetHelper integration: {marker}')
+    if 'use SymconVisualizationAssetSupport;' in source:
+        raise SystemExit(f'{relative} still uses the legacy SymconVisualizationAssetSupport adapter.')
 
 forbidden_local = {
     'LMNB Station/module.php': [
@@ -218,8 +251,8 @@ for relative, markers in forbidden_local.items():
         if marker in source:
             raise SystemExit(f'{relative} reintroduced centralized helper method: {marker}')
 
-# The identical module-local visualizationAsset implementations were moved to
-# SymconVisualizationAssetSupport. They must not reappear in renderer traits.
+# The identical module-local VisualizationAsset implementations are provided by
+# VisualizationAssetHelper. They must not reappear in renderer traits.
 for relative in [
     'LMNB Station/visualization/StationVisualization.php',
     'LMNB Uebersicht/visualization/OverviewVisualization.php',

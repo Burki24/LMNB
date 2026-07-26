@@ -3,37 +3,6 @@
 declare(strict_types=1);
 
 /**
- * SymconModulePathSupport
- *
- * Ermittelt den Dateisystempfad des konkreten Symcon-Moduls.
- *
- * Der Trait kapselt die Reflection-basierte Pfadauflösung für gemeinsam genutzte
- * Helper, deren __DIR__ auf den zentralen libs-Ordner verweist.
- */
-trait SymconModulePathSupport
-{
-    /**
-     * moduleDirectory
-     *
-     * Ermittelt das Verzeichnis des konkreten Moduls.
-     *
-     * Löst den Dateipfad der verwendenden Modulklasse per Reflection auf, damit gemeinsame Helper auf modulbezogene Dateien zugreifen können.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     *
-     * @throws \RuntimeException Wenn eine benötigte Ressource oder Schnittstelle nicht verfügbar ist
-     */
-    private function moduleDirectory(): string
-    {
-        $reflection = new ReflectionClass($this);
-        $moduleFile = $reflection->getFileName();
-        if (!is_string($moduleFile) || $moduleFile === '') {
-            throw new RuntimeException('The module file path could not be determined.');
-        }
-        return dirname($moduleFile);
-    }
-}
-/**
  * SymconValueSupport
  *
  * Zentralisiert häufig verwendete Konvertierungs- und Variablenhilfen.
@@ -132,40 +101,6 @@ trait SymconDateSupport
         } catch (Exception) {
             return $value;
         }
-    }
-}
-/**
- * SymconVisualizationAssetSupport
- *
- * Lädt modulbezogene Visualisierungsassets aus einem gemeinsamen Pfadschema.
- *
- * Der Trait ersetzt identische Asset-Lader in mehreren Modulen und verwendet den
- * konkreten Modulpfad statt des libs-Verzeichnisses als Ausgangspunkt.
- */
-trait SymconVisualizationAssetSupport
-{
-    use SymconModulePathSupport;
-    /**
-     * visualizationAsset
-     *
-     * Lädt eine Datei aus dem Visualisierungsverzeichnis des Moduls.
-     *
-     * Ermittelt den Pfad relativ zum konkreten Modul und liest das angeforderte CSS-, JavaScript- oder HTML-Asset ein.
-     *
-     * @param string $filename Name der zu verarbeitenden Datei
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function visualizationAsset(string $filename): string
-    {
-        $path = $this->moduleDirectory() . '/visualization/' . $filename;
-        $content = @file_get_contents($path);
-        if ($content === false) {
-            $this->SendDebug(__FUNCTION__, 'Visualization asset could not be loaded: ' . $path, 0);
-            return '';
-        }
-
-        return $content;
     }
 }
 /**
