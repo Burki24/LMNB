@@ -123,10 +123,13 @@ if sha256(VISUALIZATION_ASSET_HELPER_PATH.read_bytes()).hexdigest() != expected_
     raise SystemExit('Vendored VisualizationAssetHelper does not match upstream v1.0.0.')
 
 http_response_helper_markers = [
-    '@version 1.0.0',
+    '@version 1.1.0',
     'trait HttpResponseHelper',
     'protected function SendPlainTextResponse(int $statusCode, string $message): void',
-    "header('Content-Type: text/plain; charset=utf-8');",
+    'protected function SendHtmlTextResponse(int $statusCode, string $message): void',
+    'private function SendResponse(int $statusCode, string $contentType, string $body): void',
+    "htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')",
+    "header('Content-Type: ' . $contentType . '; charset=utf-8');",
     "header('Cache-Control: no-store, max-age=0');",
     "header('X-Content-Type-Options: nosniff');",
 ]
@@ -134,9 +137,9 @@ for marker in http_response_helper_markers:
     if marker not in HTTP_RESPONSE_HELPER:
         raise SystemExit(f'Missing HttpResponseHelper marker: {marker}')
 
-expected_http_response_helper_sha256 = '3a477af170b6389f5d069ed1af96e3272f1118a227bbf68675bf389a89f5a6ef'
+expected_http_response_helper_sha256 = 'be4fae4c23f757ab462237d8e74d2a9dca1b504937ed4d4b51c7ff76004cf1cd'
 if sha256(HTTP_RESPONSE_HELPER_PATH.read_bytes()).hexdigest() != expected_http_response_helper_sha256:
-    raise SystemExit('Vendored HttpResponseHelper does not match upstream v1.0.0.')
+    raise SystemExit('Vendored HttpResponseHelper does not match upstream v1.1.0.')
 
 for marker in [
     'use Burki24\\SymconModuleHelper\\ParentConnectionHelper;',
