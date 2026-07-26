@@ -27,7 +27,7 @@ Stationsmodul für aktuelle und historische Messwerte einer einzelnen Berliner L
 
 ### 2. Voraussetzungen
 
-- Symcon ab Version 8.1
+- Symcon ab Version 9.0
 - Verbundene Instanz 'LMNB Api'
 - Gültiger Stationscode des Berliner Luftgütemessnetzes
 

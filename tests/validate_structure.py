@@ -407,6 +407,10 @@ def main() -> None:
     if not isinstance(library_id, str) or GUID_PATTERN.fullmatch(library_id) is None:
         fail('library.json contains no valid id')
 
+    compatibility = library.get('compatibility')
+    if not isinstance(compatibility, dict) or compatibility.get('version') != '9.0':
+        fail('library.json must require Symcon 9.0')
+
     validate_style_integration()
 
     for filename in ['module.php', 'module.json', 'form.json', 'locale.json']:
@@ -478,6 +482,8 @@ def main() -> None:
         '.github/workflows/update-library-metadata.yml': [
             '--base-version',
             'base_version=$(git show',
+            'uses: shivammathur/setup-php@v2',
+            'php-version: "8.5"',
             'php tests/test_visualization_helper.php',
             'node tests/test_theme_detection.js',
             'php tests/test_report_renderer.php',

@@ -21,7 +21,7 @@ Wiederverwendbare PHP-Traits für gemeinsame Symcon- und LMNB-Modulfunktionen.
 
 ### 2. Voraussetzungen
 
-- Symcon ab Version 8.1
+- Symcon ab Version 9.0
 
 ### 3. Software-Installation
 

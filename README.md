@@ -25,7 +25,7 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 
 ### 2. Voraussetzungen
 
-- Symcon ab Version 8.1
+- Symcon ab Version 9.0
 - Internetzugriff auf `https://luftdaten.berlin.de/api`
 - Für die Entwicklung: Git mit Submodule-Unterstützung für die eingebundene Symcon-StylePHP-Prüfung
 

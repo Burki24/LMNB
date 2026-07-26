@@ -23,7 +23,7 @@ Zentraler API-Splitter zwischen den untergeordneten LMNB-Modulen und der öffent
 
 ### 2. Voraussetzungen
 
-- Symcon ab Version 8.1
+- Symcon ab Version 9.0
 - Internetzugriff auf `https://luftdaten.berlin.de/api`
 
 ### 3. Software-Installation

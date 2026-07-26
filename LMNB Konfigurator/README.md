@@ -23,7 +23,7 @@ Der Konfigurator lädt die verfügbaren Messstationen des Berliner Luftgütemess
 
 ### 2. Voraussetzungen
 
-- Symcon ab Version 8.1
+- Symcon ab Version 9.0
 - Verbundene Instanz 'LMNB Api'
 
 ### 3. Software-Installation
