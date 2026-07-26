@@ -3,15 +3,17 @@
 declare(strict_types=1);
 
 use Burki24\SymconModuleHelper\ConfigurationFormHelper;
+use Burki24\SymconModuleHelper\DateHelper;
 
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
+require_once __DIR__ . '/../libs/helper/DateHelper.php';
 require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
 require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
 
 class LMNBKonfigurator extends IPSModuleStrict
 {
     use LMNBApiClientSupport;
-    use SymconDateSupport;
+    use DateHelper;
     use ConfigurationFormHelper;
 
     private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';
@@ -402,7 +404,7 @@ class LMNBKonfigurator extends IPSModuleStrict
                 'euCode'           => $this->stringValue($station['codeEu'] ?? null),
                 'address'          => $address,
                 'activeComponents' => is_array($activeComponents) ? count($activeComponents) : 0,
-                'measuringStart'   => $this->formatDate($station['measuringStart'] ?? null),
+                'measuringStart'   => $this->FormatDate($station['measuringStart'] ?? null),
                 'instanceID'       => $instanceID,
                 '_sortGroup'       => $active ? 0 : ($instanceID > 0 ? 1 : 2),
                 'create'           => [

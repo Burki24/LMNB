@@ -38,6 +38,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'LMNB Station': {
         'module.php': [
             "../libs/helper/VariableHelper.php",
+            "../libs/helper/DateHelper.php",
             "../libs/helper/VariablePresentationHelper.php",
             "../libs/helper/VisualizationAssetHelper.php",
             "../libs/helper/HttpResponseHelper.php",
@@ -48,6 +49,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'use LMNBConnectedApiClientSupport;',
             'use LMNBWarningSupport;',
             'use VariableHelper;',
+            'use DateHelper;',
             'use VariablePresentationHelper;',
             'use VisualizationAssetHelper;',
             'use HttpResponseHelper;',
@@ -199,7 +201,6 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
 LIBRARY_HELPER_MARKERS = {
     'libs/module/SymconModuleSupport.php': [
         'trait SymconValueSupport',
-        'trait SymconDateSupport',
         'trait SymconVisualizationSupport',
         'private function escapeHtml(string $value): string',
     ],
@@ -220,6 +221,7 @@ LIBRARY_HELPER_MARKERS = {
         'LMNBApiClientSupport',
         'VisualizationAssetHelper',
         'VariableHelper',
+        'DateHelper',
         'HttpResponseHelper',
         '### 7. PHP-Befehlsreferenz',
     ],
@@ -250,6 +252,12 @@ LIBRARY_HELPER_MARKERS = {
         'protected function VariableExists(string $ident, ?int $parentID = null): bool',
         'IPS_VariableExists($variableID)',
     ],
+    'libs/helper/DateHelper.php': [
+        '@version 1.0.0',
+        'trait DateHelper',
+        "protected function FormatDate(mixed $value, string $format = 'd.m.Y'): string",
+        'new \\DateTimeImmutable($value)',
+    ],
     'libs/helper/VisualizationAssetHelper.php': [
         '@version 1.0.0',
         'trait VisualizationAssetHelper',
@@ -277,6 +285,8 @@ LIBRARY_HELPER_MARKERS = {
         'd4f01dee721aa32e64410979ca15b2795a0fcc59c0232c0ad69e4702d9ff573c',
         'VariableHelper.php',
         'd1c1bb4d170ebe3d0b2976590c027f341cc3f11ecd5e43e02a0abe17340484f4',
+        'DateHelper.php',
+        'feee6f0260ac33bb87027ecb461e23007edfdc22aeff9c44369ca03e76f80fae',
         'VisualizationAssetHelper.php',
         '1693b2399bcf95d270a6d9a01df6534caad906497bd4ba9489916a951abaffcc',
         'HttpResponseHelper.php',
@@ -550,6 +560,7 @@ def main() -> None:
             'python3 tests/test_overview_parent_lifecycle.py',
             'python3 tests/test_shared_module_helpers.py',
             'php tests/test_variable_helper.php',
+            'php tests/test_date_helper.php',
             'php tests/test_visualization_asset_helper.php',
             'php tests/test_http_response_helper.php',
             'php tests/test_phpdoc.php',
@@ -583,6 +594,10 @@ def main() -> None:
         'tests/test_variable_helper.php': [
             'VariableHelperProbe',
             'VariableHelper regression test passed.',
+        ],
+        'tests/test_date_helper.php': [
+            'DateHelperProbe',
+            'DateHelper regression test passed.',
         ],
         'tests/test_visualization_asset_helper.php': [
             'VisualizationAssetHelperProbe',

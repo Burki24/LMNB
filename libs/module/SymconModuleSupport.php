@@ -54,39 +54,6 @@ trait SymconValueSupport
     }
 }
 /**
- * SymconDateSupport
- *
- * Stellt eine gemeinsame Datumsformatierung für API-Metadaten bereit.
- */
-trait SymconDateSupport
-{
-    /**
-     * formatDate
-     *
-     * Formatiert ein Datum aus API- oder Konfigurationsdaten.
-     *
-     * Wandelt einen gültigen Datumsstring in das deutsche Format TT.MM.JJJJ um und gibt bei nicht interpretierbaren
-     * Werten den ursprünglichen Text zurück.
-     *
-     * @param mixed $value Zu formatierender Datumswert
-     *
-     * @return string Formatiertes Datum oder ursprünglicher Text bei unbekanntem Format
-     *
-     * @see \DateTimeImmutable
-     */
-    private function formatDate(mixed $value): string
-    {
-        if (!is_string($value) || $value === '') {
-            return '';
-        }
-        try {
-            return (new DateTimeImmutable($value))->format('d.m.Y');
-        } catch (Exception) {
-            return $value;
-        }
-    }
-}
-/**
  * SymconVisualizationSupport
  *
  * Stellt kleine, modulübergreifende Hilfen für HTML-Renderer bereit.

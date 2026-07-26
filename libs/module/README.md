@@ -13,7 +13,7 @@ Wiederverwendbare PHP-Traits für gemeinsame Symcon- und LMNB-Modulfunktionen.
 
 ### 1. Funktionsumfang
 
-* Gemeinsame String-, JSON- und Datumsfunktionen.
+* Gemeinsame String- und JSON-Funktionen; Datumsformatierung erfolgt über den gemeinsamen `DateHelper` aus `libs/helper`.
 * Gemeinsame LMNB-API-Kommunikation für die Kindmodule.
 * Gemeinsame technische Verwaltung von Warnzuständen und Push-Benachrichtigungen.
 * Gemeinsame Parent-Initialisierung; sichere Klartextantworten für Modul-WebHooks werden über den gemeinsamen `HttpResponseHelper` aus `libs/helper` bereitgestellt.
@@ -59,4 +59,4 @@ Die Modul-Helper erzeugen keine eigene Visualisierung. Modulbezogene Visualisier
 
 ### 7. PHP-Befehlsreferenz
 
-Die Traits unter `libs/module` sind interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. Für Parent-Verbindungen verwendet `LMNBApiClientSupport` den gemeinsamen `ParentConnectionHelper` aus `libs/helper`. Instanzvariablen werden über den gemeinsamen `VariableHelper` aus `libs/helper` aufgelöst und geprüft. Für die gemeinsame API-Kommunikation wird `LMNBApiClientSupport`, für verbundene Kindmodule `LMNBConnectedApiClientSupport` verwendet. Sichere WebHook-Klartextantworten stellt der gemeinsame `HttpResponseHelper` aus `libs/helper` bereit. Modulbezogene Visualisierungsassets werden über den gemeinsamen `VisualizationAssetHelper` aus `libs/helper` geladen.
+Die Traits unter `libs/module` sind interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. Für Parent-Verbindungen verwendet `LMNBApiClientSupport` den gemeinsamen `ParentConnectionHelper` aus `libs/helper`. Instanzvariablen werden über den gemeinsamen `VariableHelper` aus `libs/helper` aufgelöst und geprüft. Datumswerte werden über den gemeinsamen `DateHelper` aus `libs/helper` formatiert. Für die gemeinsame API-Kommunikation wird `LMNBApiClientSupport`, für verbundene Kindmodule `LMNBConnectedApiClientSupport` verwendet. Sichere WebHook-Klartextantworten stellt der gemeinsame `HttpResponseHelper` aus `libs/helper` bereit. Modulbezogene Visualisierungsassets werden über den gemeinsamen `VisualizationAssetHelper` aus `libs/helper` geladen.

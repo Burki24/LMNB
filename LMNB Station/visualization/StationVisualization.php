@@ -122,7 +122,7 @@ trait LMNBStationVisualization
         $stationCode = $this->stringValue($station['code'] ?? null, $this->ReadPropertyString('StationCode'));
         $euCode = $this->stringValue($station['codeEu'] ?? null);
         $address = $this->stringValue($station['address'] ?? null);
-        $measuringStart = $this->formatDate($station['measuringStart'] ?? null);
+        $measuringStart = $this->FormatDate($station['measuringStart'] ?? null);
         $active = ($station['active'] ?? false) === true;
         $stationTypes = $this->stationGroupCaptions($station['stationgroups'] ?? []);
         $coordinates = $this->stationCoordinateText($station);

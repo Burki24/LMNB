@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use Burki24\SymconModuleHelper\ConfigurationFormHelper;
+use Burki24\SymconModuleHelper\DateHelper;
 use Burki24\SymconModuleHelper\HttpResponseHelper;
 use Burki24\SymconModuleHelper\VariableHelper;
 use Burki24\SymconModuleHelper\VariablePresentationHelper;
 use Burki24\SymconModuleHelper\VisualizationAssetHelper;
 
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
+require_once __DIR__ . '/../libs/helper/DateHelper.php';
 require_once __DIR__ . '/../libs/helper/VariableHelper.php';
 require_once __DIR__ . '/../libs/helper/VariablePresentationHelper.php';
 require_once __DIR__ . '/../libs/helper/VisualizationAssetHelper.php';
@@ -26,7 +28,7 @@ class LMNBStation extends IPSModuleStrict
     use LMNBWarningSupport;
     use SymconValueSupport;
     use VariableHelper;
-    use SymconDateSupport;
+    use DateHelper;
     use ConfigurationFormHelper;
     use VariablePresentationHelper;
     use SymconVisualizationSupport;
@@ -2797,7 +2799,7 @@ class LMNBStation extends IPSModuleStrict
             }
         }
 
-        $measuringStart = $this->formatDate($station['measuringStart'] ?? null);
+        $measuringStart = $this->FormatDate($station['measuringStart'] ?? null);
         $active = ($station['active'] ?? false) === true;
 
         return [

@@ -13,6 +13,8 @@ PARENT_CONNECTION_HELPER_PATH = ROOT / 'libs/helper/ParentConnectionHelper.php'
 PARENT_CONNECTION_HELPER = PARENT_CONNECTION_HELPER_PATH.read_text(encoding='utf-8')
 VARIABLE_HELPER_PATH = ROOT / 'libs/helper/VariableHelper.php'
 VARIABLE_HELPER = VARIABLE_HELPER_PATH.read_text(encoding='utf-8')
+DATE_HELPER_PATH = ROOT / 'libs/helper/DateHelper.php'
+DATE_HELPER = DATE_HELPER_PATH.read_text(encoding='utf-8')
 VISUALIZATION_ASSET_HELPER_PATH = ROOT / 'libs/helper/VisualizationAssetHelper.php'
 VISUALIZATION_ASSET_HELPER = VISUALIZATION_ASSET_HELPER_PATH.read_text(encoding='utf-8')
 HTTP_RESPONSE_HELPER_PATH = ROOT / 'libs/helper/HttpResponseHelper.php'
@@ -23,7 +25,6 @@ CONFIGURATOR = (ROOT / 'LMNB Konfigurator/module.php').read_text(encoding='utf-8
 
 shared_symcon_markers = [
     'trait SymconValueSupport',
-    'trait SymconDateSupport',
     'trait SymconVisualizationSupport',
     'private function escapeHtml(string $value): string',
 ]
@@ -40,6 +41,13 @@ for marker in [
 ]:
     if marker in SHARED_SYMCON:
         raise SystemExit(f'Legacy variable helper is still present in SymconModuleSupport.php: {marker}')
+
+for marker in [
+    'trait SymconDateSupport',
+    'private function formatDate(mixed $value): string',
+]:
+    if marker in SHARED_SYMCON:
+        raise SystemExit(f'Legacy date support is still present in SymconModuleSupport.php: {marker}')
 
 for marker in [
     'trait SymconParentSupport',
@@ -134,6 +142,20 @@ expected_variable_helper_sha256 = 'd1c1bb4d170ebe3d0b2976590c027f341cc3f11ecd5e4
 if sha256(VARIABLE_HELPER_PATH.read_bytes()).hexdigest() != expected_variable_helper_sha256:
     raise SystemExit('Vendored VariableHelper does not match upstream v1.1.0.')
 
+date_helper_markers = [
+    '@version 1.0.0',
+    'trait DateHelper',
+    "protected function FormatDate(mixed $value, string $format = 'd.m.Y'): string",
+    'new \\DateTimeImmutable($value)',
+]
+for marker in date_helper_markers:
+    if marker not in DATE_HELPER:
+        raise SystemExit(f'Missing DateHelper marker: {marker}')
+
+expected_date_helper_sha256 = 'feee6f0260ac33bb87027ecb461e23007edfdc22aeff9c44369ca03e76f80fae'
+if sha256(DATE_HELPER_PATH.read_bytes()).hexdigest() != expected_date_helper_sha256:
+    raise SystemExit('Vendored DateHelper does not match upstream v1.0.0.')
+
 visualization_asset_helper_markers = [
     '@version 1.0.0',
     'trait VisualizationAssetHelper',
@@ -206,6 +228,7 @@ required_uses = {
         'use LMNBConnectedApiClientSupport;',
         'use LMNBWarningSupport;',
         'use VariableHelper;',
+        'use DateHelper;',
         'use ConfigurationFormHelper;',
         'use VariablePresentationHelper;',
         'use VisualizationAssetHelper;',
@@ -221,7 +244,7 @@ required_uses = {
     'LMNB Konfigurator/module.php': [
         'use LMNBApiClientSupport;',
         'use ConfigurationFormHelper;',
-        'use SymconDateSupport;',
+        'use DateHelper;',
     ],
 }
 for relative, markers in required_uses.items():
@@ -240,6 +263,21 @@ for relative in ['LMNB Station/module.php', 'LMNB Konfigurator/module.php']:
     ]:
         if marker not in source:
             raise SystemExit(f'{relative} is missing ConfigurationFormHelper integration: {marker}')
+
+for relative in ['LMNB Station/module.php', 'LMNB Konfigurator/module.php']:
+    source = (ROOT / relative).read_text(encoding='utf-8')
+    for marker in [
+        'use Burki24\\SymconModuleHelper\\DateHelper;',
+        "require_once __DIR__ . '/../libs/helper/DateHelper.php';",
+        'use DateHelper;',
+        '$this->FormatDate(',
+    ]:
+        if marker not in source:
+            raise SystemExit(f'{relative} is missing DateHelper integration: {marker}')
+    if 'use SymconDateSupport;' in source:
+        raise SystemExit(f'{relative} still uses the legacy SymconDateSupport trait.')
+    if '$this->formatDate(' in source:
+        raise SystemExit(f'{relative} still uses the legacy date helper spelling.')
 
 source = STATION
 for marker in [
