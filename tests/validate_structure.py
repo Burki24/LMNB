@@ -208,6 +208,7 @@ LIBRARY_HELPER_MARKERS = {
         'trait LMNBApiClientSupport',
         'trait LMNBConnectedApiClientSupport',
         'trait LMNBWarningSupport',
+        'use DataFlowHelper;',
         'use VariableHelper;',
         '$this->VariableExists(',
         'private function requestLmnbApi(',
@@ -221,9 +222,16 @@ LIBRARY_HELPER_MARKERS = {
         'LMNBApiClientSupport',
         'VisualizationAssetHelper',
         'VariableHelper',
+        'DataFlowHelper',
         'DateHelper',
         'HttpResponseHelper',
         '### 7. PHP-Befehlsreferenz',
+    ],
+    'libs/helper/DataFlowHelper.php': [
+        'trait DataFlowHelper',
+        'protected function EncodeDataFlowMessage(',
+        'protected function DecodeDataFlowMessage(',
+        'JSON_PRESERVE_ZERO_FRACTION',
     ],
     'libs/helper/ConfigurationFormHelper.php': [
         'trait ConfigurationFormHelper',
@@ -271,6 +279,7 @@ LIBRARY_HELPER_MARKERS = {
     'libs/helper/README.md': [
         'Burki24/Symcon_ModuleHelper',
         'ConfigurationFormHelper.php',
+        'DataFlowHelper.php',
         'VariablePresentationHelper.php',
         'ParentConnectionHelper.php',
         'VariableHelper.php',
@@ -281,12 +290,15 @@ LIBRARY_HELPER_MARKERS = {
     'libs/helper/manifest.json': [
         'Burki24/Symcon_ModuleHelper',
         'VariablePresentationHelper',
+        'DataFlowHelper',
         'sha256',
     ],
     '.helper-sync.json': [
         'Burki24/Symcon_ModuleHelper',
         'VariablePresentationHelper',
+        'DataFlowHelper',
         'libs/helper/VariablePresentationHelper.php',
+        'libs/helper/DataFlowHelper.php',
     ],
     'libs/visualization/SymconVisualization.php': [
         'final class SymconVisualizationHelper',

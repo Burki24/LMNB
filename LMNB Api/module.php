@@ -2,8 +2,14 @@
 
 declare(strict_types=1);
 
+use Burki24\SymconModuleHelper\DataFlowHelper;
+
+require_once __DIR__ . '/../libs/helper/DataFlowHelper.php';
+
 class LMNBApi extends IPSModuleStrict
 {
+    use DataFlowHelper;
+
     private const API_BASE_URL = 'https://luftdaten.berlin.de/api';
     private const DATA_ID_REQUEST = '{A3E591AB-BA98-EC5E-5698-65B05B4787C0}';
 
@@ -80,21 +86,7 @@ class LMNBApi extends IPSModuleStrict
     public function ForwardData(string $JSONString): string
     {
         try {
-            $request = json_decode($JSONString, true, 512, JSON_THROW_ON_ERROR);
-
-            if (!is_array($request) || array_is_list($request)) {
-                return $this->encodeResponse($this->errorResponse(
-                    'INVALID_REQUEST',
-                    'Das empfangene Datenpaket ist kein JSON-Objekt.'
-                ));
-            }
-
-            if (!isset($request['DataID']) || !is_string($request['DataID']) || strcasecmp($request['DataID'], self::DATA_ID_REQUEST) !== 0) {
-                return $this->encodeResponse($this->errorResponse(
-                    'INVALID_DATA_ID',
-                    'Das Datenpaket verwendet eine unbekannte DataID.'
-                ));
-            }
+            $request = $this->DecodeDataFlowMessage($JSONString, self::DATA_ID_REQUEST);
 
             $command = $request['Command'] ?? null;
             if (!is_string($command) || $command === '') {
@@ -119,6 +111,13 @@ class LMNBApi extends IPSModuleStrict
             return $this->encodeResponse($this->errorResponse(
                 'INVALID_JSON',
                 'Das empfangene Datenpaket enthält ungültiges JSON.'
+            ));
+        } catch (UnexpectedValueException $exception) {
+            $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
+
+            return $this->encodeResponse($this->errorResponse(
+                'INVALID_DATA_ID',
+                'Das Datenpaket verwendet eine unbekannte DataID.'
             ));
         } catch (InvalidArgumentException $exception) {
             $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);

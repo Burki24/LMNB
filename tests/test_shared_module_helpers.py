@@ -5,6 +5,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SYSCON_MODULE_SUPPORT_PATH = ROOT / 'libs/module/SymconModuleSupport.php'
 SHARED_LMNB = (ROOT / 'libs/module/LMNBModuleSupport.php').read_text(encoding='utf-8')
 CONFIGURATION_FORM_HELPER_PATH = ROOT / 'libs/helper/ConfigurationFormHelper.php'
+DATA_FLOW_HELPER_PATH = ROOT / 'libs/helper/DataFlowHelper.php'
+DATA_FLOW_HELPER = DATA_FLOW_HELPER_PATH.read_text(encoding='utf-8')
 CONFIGURATION_FORM_HELPER = CONFIGURATION_FORM_HELPER_PATH.read_text(encoding='utf-8')
 VARIABLE_PRESENTATION_HELPER_PATH = ROOT / 'libs/helper/VariablePresentationHelper.php'
 VARIABLE_PRESENTATION_HELPER = VARIABLE_PRESENTATION_HELPER_PATH.read_text(encoding='utf-8')
@@ -21,11 +23,18 @@ HTTP_RESPONSE_HELPER = HTTP_RESPONSE_HELPER_PATH.read_text(encoding='utf-8')
 STATION = (ROOT / 'LMNB Station/module.php').read_text(encoding='utf-8')
 OVERVIEW = (ROOT / 'LMNB Uebersicht/module.php').read_text(encoding='utf-8')
 CONFIGURATOR = (ROOT / 'LMNB Konfigurator/module.php').read_text(encoding='utf-8')
+API_MODULE = (ROOT / 'LMNB Api/module.php').read_text(encoding='utf-8')
 
 if SYSCON_MODULE_SUPPORT_PATH.exists():
     raise SystemExit('Obsolete libs/module/SymconModuleSupport.php is still present.')
 
 helper_markers = {
+    'DataFlowHelper': (DATA_FLOW_HELPER, [
+        'trait DataFlowHelper',
+        'protected function EncodeDataFlowMessage(',
+        'protected function DecodeDataFlowMessage(',
+        "JSON_PRESERVE_ZERO_FRACTION",
+    ]),
     'ConfigurationFormHelper': (CONFIGURATION_FORM_HELPER, [
         'trait ConfigurationFormHelper',
         'protected function LoadConfigurationForm(): array',
@@ -83,6 +92,15 @@ for helper_name, (source, markers) in helper_markers.items():
     for marker in markers:
         if marker not in source:
             raise SystemExit(f'Missing {helper_name} marker: {marker}')
+
+for marker in [
+    'use Burki24\\SymconModuleHelper\\DataFlowHelper;',
+    "require_once __DIR__ . '/../helper/DataFlowHelper.php';",
+    'use DataFlowHelper;',
+    '$this->EncodeDataFlowMessage(',
+]:
+    if marker not in SHARED_LMNB:
+        raise SystemExit(f'LMNBModuleSupport.php is missing DataFlowHelper integration: {marker}')
 
 for marker in [
     'use Burki24\\SymconModuleHelper\\ParentConnectionHelper;',
@@ -311,5 +329,18 @@ for relative in [
         raise SystemExit(f'{relative} still uses the obsolete escapeHtml wrapper.')
     if 'SymconVisualizationHelper::escapeHtml(' not in source:
         raise SystemExit(f'{relative} is missing direct SymconVisualizationHelper::escapeHtml usage.')
+
+
+for marker in [
+    'use Burki24\\SymconModuleHelper\\DataFlowHelper;',
+    "require_once __DIR__ . '/../libs/helper/DataFlowHelper.php';",
+    'use DataFlowHelper;',
+    '$this->DecodeDataFlowMessage($JSONString, self::DATA_ID_REQUEST)',
+]:
+    if marker not in API_MODULE:
+        raise SystemExit(f'LMNB Api/module.php is missing DataFlowHelper integration: {marker}')
+
+if 'json_decode($JSONString' in API_MODULE:
+    raise SystemExit('LMNB Api/module.php still decodes Symcon data-flow JSON directly.')
 
 print('Shared module helper regression test passed.')

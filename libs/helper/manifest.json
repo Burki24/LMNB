@@ -7,6 +7,11 @@
             "sha256": "fa87dd4c67f43a3838fe87110387e4c1a1b98685c13403eeb52c189246045678",
             "path": "libs/helper/ConfigurationFormHelper.php"
         },
+        "DataFlowHelper": {
+            "version": "1.0.0",
+            "sha256": "4c25828b283367692d0db1631d2b7d71ba6012883798bc5ffddb8f2d551d6dfb",
+            "path": "libs/helper/DataFlowHelper.php"
+        },
         "DateHelper": {
             "version": "1.0.0",
             "sha256": "feee6f0260ac33bb87027ecb461e23007edfdc22aeff9c44369ca03e76f80fae",

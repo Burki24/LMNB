@@ -46,6 +46,7 @@ jobs:
             tests/test_report_aggregation.php \
             tests/test_csv_export.php \
             tests/test_parent_connection_helper.php \
+            tests/test_data_flow_helper.php \
             tests/test_variable_helper.php \
             tests/test_date_helper.php \
             tests/test_visualization_asset_helper.php \

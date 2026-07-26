@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Burki24\SymconModuleHelper\DataFlowHelper;
 use Burki24\SymconModuleHelper\ParentConnectionHelper;
 use Burki24\SymconModuleHelper\VariableHelper;
 
+require_once __DIR__ . '/../helper/DataFlowHelper.php';
 require_once __DIR__ . '/../helper/ParentConnectionHelper.php';
 require_once __DIR__ . '/../helper/VariableHelper.php';
 
@@ -72,6 +74,7 @@ trait LMNBValueSupport
  */
 trait LMNBApiClientSupport
 {
+    use DataFlowHelper;
     use ParentConnectionHelper;
 
     /**
@@ -147,7 +150,6 @@ trait LMNBApiClientSupport
         bool $suppressInterfaceWarnings = false
     ): array {
         $request = [
-            'DataID'     => self::DATA_ID_REQUEST,
             'Command'    => $command,
             'Parameters' => $parameters
         ];
@@ -157,10 +159,7 @@ trait LMNBApiClientSupport
         }
 
         try {
-            $requestJson = json_encode(
-                $request,
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-            );
+            $requestJson = $this->EncodeDataFlowMessage(self::DATA_ID_REQUEST, $request);
         } catch (JsonException $exception) {
             throw new RuntimeException('The API request could not be encoded.', 0, $exception);
         }
