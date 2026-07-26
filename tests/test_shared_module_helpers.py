@@ -118,19 +118,21 @@ if sha256(PARENT_CONNECTION_HELPER_PATH.read_bytes()).hexdigest() != expected_pa
     raise SystemExit('Vendored ParentConnectionHelper does not match upstream v1.0.0.')
 
 variable_helper_markers = [
-    '@version 1.0.0',
+    '@version 1.1.0',
     'trait VariableHelper',
-    'protected function GetVariableIDByIdent(string $ident): int',
-    'protected function VariableExists(string $ident): bool',
-    '@IPS_GetObjectIDByIdent($ident, $this->InstanceID)',
+    'protected function GetVariableIDByIdent(string $ident, ?int $parentID = null): int',
+    'protected function VariableExists(string $ident, ?int $parentID = null): bool',
+    '$resolvedParentID = $parentID ?? $this->InstanceID;',
+    '@IPS_GetObjectIDByIdent($ident, $resolvedParentID)',
+    'IPS_VariableExists($variableID)',
 ]
 for marker in variable_helper_markers:
     if marker not in VARIABLE_HELPER:
         raise SystemExit(f'Missing VariableHelper marker: {marker}')
 
-expected_variable_helper_sha256 = '0d4f54d21b57a9fb4c5901e2c9a55b790797445905767675a210c4f4bfe8ef3a'
+expected_variable_helper_sha256 = 'd1c1bb4d170ebe3d0b2976590c027f341cc3f11ecd5e43e02a0abe17340484f4'
 if sha256(VARIABLE_HELPER_PATH.read_bytes()).hexdigest() != expected_variable_helper_sha256:
-    raise SystemExit('Vendored VariableHelper does not match upstream v1.0.0.')
+    raise SystemExit('Vendored VariableHelper does not match upstream v1.1.0.')
 
 visualization_asset_helper_markers = [
     '@version 1.0.0',

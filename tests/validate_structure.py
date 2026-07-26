@@ -244,10 +244,11 @@ LIBRARY_HELPER_MARKERS = {
         'protected function HasParent(): bool',
     ],
     'libs/helper/VariableHelper.php': [
-        '@version 1.0.0',
+        '@version 1.1.0',
         'trait VariableHelper',
-        'protected function GetVariableIDByIdent(string $ident): int',
-        'protected function VariableExists(string $ident): bool',
+        'protected function GetVariableIDByIdent(string $ident, ?int $parentID = null): int',
+        'protected function VariableExists(string $ident, ?int $parentID = null): bool',
+        'IPS_VariableExists($variableID)',
     ],
     'libs/helper/VisualizationAssetHelper.php': [
         '@version 1.0.0',
@@ -275,7 +276,7 @@ LIBRARY_HELPER_MARKERS = {
         'ParentConnectionHelper.php',
         'd4f01dee721aa32e64410979ca15b2795a0fcc59c0232c0ad69e4702d9ff573c',
         'VariableHelper.php',
-        '0d4f54d21b57a9fb4c5901e2c9a55b790797445905767675a210c4f4bfe8ef3a',
+        'd1c1bb4d170ebe3d0b2976590c027f341cc3f11ecd5e43e02a0abe17340484f4',
         'VisualizationAssetHelper.php',
         '1693b2399bcf95d270a6d9a01df6534caad906497bd4ba9489916a951abaffcc',
         'HttpResponseHelper.php',
