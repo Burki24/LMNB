@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Burki24\SymconModuleHelper\ParentConnectionHelper;
+use Burki24\SymconModuleHelper\VariableHelper;
 
 require_once __DIR__ . '/../helper/ParentConnectionHelper.php';
+require_once __DIR__ . '/../helper/VariableHelper.php';
 
 /**
  * LMNBApiClientSupport
@@ -240,6 +242,8 @@ trait LMNBConnectedApiClientSupport
  */
 trait LMNBWarningSupport
 {
+    use VariableHelper;
+
     /**
      * readWarningStates
      *
@@ -295,13 +299,13 @@ trait LMNBWarningSupport
         natcasesort($details);
         $details = array_values(array_unique($details));
 
-        if ($this->variableExists('WarningActive')) {
+        if ($this->VariableExists('WarningActive')) {
             $this->SetValue('WarningActive', $states !== []);
         }
-        if ($this->variableExists('ActiveWarningCount')) {
+        if ($this->VariableExists('ActiveWarningCount')) {
             $this->SetValue('ActiveWarningCount', count($states));
         }
-        if ($this->variableExists('WarningDetails')) {
+        if ($this->VariableExists('WarningDetails')) {
             $this->SetValue('WarningDetails', implode(PHP_EOL, $details));
         }
     }
@@ -321,7 +325,7 @@ trait LMNBWarningSupport
     private function setLastWarning(int $timestamp): void
     {
         $this->WriteAttributeInteger('LastWarningNotification', $timestamp);
-        if ($this->variableExists('LastWarning')) {
+        if ($this->VariableExists('LastWarning')) {
             $this->SetValue('LastWarning', $timestamp);
         }
     }

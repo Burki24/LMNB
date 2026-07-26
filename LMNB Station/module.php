@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use Burki24\SymconModuleHelper\ConfigurationFormHelper;
 use Burki24\SymconModuleHelper\HttpResponseHelper;
+use Burki24\SymconModuleHelper\VariableHelper;
 use Burki24\SymconModuleHelper\VariablePresentationHelper;
 use Burki24\SymconModuleHelper\VisualizationAssetHelper;
 
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
+require_once __DIR__ . '/../libs/helper/VariableHelper.php';
 require_once __DIR__ . '/../libs/helper/VariablePresentationHelper.php';
 require_once __DIR__ . '/../libs/helper/VisualizationAssetHelper.php';
 require_once __DIR__ . '/../libs/helper/HttpResponseHelper.php';
@@ -23,6 +25,7 @@ class LMNBStation extends IPSModuleStrict
     use LMNBConnectedApiClientSupport;
     use LMNBWarningSupport;
     use SymconValueSupport;
+    use VariableHelper;
     use SymconDateSupport;
     use ConfigurationFormHelper;
     use VariablePresentationHelper;
@@ -721,7 +724,7 @@ class LMNBStation extends IPSModuleStrict
         }
 
         $ident = $this->measurementIdent($core);
-        if (!$this->variableExists($ident)) {
+        if (!$this->VariableExists($ident)) {
             return $this->Translate('The variable does not exist.');
         }
 
@@ -733,7 +736,7 @@ class LMNBStation extends IPSModuleStrict
             return $this->Translate('The variable could not be deleted. Please check the debug output.');
         }
 
-        if (!$deleted || $this->variableExists($ident)) {
+        if (!$deleted || $this->VariableExists($ident)) {
             return $this->Translate('The variable could not be deleted. Please check the debug output.');
         }
 
@@ -1025,7 +1028,7 @@ class LMNBStation extends IPSModuleStrict
         }
 
         $this->maintainHistoryVariables();
-        if (!$this->variableExists('HistoryHtml')) {
+        if (!$this->VariableExists('HistoryHtml')) {
             return false;
         }
 
@@ -2454,8 +2457,8 @@ class LMNBStation extends IPSModuleStrict
     private function maintainHistoryVariables(): void
     {
         $maintain = $this->ReadPropertyBoolean('HistoryEnabled')
-            || $this->variableExists('HistoryHtml')
-            || $this->variableExists('HistoryLastUpdate');
+            || $this->VariableExists('HistoryHtml')
+            || $this->VariableExists('HistoryLastUpdate');
 
         if (!$maintain) {
             return;
@@ -3190,19 +3193,19 @@ class LMNBStation extends IPSModuleStrict
         int $maximumAge,
         string $missingComponents
     ): void {
-        if ($this->variableExists('DataStatus')) {
+        if ($this->VariableExists('DataStatus')) {
             $this->SetValue('DataStatus', $dataStatus);
         }
-        if ($this->variableExists('DataCurrent')) {
+        if ($this->VariableExists('DataCurrent')) {
             $this->SetValue('DataCurrent', $dataCurrent);
         }
-        if ($this->variableExists('MeasurementFault')) {
+        if ($this->VariableExists('MeasurementFault')) {
             $this->SetValue('MeasurementFault', $measurementFault);
         }
-        if ($this->variableExists('LastMeasurementAge')) {
+        if ($this->VariableExists('LastMeasurementAge')) {
             $this->SetValue('LastMeasurementAge', $maximumAge);
         }
-        if ($this->variableExists('MissingComponents')) {
+        if ($this->VariableExists('MissingComponents')) {
             $this->SetValue('MissingComponents', $missingComponents);
         }
 
@@ -3222,7 +3225,7 @@ class LMNBStation extends IPSModuleStrict
      */
     private function setStationActive(bool $active): void
     {
-        if ($this->variableExists('StationActive')) {
+        if ($this->VariableExists('StationActive')) {
             $this->SetValue('StationActive', $active);
         }
 
@@ -3243,7 +3246,7 @@ class LMNBStation extends IPSModuleStrict
      */
     private function setLastMeasurement(int $timestamp): void
     {
-        if ($this->variableExists('LastMeasurement')) {
+        if ($this->VariableExists('LastMeasurement')) {
             $this->SetValue('LastMeasurement', $timestamp);
         }
     }
@@ -3262,7 +3265,7 @@ class LMNBStation extends IPSModuleStrict
      */
     private function setLastSuccessfulUpdate(int $timestamp): void
     {
-        if ($this->variableExists('LastSuccessfulUpdate')) {
+        if ($this->VariableExists('LastSuccessfulUpdate')) {
             $this->SetValue('LastSuccessfulUpdate', $timestamp);
         }
 
@@ -4136,8 +4139,8 @@ class LMNBStation extends IPSModuleStrict
      */
     private function measurementVariableValue(string $core): ?float
     {
-        $variableID = @IPS_GetObjectIDByIdent($this->measurementIdent($core), $this->InstanceID);
-        if ($variableID === false) {
+        $variableID = $this->GetVariableIDByIdent($this->measurementIdent($core));
+        if ($variableID <= 0) {
             return null;
         }
 
@@ -4159,8 +4162,8 @@ class LMNBStation extends IPSModuleStrict
      */
     private function integerVariableValue(string $ident, int $fallback): int
     {
-        $variableID = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
-        if ($variableID === false) {
+        $variableID = $this->GetVariableIDByIdent($ident);
+        if ($variableID <= 0) {
             return $fallback;
         }
 
@@ -4181,8 +4184,8 @@ class LMNBStation extends IPSModuleStrict
      */
     private function stringVariableValue(string $ident): string
     {
-        $variableID = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
-        if ($variableID === false) {
+        $variableID = $this->GetVariableIDByIdent($ident);
+        if ($variableID <= 0) {
             return '';
         }
 

@@ -47,7 +47,7 @@ trait LMNBStationVisualization
      */
     private function refreshStationInformationHtml(): void
     {
-        if (!$this->variableExists('StationInfoHtml')) {
+        if (!$this->VariableExists('StationInfoHtml')) {
             return;
         }
 
@@ -741,7 +741,7 @@ trait LMNBStationVisualization
      */
     private function refreshHistoryHtmlDocument(): void
     {
-        if (!$this->variableExists('HistoryHtml')) {
+        if (!$this->VariableExists('HistoryHtml')) {
             return;
         }
 

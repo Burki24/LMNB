@@ -5,10 +5,9 @@ declare(strict_types=1);
 /**
  * SymconValueSupport
  *
- * Zentralisiert häufig verwendete Konvertierungs- und Variablenhilfen.
+ * Zentralisiert häufig verwendete String- und JSON-Konvertierungen.
  *
- * Der Trait wird von Modulen eingesetzt, die identische String-, JSON- und
- * Variablenprüfungen benötigen.
+ * Der Trait wird von Modulen eingesetzt, die identische String- und JSON-Hilfen benötigen.
  */
 trait SymconValueSupport
 {
@@ -27,22 +26,6 @@ trait SymconValueSupport
     private function stringValue(mixed $value, string $default = ''): string
     {
         return is_string($value) ? trim($value) : $default;
-    }
-    /**
-     * variableExists
-     *
-     * Prüft, ob eine Instanzvariable existiert.
-     *
-     * Sucht das untergeordnete Objekt über seinen Ident und liefert zurück, ob die Variable unter der aktuellen
-     * Instanz vorhanden ist.
-     *
-     * @param string $ident Ident des zugehörigen Symcon-Objekts
-     *
-     * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
-     */
-    private function variableExists(string $ident): bool
-    {
-        return @IPS_GetObjectIDByIdent($ident, $this->InstanceID) !== false;
     }
     /**
      * encodeJson

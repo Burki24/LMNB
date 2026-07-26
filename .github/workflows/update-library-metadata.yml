@@ -61,6 +61,9 @@ jobs:
       - name: Test parent connection helper
         run: php tests/test_parent_connection_helper.php
 
+      - name: Test variable helper
+        run: php tests/test_variable_helper.php
+
       - name: Test visualization asset helper
         run: php tests/test_visualization_asset_helper.php
 

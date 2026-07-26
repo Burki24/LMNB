@@ -37,6 +37,7 @@ MODULE_README_REQUIRED_MARKERS = [
 REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'LMNB Station': {
         'module.php': [
+            "../libs/helper/VariableHelper.php",
             "../libs/helper/VariablePresentationHelper.php",
             "../libs/helper/VisualizationAssetHelper.php",
             "../libs/helper/HttpResponseHelper.php",
@@ -46,6 +47,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "../libs/module/LMNBModuleSupport.php",
             'use LMNBConnectedApiClientSupport;',
             'use LMNBWarningSupport;',
+            'use VariableHelper;',
             'use VariablePresentationHelper;',
             'use VisualizationAssetHelper;',
             'use HttpResponseHelper;',
@@ -205,6 +207,8 @@ LIBRARY_HELPER_MARKERS = {
         'trait LMNBApiClientSupport',
         'trait LMNBConnectedApiClientSupport',
         'trait LMNBWarningSupport',
+        'use VariableHelper;',
+        '$this->VariableExists(',
         'private function requestLmnbApi(',
         'private function isParentReadyForRequests(): bool',
         'private function scheduleParentConnectionCheck(): void',
@@ -215,6 +219,7 @@ LIBRARY_HELPER_MARKERS = {
         'libs/module',
         'LMNBApiClientSupport',
         'VisualizationAssetHelper',
+        'VariableHelper',
         'HttpResponseHelper',
         '### 7. PHP-Befehlsreferenz',
     ],
@@ -237,6 +242,12 @@ LIBRARY_HELPER_MARKERS = {
         'trait ParentConnectionHelper',
         'protected function GetParentID(): int',
         'protected function HasParent(): bool',
+    ],
+    'libs/helper/VariableHelper.php': [
+        '@version 1.0.0',
+        'trait VariableHelper',
+        'protected function GetVariableIDByIdent(string $ident): int',
+        'protected function VariableExists(string $ident): bool',
     ],
     'libs/helper/VisualizationAssetHelper.php': [
         '@version 1.0.0',
@@ -263,6 +274,8 @@ LIBRARY_HELPER_MARKERS = {
         'ba647c0abad739571be6fac1ab634eb1440ed1e62329b7fea3c0546c0f3c1759',
         'ParentConnectionHelper.php',
         'd4f01dee721aa32e64410979ca15b2795a0fcc59c0232c0ad69e4702d9ff573c',
+        'VariableHelper.php',
+        '0d4f54d21b57a9fb4c5901e2c9a55b790797445905767675a210c4f4bfe8ef3a',
         'VisualizationAssetHelper.php',
         '1693b2399bcf95d270a6d9a01df6534caad906497bd4ba9489916a951abaffcc',
         'HttpResponseHelper.php',
@@ -535,6 +548,7 @@ def main() -> None:
             'php tests/test_csv_export.php',
             'python3 tests/test_overview_parent_lifecycle.py',
             'python3 tests/test_shared_module_helpers.py',
+            'php tests/test_variable_helper.php',
             'php tests/test_visualization_asset_helper.php',
             'php tests/test_http_response_helper.php',
             'php tests/test_phpdoc.php',
@@ -564,6 +578,10 @@ def main() -> None:
         'tests/test_shared_module_helpers.py': [
             'Shared module helper regression test passed.',
             'reintroduced the centralized visualizationAsset helper.',
+        ],
+        'tests/test_variable_helper.php': [
+            'VariableHelperProbe',
+            'VariableHelper regression test passed.',
         ],
         'tests/test_visualization_asset_helper.php': [
             'VisualizationAssetHelperProbe',
