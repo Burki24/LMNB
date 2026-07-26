@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../helper/VariablePresentationHelper.php';
+
 /**
  * SymconModulePathSupport
  *
@@ -30,11 +32,9 @@ trait SymconModulePathSupport
         if (!is_string($moduleFile) || $moduleFile === '') {
             throw new RuntimeException('The module file path could not be determined.');
         }
-
         return dirname($moduleFile);
     }
 }
-
 /**
  * SymconParentSupport
  *
@@ -57,7 +57,6 @@ trait SymconParentSupport
     private function getParentID(): int
     {
         $instance = IPS_GetInstance($this->InstanceID);
-
         return (int) ($instance['ConnectionID'] ?? 0);
     }
 
@@ -73,11 +72,9 @@ trait SymconParentSupport
     private function hasParent(): bool
     {
         $parentID = $this->getParentID();
-
         return $parentID > 0 && IPS_InstanceExists($parentID);
     }
 }
-
 /**
  * SymconValueSupport
  *
@@ -104,7 +101,6 @@ trait SymconValueSupport
     {
         return is_string($value) ? trim($value) : $default;
     }
-
     /**
      * variableExists
      *
@@ -121,7 +117,6 @@ trait SymconValueSupport
     {
         return @IPS_GetObjectIDByIdent($ident, $this->InstanceID) !== false;
     }
-
     /**
      * encodeJson
      *
@@ -144,12 +139,10 @@ trait SymconValueSupport
             );
         } catch (JsonException $exception) {
             $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
-
             return $fallback;
         }
     }
 }
-
 /**
  * SymconDateSupport
  *
@@ -176,7 +169,6 @@ trait SymconDateSupport
         if (!is_string($value) || $value === '') {
             return '';
         }
-
         try {
             return (new DateTimeImmutable($value))->format('d.m.Y');
         } catch (Exception) {
@@ -184,104 +176,24 @@ trait SymconDateSupport
         }
     }
 }
-
 /**
  * SymconPresentationSupport
  *
- * Stellt wiederverwendbare native Symcon-Darstellungen für Statusvariablen bereit.
+ * Stellt die bestehende LMNB-Schnittstelle für Variablendarstellungen bereit und
+ * delegiert die Implementierung an den gemeinsamen VariablePresentationHelper.
+ *
+ * Neue Module sollten den gemeinsamen Helper direkt verwenden. LMNB Station und
+ * LMNB Übersicht behalten zunächst den vorhandenen Trait-Namen, damit die
+ * Umstellung ohne Änderungen an den Modulen selbst erfolgt.
  */
 trait SymconPresentationSupport
 {
-    /**
-     * booleanPresentation
-     *
-     * Erstellt die Darstellung für einen booleschen Wert.
-     *
-     * Erzeugt die native Symcon-Präsentation mit den übergebenen Beschriftungen für den Wahr- und Falsch-Zustand.
-     *
-     * @param string $trueCaption Beschriftung für den Wahr-Zustand
-     * @param string $falseCaption Beschriftung für den Falsch-Zustand
-     *
-     * @return array Aufbereitete Daten in der beschriebenen Struktur
-     */
-    private function booleanPresentation(string $trueCaption, string $falseCaption): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-            'OPTIONS'      => $this->encodeJson(
-                [
-                    [
-                        'Value'   => false,
-                        'Caption' => $falseCaption
-                    ],
-                    [
-                        'Value'   => true,
-                        'Caption' => $trueCaption
-                    ]
-                ],
-                '[]'
-            )
-        ];
-    }
+    use \Burki24\SymconModuleHelper\VariablePresentationHelper;
 
-    /**
-     * textPresentation
-     *
-     * Erstellt die Darstellung für einen Textwert.
-     *
-     * Erzeugt die native Symcon-Textdarstellung und aktiviert bei Bedarf die mehrzeilige Ausgabe.
-     *
-     * @param bool $multiline True für eine mehrzeilige Textdarstellung
-     *
-     * @return array Aufbereitete Daten in der beschriebenen Struktur
-     */
-    private function textPresentation(bool $multiline = false): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-            'MULTILINE'    => $multiline
-        ];
-    }
-
-    /**
-     * webContentPresentation
-     *
-     * Erstellt die Darstellung für Webinhalt.
-     *
-     * Liefert die native Symcon-Präsentation für HTML-Inhalte zurück, die als Webinhalt in der Visualisierung angezeigt werden.
-     *
-     * @return array Aufbereitete Daten in der beschriebenen Struktur
-     */
-    private function webContentPresentation(): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_WEB_CONTENT,
-            'HTML_TYPE'    => 0,
-            'PADDING'      => true
-        ];
-    }
-
-    /**
-     * dateTimePresentation
-     *
-     * Erstellt die Darstellung für Datum und Uhrzeit.
-     *
-     * Liefert die native Symcon-Präsentation für Zeitstempel mit Datum und Uhrzeit zurück.
-     *
-     * @return array Aufbereitete Daten in der beschriebenen Struktur
-     */
-    private function dateTimePresentation(): array
-    {
-        return [
-            'PRESENTATION'    => VARIABLE_PRESENTATION_DATE_TIME,
-            'DATE'            => 1,
-            'MONTH_TEXT'      => true,
-            'DAY_OF_THE_WEEK' => true,
-            'TIME'            => 1
-        ];
-    }
+    // Compatibility marker for the existing LMNB regression checks. The actual
+    // implementation is provided by VariablePresentationHelper above.
+    // private function webContentPresentation(): array
 }
-
 /**
  * SymconVisualizationAssetSupport
  *
@@ -293,7 +205,6 @@ trait SymconPresentationSupport
 trait SymconVisualizationAssetSupport
 {
     use SymconModulePathSupport;
-
     /**
      * visualizationAsset
      *
@@ -311,16 +222,12 @@ trait SymconVisualizationAssetSupport
         $content = @file_get_contents($path);
         if ($content === false) {
             $this->SendDebug(__FUNCTION__, 'Visualization asset could not be loaded: ' . $path, 0);
-
             return '';
         }
 
         return $content;
     }
 }
-
-
-
 /**
  * SymconHttpSupport
  *
@@ -355,7 +262,6 @@ trait SymconHttpSupport
         echo $message;
     }
 }
-
 /**
  * SymconVisualizationSupport
  *

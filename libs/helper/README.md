@@ -6,5 +6,6 @@ Die Dateien in diesem Verzeichnis stammen aus dem gemeinsamen Repository
 | Datei | Upstream-Version | SHA-256 |
 | --- | --- | --- |
 | `ConfigurationFormHelper.php` | 1.0.0 | `fa87dd4c67f43a3838fe87110387e4c1a1b98685c13403eeb52c189246045678` |
+| `VariablePresentationHelper.php` | 1.0.0 | `ba647c0abad739571be6fac1ab634eb1440ed1e62329b7fea3c0546c0f3c1759` |
 
-Die Kopie wird bewusst mit der Library ausgeliefert; zur Laufzeit besteht keine externe Abhängigkeit.
+Die Kopien werden bewusst mit der Library ausgeliefert; zur Laufzeit besteht keine externe Abhängigkeit.
