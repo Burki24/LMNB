@@ -3,7 +3,7 @@ from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SHARED_SYMCON = (ROOT / 'libs/module/SymconModuleSupport.php').read_text(encoding='utf-8')
+SYSCON_MODULE_SUPPORT_PATH = ROOT / 'libs/module/SymconModuleSupport.php'
 SHARED_LMNB = (ROOT / 'libs/module/LMNBModuleSupport.php').read_text(encoding='utf-8')
 CONFIGURATION_FORM_HELPER_PATH = ROOT / 'libs/helper/ConfigurationFormHelper.php'
 CONFIGURATION_FORM_HELPER = CONFIGURATION_FORM_HELPER_PATH.read_text(encoding='utf-8')
@@ -23,61 +23,8 @@ STATION = (ROOT / 'LMNB Station/module.php').read_text(encoding='utf-8')
 OVERVIEW = (ROOT / 'LMNB Uebersicht/module.php').read_text(encoding='utf-8')
 CONFIGURATOR = (ROOT / 'LMNB Konfigurator/module.php').read_text(encoding='utf-8')
 
-shared_symcon_markers = [
-    'trait SymconValueSupport',
-    'trait SymconVisualizationSupport',
-    'private function escapeHtml(string $value): string',
-]
-for marker in shared_symcon_markers:
-    if marker not in SHARED_SYMCON:
-        raise SystemExit(f'Missing shared Symcon helper marker: {marker}')
-
-if 'trait SymconFormSupport' in SHARED_SYMCON:
-    raise SystemExit('Legacy SymconFormSupport is still present in SymconModuleSupport.php')
-
-for marker in [
-    'private function variableExists(string $ident): bool',
-    '@IPS_GetObjectIDByIdent($ident, $this->InstanceID)',
-]:
-    if marker in SHARED_SYMCON:
-        raise SystemExit(f'Legacy variable helper is still present in SymconModuleSupport.php: {marker}')
-
-for marker in [
-    'trait SymconDateSupport',
-    'private function formatDate(mixed $value): string',
-]:
-    if marker in SHARED_SYMCON:
-        raise SystemExit(f'Legacy date support is still present in SymconModuleSupport.php: {marker}')
-
-for marker in [
-    'trait SymconParentSupport',
-    'private function getParentID(): int',
-    'private function hasParent(): bool',
-]:
-    if marker in SHARED_SYMCON:
-        raise SystemExit(f'Legacy parent helper is still present in SymconModuleSupport.php: {marker}')
-
-for marker in [
-    'trait SymconPresentationSupport',
-    "require_once __DIR__ . '/../helper/VariablePresentationHelper.php';",
-]:
-    if marker in SHARED_SYMCON:
-        raise SystemExit(f'Legacy presentation adapter is still present in SymconModuleSupport.php: {marker}')
-
-for marker in [
-    'trait SymconModulePathSupport',
-    'trait SymconVisualizationAssetSupport',
-    'private function visualizationAsset(string $filename): string',
-]:
-    if marker in SHARED_SYMCON:
-        raise SystemExit(f'Legacy visualization asset support is still present in SymconModuleSupport.php: {marker}')
-
-for marker in [
-    'trait SymconHttpSupport',
-    'private function sendPlainTextResponse(int $statusCode, string $message): void',
-]:
-    if marker in SHARED_SYMCON:
-        raise SystemExit(f'Legacy HTTP response support is still present in SymconModuleSupport.php: {marker}')
+if SYSCON_MODULE_SUPPORT_PATH.exists():
+    raise SystemExit('Obsolete libs/module/SymconModuleSupport.php is still present.')
 
 configuration_form_helper_markers = [
     '@version 1.0.0',
@@ -210,6 +157,9 @@ if "require_once __DIR__ . '/SymconModuleSupport.php';" in SHARED_LMNB:
     raise SystemExit('LMNBModuleSupport.php still depends on SymconModuleSupport.php for parent handling.')
 
 shared_lmnb_markers = [
+    'trait LMNBValueSupport',
+    "private function stringValue(mixed $value, string $default = ''): string",
+    'private function encodeJson(mixed $value, string $fallback): string',
     'trait LMNBApiClientSupport',
     'trait LMNBConnectedApiClientSupport',
     'trait LMNBWarningSupport',
@@ -227,6 +177,7 @@ required_uses = {
     'LMNB Station/module.php': [
         'use LMNBConnectedApiClientSupport;',
         'use LMNBWarningSupport;',
+        'use LMNBValueSupport;',
         'use VariableHelper;',
         'use DateHelper;',
         'use ConfigurationFormHelper;',
@@ -237,6 +188,7 @@ required_uses = {
     'LMNB Uebersicht/module.php': [
         'use LMNBConnectedApiClientSupport;',
         'use LMNBWarningSupport;',
+        'use LMNBValueSupport;',
         'use VariablePresentationHelper;',
         'use VisualizationAssetHelper;',
         'use HttpResponseHelper;',
@@ -252,6 +204,16 @@ for relative, markers in required_uses.items():
     for marker in markers:
         if marker not in source:
             raise SystemExit(f'{relative} is missing shared helper use: {marker}')
+
+for relative in ['LMNB Station/module.php', 'LMNB Uebersicht/module.php', 'LMNB Konfigurator/module.php']:
+    source = (ROOT / relative).read_text(encoding='utf-8')
+    for marker in [
+        'SymconModuleSupport.php',
+        'use SymconValueSupport;',
+        'use SymconVisualizationSupport;',
+    ]:
+        if marker in source:
+            raise SystemExit(f'{relative} still depends on obsolete Symcon module support: {marker}')
 
 for relative in ['LMNB Station/module.php', 'LMNB Konfigurator/module.php']:
     source = (ROOT / relative).read_text(encoding='utf-8')
@@ -393,5 +355,9 @@ for relative in [
     source = (ROOT / relative).read_text(encoding='utf-8')
     if 'private function visualizationAsset(' in source:
         raise SystemExit(f'{relative} reintroduced the centralized visualizationAsset helper.')
+    if '$this->escapeHtml(' in source:
+        raise SystemExit(f'{relative} still uses the obsolete escapeHtml wrapper.')
+    if 'SymconVisualizationHelper::escapeHtml(' not in source:
+        raise SystemExit(f'{relative} is missing direct SymconVisualizationHelper::escapeHtml usage.')
 
 print('Shared module helper regression test passed.')

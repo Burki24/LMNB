@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
-require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
+require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
 require_once __DIR__ . '/../LMNB Uebersicht/visualization/OverviewVisualization.php';
 
 final class ReportRendererFixture
 {
     use LMNBOverviewVisualization;
-    use SymconVisualizationSupport;
+    use LMNBValueSupport;
 
     private const REPORT_TIMEZONE = 'Europe/Berlin';
     private const LQI_CAPTIONS = [
@@ -121,22 +121,6 @@ final class ReportRendererFixture
         return is_string($content) ? $content : '';
     }
 
-    /**
-     * stringValue
-     *
-     * Liest einen Stringwert für die Renderer-Testumgebung.
-     *
-     * Stellt die vom produktiven Modul verwendete String-Hilfsfunktion innerhalb des isolierten Renderer-Tests nach.
-     *
-     * @param mixed $value Zu verarbeitender Wert
-     * @param string $default Standardwert für fehlende oder ungültige Daten
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function stringValue(mixed $value, string $default = ''): string
-    {
-        return is_string($value) ? trim($value) : $default;
-    }
 }
 
 $fixture = new ReportRendererFixture();

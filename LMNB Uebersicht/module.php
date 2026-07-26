@@ -11,7 +11,6 @@ require_once __DIR__ . '/../libs/helper/VisualizationAssetHelper.php';
 require_once __DIR__ . '/../libs/helper/HttpResponseHelper.php';
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
-require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
 require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
 require_once __DIR__ . '/visualization/OverviewVisualization.php';
 
@@ -20,9 +19,8 @@ class LMNBUebersicht extends IPSModuleStrict
     use LMNBOverviewVisualization;
     use LMNBConnectedApiClientSupport;
     use LMNBWarningSupport;
-    use SymconValueSupport;
+    use LMNBValueSupport;
     use VariablePresentationHelper;
-    use SymconVisualizationSupport;
     use VisualizationAssetHelper;
     use HttpResponseHelper;
 

@@ -7,7 +7,6 @@ use Burki24\SymconModuleHelper\DateHelper;
 
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/helper/DateHelper.php';
-require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
 require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
 
 class LMNBKonfigurator extends IPSModuleStrict

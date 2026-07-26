@@ -9,6 +9,60 @@ require_once __DIR__ . '/../helper/ParentConnectionHelper.php';
 require_once __DIR__ . '/../helper/VariableHelper.php';
 
 /**
+ * LMNBValueSupport
+ *
+ * Bündelt kleine, LMNB-intern verwendete String- und JSON-Konvertierungen.
+ *
+ * Der Trait bleibt bewusst innerhalb der LMNB-Library, weil die beiden Hilfen
+ * bislang keinen eigenständigen, modulübergreifenden Helper rechtfertigen.
+ */
+trait LMNBValueSupport
+{
+    /**
+     * stringValue
+     *
+     * Liest und bereinigt einen Stringwert.
+     *
+     * Trimmt gültige Stringwerte und liefert bei einem anderen Datentyp den angegebenen Standardwert zurück.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     * @param string $default Standardwert für fehlende oder ungültige Daten
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    private function stringValue(mixed $value, string $default = ''): string
+    {
+        return is_string($value) ? trim($value) : $default;
+    }
+
+    /**
+     * encodeJson
+     *
+     * Kodiert Daten als JSON.
+     *
+     * Kodiert den übergebenen Wert mit den innerhalb von LMNB verwendeten JSON-Optionen und liefert bei einem
+     * Kodierungsfehler den angegebenen Fallback zurück.
+     *
+     * @param mixed $value Zu verarbeitender Wert
+     * @param string $fallback Rückgabewert für den Fehlerfall
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    private function encodeJson(mixed $value, string $fallback): string
+    {
+        try {
+            return json_encode(
+                $value,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+        } catch (JsonException $exception) {
+            $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
+            return $fallback;
+        }
+    }
+}
+
+/**
  * LMNBApiClientSupport
  *
  * Bündelt die gemeinsame Kommunikation der LMNB-Kindmodule mit dem API-Splitter.

@@ -44,10 +44,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "../libs/helper/HttpResponseHelper.php",
             "../libs/visualization/SymconVisualization.php",
             "../libs/export/SymconCsvExport.php",
-            "../libs/module/SymconModuleSupport.php",
             "../libs/module/LMNBModuleSupport.php",
             'use LMNBConnectedApiClientSupport;',
             'use LMNBWarningSupport;',
+            'use LMNBValueSupport;',
             'use VariableHelper;',
             'use DateHelper;',
             'use VariablePresentationHelper;',
@@ -82,6 +82,8 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'SymconVisualizationHelper::stylesheet()',
             'SymconVisualizationHelper::document(',
             'SymconVisualizationHelper::themeFromInteger(',
+            'SymconVisualizationHelper::escapeHtml(',
+            'SymconVisualizationHelper::escapeHtml(',
             "visualizationAsset('history.css')",
             "visualizationAsset('history.js')",
             "visualizationAsset('station-info.css')",
@@ -134,10 +136,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "../libs/helper/HttpResponseHelper.php",
             "../libs/visualization/SymconVisualization.php",
             "../libs/export/SymconCsvExport.php",
-            "../libs/module/SymconModuleSupport.php",
             "../libs/module/LMNBModuleSupport.php",
             'use LMNBConnectedApiClientSupport;',
             'use LMNBWarningSupport;',
+            'use LMNBValueSupport;',
             'use VariablePresentationHelper;',
             'use VisualizationAssetHelper;',
             'use HttpResponseHelper;',
@@ -199,12 +201,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
 }
 
 LIBRARY_HELPER_MARKERS = {
-    'libs/module/SymconModuleSupport.php': [
-        'trait SymconValueSupport',
-        'trait SymconVisualizationSupport',
-        'private function escapeHtml(string $value): string',
-    ],
     'libs/module/LMNBModuleSupport.php': [
+        'trait LMNBValueSupport',
+        "private function stringValue(mixed $value, string $default = ''): string",
+        'private function encodeJson(mixed $value, string $fallback): string',
         'trait LMNBApiClientSupport',
         'trait LMNBConnectedApiClientSupport',
         'trait LMNBWarningSupport',
@@ -484,6 +484,10 @@ def main() -> None:
     for filename in ['module.php', 'module.json', 'form.json', 'locale.json']:
         if (ROOT / filename).exists():
             fail(f'Obsolete module file in library root: {filename}')
+
+    obsolete_symcon_support = ROOT / 'libs/module/SymconModuleSupport.php'
+    if obsolete_symcon_support.exists():
+        fail('Obsolete libs/module/SymconModuleSupport.php is still present')
 
     validate_markers(ROOT / 'README.md', [
         '### Inhaltsverzeichnis',

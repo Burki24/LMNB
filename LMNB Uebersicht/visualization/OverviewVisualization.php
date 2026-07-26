@@ -42,22 +42,22 @@ trait LMNBOverviewVisualization
             . '<div class="lmnb-metric"><strong>%d</strong><span>%s</span></div>'
             . '</div>',
             count($catalog),
-            $this->escapeHtml($this->Translate('core components')),
+            SymconVisualizationHelper::escapeHtml($this->Translate('core components')),
             $seriesCount,
-            $this->escapeHtml($this->Translate('measurement series')),
+            SymconVisualizationHelper::escapeHtml($this->Translate('measurement series')),
             count($periods),
-            $this->escapeHtml($this->Translate('measurement periods'))
+            SymconVisualizationHelper::escapeHtml($this->Translate('measurement periods'))
         );
 
         $explanation = sprintf(
             '<div class="lmnb-explainer"><strong>%s</strong><p>%s</p><p class="lmnb-muted">%s</p></div>',
-            $this->escapeHtml($this->Translate('How to read the catalog')),
-            $this->escapeHtml(
+            SymconVisualizationHelper::escapeHtml($this->Translate('How to read the catalog')),
+            SymconVisualizationHelper::escapeHtml(
                 $this->Translate(
                     'The catalog combines pollutant descriptions from the core-component endpoint with units, measurement periods and available series from the measuring-component endpoint.'
                 )
             ),
-            $this->escapeHtml(
+            SymconVisualizationHelper::escapeHtml(
                 $this->Translate(
                     'The information is supplied by the Berlin air quality monitoring API. Availability can differ between monitoring stations and over time.'
                 )
@@ -67,8 +67,8 @@ trait LMNBOverviewVisualization
         if ($catalog === []) {
             $content = sprintf(
                 '<div class="lmnb-empty"><div class="lmnb-empty-icon">i</div><div><strong>%s</strong><p>%s</p></div></div>',
-                $this->escapeHtml($this->Translate('No component catalog data available.')),
-                $this->escapeHtml($this->Translate('The API did not provide usable component or pollutant definitions.'))
+                SymconVisualizationHelper::escapeHtml($this->Translate('No component catalog data available.')),
+                SymconVisualizationHelper::escapeHtml($this->Translate('The API did not provide usable component or pollutant definitions.'))
             );
         } else {
             $sections = [];
@@ -92,18 +92,18 @@ trait LMNBOverviewVisualization
 
         return $this->webContentStyles()
             . '<section class="lmnb-web" aria-label="'
-            . $this->escapeHtml($this->Translate('Component and pollutant catalog'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Component and pollutant catalog'))
             . '">'
             . '<header class="lmnb-header">'
             . '<div><div class="lmnb-eyebrow">'
-            . $this->escapeHtml($this->Translate('Berlin air quality monitoring network'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Berlin air quality monitoring network'))
             . '</div><h2>'
-            . $this->escapeHtml($this->Translate('Component and pollutant catalog'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Component and pollutant catalog'))
             . '</h2></div>'
             . '<div class="lmnb-counter"><strong>'
             . count($catalog)
             . '</strong><span>'
-            . $this->escapeHtml($this->Translate(count($catalog) === 1 ? 'component' : 'components'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate(count($catalog) === 1 ? 'component' : 'components'))
             . '</span></div>'
             . '</header>'
             . $explanation
@@ -134,9 +134,9 @@ trait LMNBOverviewVisualization
 
         return '<section class="lmnb-catalog-group">'
             . '<header class="lmnb-catalog-group-head"><div><h3>'
-            . $this->escapeHtml($title)
+            . SymconVisualizationHelper::escapeHtml($title)
             . '</h3><p>'
-            . $this->escapeHtml($description)
+            . SymconVisualizationHelper::escapeHtml($description)
             . '</p></div><span class="lmnb-badge">'
             . count($entries)
             . '</span></header>'
@@ -197,14 +197,14 @@ trait LMNBOverviewVisualization
                 }
 
                 $rows[] = '<li><code>'
-                    . $this->escapeHtml($series['code'])
+                    . SymconVisualizationHelper::escapeHtml($series['code'])
                     . '</code><span>'
-                    . $this->escapeHtml(implode(' · ', $details))
+                    . SymconVisualizationHelper::escapeHtml(implode(' · ', $details))
                     . '</span></li>';
             }
 
             $seriesDetails = '<details class="lmnb-catalog-details"><summary>'
-                . $this->escapeHtml(
+                . SymconVisualizationHelper::escapeHtml(
                     sprintf(
                         $this->Translate('%d available measurement series'),
                         count($entry['series'])
@@ -218,25 +218,25 @@ trait LMNBOverviewVisualization
         return '<article class="lmnb-card lmnb-catalog-card'
             . $statusClass
             . '"><div class="lmnb-card-top"><span class="lmnb-badge">'
-            . $this->escapeHtml($entry['formula'])
+            . SymconVisualizationHelper::escapeHtml($entry['formula'])
             . '</span>'
-            . ($status !== '' ? '<span class="lmnb-status">' . $this->escapeHtml($status) . '</span>' : '')
+            . ($status !== '' ? '<span class="lmnb-status">' . SymconVisualizationHelper::escapeHtml($status) . '</span>' : '')
             . '</div><h3>'
-            . $this->escapeHtml($entry['name'])
+            . SymconVisualizationHelper::escapeHtml($entry['name'])
             . '</h3><p class="lmnb-catalog-description">'
-            . $this->escapeHtml($description)
+            . SymconVisualizationHelper::escapeHtml($description)
             . '</p><dl class="lmnb-catalog-facts"><div><dt>'
-            . $this->escapeHtml($this->Translate('Core code'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Core code'))
             . '</dt><dd><code>'
-            . $this->escapeHtml($entry['core'])
+            . SymconVisualizationHelper::escapeHtml($entry['core'])
             . '</code></dd></div><div><dt>'
-            . $this->escapeHtml($this->Translate('Unit'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Unit'))
             . '</dt><dd>'
-            . $this->escapeHtml($unitText)
+            . SymconVisualizationHelper::escapeHtml($unitText)
             . '</dd></div><div><dt>'
-            . $this->escapeHtml($this->Translate('Measurement periods'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Measurement periods'))
             . '</dt><dd>'
-            . $this->escapeHtml($periodText)
+            . SymconVisualizationHelper::escapeHtml($periodText)
             . '</dd></div></dl>'
             . $seriesDetails
             . '</article>';
@@ -262,22 +262,22 @@ trait LMNBOverviewVisualization
     ): string {
         $explanation = sprintf(
             '<div class="lmnb-explainer"><strong>%s</strong><p>%s</p><p class="lmnb-muted">%s</p></div>',
-            $this->escapeHtml($this->Translate('How to read the comparison')),
-            $this->escapeHtml($this->Translate('For each selected pollutant, the latest available hourly value of every active monitoring station is compared. The ranking is sorted from the highest to the lowest concentration.')),
-            $this->escapeHtml($this->Translate('Measurement times can differ slightly between stations. The bars show only the relative position within Berlin and are not limit-value indicators.'))
+            SymconVisualizationHelper::escapeHtml($this->Translate('How to read the comparison')),
+            SymconVisualizationHelper::escapeHtml($this->Translate('For each selected pollutant, the latest available hourly value of every active monitoring station is compared. The ranking is sorted from the highest to the lowest concentration.')),
+            SymconVisualizationHelper::escapeHtml($this->Translate('Measurement times can differ slightly between stations. The bars show only the relative position within Berlin and are not limit-value indicators.'))
         );
 
         if ($selectedComponentCount === 0) {
             $content = sprintf(
                 '<div class="lmnb-empty"><div class="lmnb-empty-icon">–</div><div><strong>%s</strong><p>%s</p></div></div>',
-                $this->escapeHtml($this->Translate('No pollutants selected.')),
-                $this->escapeHtml($this->Translate('Select at least one pollutant in the instance configuration.'))
+                SymconVisualizationHelper::escapeHtml($this->Translate('No pollutants selected.')),
+                SymconVisualizationHelper::escapeHtml($this->Translate('Select at least one pollutant in the instance configuration.'))
             );
         } elseif ($sections === []) {
             $content = sprintf(
                 '<div class="lmnb-empty"><div class="lmnb-empty-icon">!</div><div><strong>%s</strong><p>%s</p></div></div>',
-                $this->escapeHtml($this->Translate('No current comparison data available.')),
-                $this->escapeHtml($this->Translate('The API did not provide a usable hourly value for the selected pollutants.'))
+                SymconVisualizationHelper::escapeHtml($this->Translate('No current comparison data available.')),
+                SymconVisualizationHelper::escapeHtml($this->Translate('The API did not provide a usable hourly value for the selected pollutants.'))
             );
         } else {
             $sectionHtml = [];
@@ -297,19 +297,19 @@ trait LMNBOverviewVisualization
                     . '<div class="lmnb-metric"><strong>%s %s</strong><span>%s · %d %s</span></div>'
                     . '<div class="lmnb-metric"><strong>%s %s</strong><span>%s · %s</span></div>'
                     . '</div>',
-                    $this->escapeHtml($this->formatComparisonValue($highest['value'], $digits)),
-                    $this->escapeHtml($unit),
-                    $this->escapeHtml($this->Translate('Highest value')),
-                    $this->escapeHtml($highest['station']),
-                    $this->escapeHtml($this->formatComparisonValue($mean, $digits)),
-                    $this->escapeHtml($unit),
-                    $this->escapeHtml($this->Translate('Berlin average')),
+                    SymconVisualizationHelper::escapeHtml($this->formatComparisonValue($highest['value'], $digits)),
+                    SymconVisualizationHelper::escapeHtml($unit),
+                    SymconVisualizationHelper::escapeHtml($this->Translate('Highest value')),
+                    SymconVisualizationHelper::escapeHtml($highest['station']),
+                    SymconVisualizationHelper::escapeHtml($this->formatComparisonValue($mean, $digits)),
+                    SymconVisualizationHelper::escapeHtml($unit),
+                    SymconVisualizationHelper::escapeHtml($this->Translate('Berlin average')),
                     count($records),
-                    $this->escapeHtml($this->Translate('stations')),
-                    $this->escapeHtml($this->formatComparisonValue($lowest['value'], $digits)),
-                    $this->escapeHtml($unit),
-                    $this->escapeHtml($this->Translate('Lowest value')),
-                    $this->escapeHtml($lowest['station'])
+                    SymconVisualizationHelper::escapeHtml($this->Translate('stations')),
+                    SymconVisualizationHelper::escapeHtml($this->formatComparisonValue($lowest['value'], $digits)),
+                    SymconVisualizationHelper::escapeHtml($unit),
+                    SymconVisualizationHelper::escapeHtml($this->Translate('Lowest value')),
+                    SymconVisualizationHelper::escapeHtml($lowest['station'])
                 );
 
                 $cards = [];
@@ -329,11 +329,11 @@ trait LMNBOverviewVisualization
                         . '<div class="lmnb-comparison-bar" aria-hidden="true"><span style="width:%d%%"></span></div>'
                         . '</article>',
                         $index + 1,
-                        $this->escapeHtml(date('d.m., H:i', $record['timestamp'])),
-                        $this->escapeHtml($record['station']),
-                        $this->escapeHtml($this->formatComparisonValue($record['value'], $digits)),
-                        $this->escapeHtml($unit),
-                        $this->escapeHtml($differenceText),
+                        SymconVisualizationHelper::escapeHtml(date('d.m., H:i', $record['timestamp'])),
+                        SymconVisualizationHelper::escapeHtml($record['station']),
+                        SymconVisualizationHelper::escapeHtml($this->formatComparisonValue($record['value'], $digits)),
+                        SymconVisualizationHelper::escapeHtml($unit),
+                        SymconVisualizationHelper::escapeHtml($differenceText),
                         $barWidth
                     );
                 }
@@ -344,11 +344,11 @@ trait LMNBOverviewVisualization
                     . '<header class="lmnb-limit-header"><div><h3>%s</h3><p>%s · %s</p></div>'
                     . '<div class="lmnb-limit-rule">%s: %s</div></header>'
                     . '%s<div class="lmnb-grid lmnb-comparison-grid">%s</div></section>',
-                    $this->escapeHtml($section['caption']),
-                    $this->escapeHtml($this->Translate('Latest hourly values')),
-                    $this->escapeHtml($unit),
-                    $this->escapeHtml($this->Translate('Latest data')),
-                    $this->escapeHtml(date('d.m.Y, H:i', $sectionTimestamp)),
+                    SymconVisualizationHelper::escapeHtml($section['caption']),
+                    SymconVisualizationHelper::escapeHtml($this->Translate('Latest hourly values')),
+                    SymconVisualizationHelper::escapeHtml($unit),
+                    SymconVisualizationHelper::escapeHtml($this->Translate('Latest data')),
+                    SymconVisualizationHelper::escapeHtml(date('d.m.Y, H:i', $sectionTimestamp)),
                     $metrics,
                     implode('', $cards)
                 );
@@ -361,18 +361,18 @@ trait LMNBOverviewVisualization
         if ($unavailableComponents !== []) {
             $unavailable = sprintf(
                 '<div class="lmnb-comparison-note"><strong>%s</strong> %s</div>',
-                $this->escapeHtml($this->Translate('Without current values:')),
-                $this->escapeHtml(implode(', ', $unavailableComponents))
+                SymconVisualizationHelper::escapeHtml($this->Translate('Without current values:')),
+                SymconVisualizationHelper::escapeHtml(implode(', ', $unavailableComponents))
             );
         }
 
         return $this->webContentStyles()
             . '<section class="lmnb-web" aria-label="'
-            . $this->escapeHtml($this->Translate('Berlin-wide pollutant comparison'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Berlin-wide pollutant comparison'))
             . '"><header class="lmnb-header"><div><div class="lmnb-eyebrow">'
-            . $this->escapeHtml($this->Translate('Berlin monitoring network'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Berlin monitoring network'))
             . '</div><h2>'
-            . $this->escapeHtml($this->Translate('Berlin-wide pollutant comparison'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Berlin-wide pollutant comparison'))
             . '</h2></div></header>'
             . $explanation
             . $unavailable
@@ -543,8 +543,8 @@ trait LMNBOverviewVisualization
         if ($alerts === []) {
             $content = sprintf(
                 '<div class="lmnb-empty"><div class="lmnb-empty-icon">✓</div><div><strong>%s</strong><p>%s</p></div></div>',
-                $this->escapeHtml($this->Translate('No current notices.')),
-                $this->escapeHtml($this->Translate('The monitoring network has not published any current notice.'))
+                SymconVisualizationHelper::escapeHtml($this->Translate('No current notices.')),
+                SymconVisualizationHelper::escapeHtml($this->Translate('The monitoring network has not published any current notice.'))
             );
         } else {
             $cards = [];
@@ -564,8 +564,8 @@ trait LMNBOverviewVisualization
                 };
 
                 $title = $alert['title'] !== ''
-                    ? $this->escapeHtml($alert['title'])
-                    : $this->escapeHtml($alert['levelCaption']);
+                    ? SymconVisualizationHelper::escapeHtml($alert['title'])
+                    : SymconVisualizationHelper::escapeHtml($alert['levelCaption']);
                 $summary = $alert['summary'] !== '' && $alert['summary'] !== $alert['title']
                     ? sprintf('<p class="lmnb-lead">%s</p>', $this->formatHtmlText($alert['summary']))
                     : '';
@@ -584,7 +584,7 @@ trait LMNBOverviewVisualization
                     . '</div></article>',
                     $level,
                     $icon,
-                    $this->escapeHtml($alert['levelCaption']),
+                    SymconVisualizationHelper::escapeHtml($alert['levelCaption']),
                     $title,
                     $summary,
                     $body
@@ -596,18 +596,18 @@ trait LMNBOverviewVisualization
 
         return $this->webContentStyles()
             . '<section class="lmnb-web" aria-label="'
-            . $this->escapeHtml($this->Translate('Notice overview'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Notice overview'))
             . '">'
             . '<header class="lmnb-header">'
             . '<div><div class="lmnb-eyebrow">'
-            . $this->escapeHtml($this->Translate('Berlin air quality monitoring network'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Berlin air quality monitoring network'))
             . '</div><h2>'
-            . $this->escapeHtml($this->Translate('Current notices'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Current notices'))
             . '</h2></div>'
             . '<div class="lmnb-counter"><strong>'
             . $count
             . '</strong><span>'
-            . $this->escapeHtml($count === 1 ? $this->Translate('notice') : $this->Translate('notices'))
+            . SymconVisualizationHelper::escapeHtml($count === 1 ? $this->Translate('notice') : $this->Translate('notices'))
             . '</span></div>'
             . '</header>'
             . $content
@@ -641,23 +641,23 @@ trait LMNBOverviewVisualization
             . '<div class="lmnb-metric %s"><strong>%d</strong><span>%s</span></div>'
             . '</div>',
             $stationCount,
-            $this->escapeHtml($this->Translate('stations with at least one exceedance')),
+            SymconVisualizationHelper::escapeHtml($this->Translate('stations with at least one exceedance')),
             $seriesCount,
-            $this->escapeHtml($this->Translate('station-limit combinations')),
+            SymconVisualizationHelper::escapeHtml($this->Translate('station-limit combinations')),
             $exceededCount > 0 ? 'lmnb-metric-danger' : '',
             $exceededCount,
-            $this->escapeHtml($this->Translate('annual permitted counts exceeded'))
+            SymconVisualizationHelper::escapeHtml($this->Translate('annual permitted counts exceeded'))
         );
 
         $explanation = sprintf(
             '<div class="lmnb-explainer"><strong>%s</strong><p>%s</p><p class="lmnb-muted">%s</p></div>',
-            $this->escapeHtml($this->Translate('How to read these figures')),
-            $this->escapeHtml(
+            SymconVisualizationHelper::escapeHtml($this->Translate('How to read these figures')),
+            SymconVisualizationHelper::escapeHtml(
                 $this->Translate(
                     'The figures count how often a pollutant threshold was exceeded during the current calendar year. They are not concentration readings.'
                 )
             ),
-            $this->escapeHtml(
+            SymconVisualizationHelper::escapeHtml(
                 $this->Translate(
                     'Only station-limit combinations with at least one recorded exceedance are shown; pollutants with a value of zero are hidden.'
                 )
@@ -667,8 +667,8 @@ trait LMNBOverviewVisualization
         if ($records === []) {
             $content = sprintf(
                 '<div class="lmnb-empty"><div class="lmnb-empty-icon">✓</div><div><strong>%s</strong><p>%s</p></div></div>',
-                $this->escapeHtml($this->Translate('No recorded exceedances in the current year.')),
-                $this->escapeHtml($this->Translate('All available cumulative counts are currently zero.'))
+                SymconVisualizationHelper::escapeHtml($this->Translate('No recorded exceedances in the current year.')),
+                SymconVisualizationHelper::escapeHtml($this->Translate('All available cumulative counts are currently zero.'))
             );
         } else {
             $groups = [];
@@ -783,9 +783,9 @@ trait LMNBOverviewVisualization
                         . '<p class="lmnb-remaining">%s</p>%s'
                         . '</article>',
                         $statusClass,
-                        $this->escapeHtml($record['station']),
-                        $this->escapeHtml($countLabel),
-                        $this->escapeHtml($remainingText),
+                        SymconVisualizationHelper::escapeHtml($record['station']),
+                        SymconVisualizationHelper::escapeHtml($countLabel),
+                        SymconVisualizationHelper::escapeHtml($remainingText),
                         $progress
                     );
                 }
@@ -798,10 +798,10 @@ trait LMNBOverviewVisualization
                     . '</header>'
                     . '<div class="lmnb-grid lmnb-station-grid">%s</div>'
                     . '</section>',
-                    $this->escapeHtml($title),
-                    $this->escapeHtml($thresholdText),
-                    $this->escapeHtml((string) $group['periodCaption']),
-                    $this->escapeHtml($ruleText),
+                    SymconVisualizationHelper::escapeHtml($title),
+                    SymconVisualizationHelper::escapeHtml($thresholdText),
+                    SymconVisualizationHelper::escapeHtml((string) $group['periodCaption']),
+                    SymconVisualizationHelper::escapeHtml($ruleText),
                     implode('', $cards)
                 );
             }
@@ -811,13 +811,13 @@ trait LMNBOverviewVisualization
 
         return $this->webContentStyles()
             . '<section class="lmnb-web" aria-label="'
-            . $this->escapeHtml($this->Translate('Exceedance overview'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Exceedance overview'))
             . '">'
             . '<header class="lmnb-header">'
             . '<div><div class="lmnb-eyebrow">'
-            . $this->escapeHtml(sprintf($this->Translate('Calendar year %d'), (int) date('Y')))
+            . SymconVisualizationHelper::escapeHtml(sprintf($this->Translate('Calendar year %d'), (int) date('Y')))
             . '</div><h2>'
-            . $this->escapeHtml($this->Translate('Exceedance counts'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Exceedance counts'))
             . '</h2></div>'
             . '</header>'
             . $explanation
@@ -884,29 +884,29 @@ trait LMNBOverviewVisualization
 
         $download = $message === ''
             ? '<a class="lmnb-report-download" href="'
-                . $this->escapeHtml($this->reportCsvHookUrl($reportType))
-                . '" title="' . $this->escapeHtml($this->Translate('Download report as CSV')) . '">'
-                . $this->escapeHtml($this->Translate('Download CSV')) . '</a>'
+                . SymconVisualizationHelper::escapeHtml($this->reportCsvHookUrl($reportType))
+                . '" title="' . SymconVisualizationHelper::escapeHtml($this->Translate('Download report as CSV')) . '">'
+                . SymconVisualizationHelper::escapeHtml($this->Translate('Download CSV')) . '</a>'
             : '';
 
         $header = '<header class="lmnb-header lmnb-report-header"><div><div class="lmnb-eyebrow">'
-            . $this->escapeHtml($eyebrow)
+            . SymconVisualizationHelper::escapeHtml($eyebrow)
             . '</div><h2>'
-            . $this->escapeHtml($title)
+            . SymconVisualizationHelper::escapeHtml($title)
             . '</h2>'
-            . ($periodLabel !== '' ? '<p class="lmnb-report-period">' . $this->escapeHtml($periodLabel) . '</p>' : '')
+            . ($periodLabel !== '' ? '<p class="lmnb-report-period">' . SymconVisualizationHelper::escapeHtml($periodLabel) . '</p>' : '')
             . '</div>' . $download . '</header>';
 
         if ($message !== '') {
             $content = '<div class="lmnb-empty"><div class="lmnb-empty-icon">i</div><div><strong>'
-                . $this->escapeHtml($this->Translate('No report data available.'))
+                . SymconVisualizationHelper::escapeHtml($this->Translate('No report data available.'))
                 . '</strong><p>'
-                . $this->escapeHtml($message)
+                . SymconVisualizationHelper::escapeHtml($message)
                 . '</p></div></div>';
 
             return $this->webContentStyles()
                 . '<section class="lmnb-web lmnb-report" aria-label="'
-                . $this->escapeHtml($title)
+                . SymconVisualizationHelper::escapeHtml($title)
                 . '">'
                 . $header
                 . $content
@@ -963,11 +963,11 @@ trait LMNBOverviewVisualization
 
             $cards[] = '<article class="lmnb-card lmnb-report-card">'
                 . '<div class="lmnb-card-top"><div><span class="lmnb-badge">'
-                . $this->escapeHtml(strtoupper($this->stringValue($component['core'] ?? null)))
+                . SymconVisualizationHelper::escapeHtml(strtoupper($this->stringValue($component['core'] ?? null)))
                 . '</span><h3>'
-                . $this->escapeHtml($this->stringValue($component['caption'] ?? null))
+                . SymconVisualizationHelper::escapeHtml($this->stringValue($component['caption'] ?? null))
                 . '</h3></div><span class="lmnb-report-unit">'
-                . $this->escapeHtml($unit)
+                . SymconVisualizationHelper::escapeHtml($unit)
                 . '</span></div>'
                 . '<div class="lmnb-report-values">'
                 . $this->reportValue($this->Translate('Period maximum'), $maximum, $unit, $digits)
@@ -976,18 +976,18 @@ trait LMNBOverviewVisualization
                 . $this->reportValue($this->Translate('Worst station average'), $worstStationAverage, $unit, $digits)
                 . '</div>'
                 . '<p class="lmnb-report-detail">'
-                . $this->escapeHtml(sprintf(
+                . SymconVisualizationHelper::escapeHtml(sprintf(
                     $this->Translate('Maximum at %s on %s'),
                     $maximumStation !== '' ? $maximumStation : '–',
                     $maximumTimestamp > 0 ? $this->formatReportDate($maximumTimestamp, $isMonthly ? 'd.m.Y' : 'd.m.Y H:i') : '–'
                 ))
                 . '</p><p class="lmnb-report-detail">'
-                . $this->escapeHtml(sprintf(
+                . SymconVisualizationHelper::escapeHtml(sprintf(
                     $this->Translate('Highest station mean at: %s'),
                     $componentWorstStations !== [] ? implode(', ', $componentWorstStations) : '–'
                 ))
                 . '</p><p class="lmnb-muted lmnb-report-count">'
-                . $this->escapeHtml(sprintf(
+                . SymconVisualizationHelper::escapeHtml(sprintf(
                     $this->Translate('%d stations · %d values'),
                     $componentStationCount,
                     $componentDataPointCount
@@ -998,9 +998,9 @@ trait LMNBOverviewVisualization
         $componentsHtml = $cards !== []
             ? '<div class="lmnb-grid lmnb-report-grid">' . implode('', $cards) . '</div>'
             : '<div class="lmnb-empty"><div class="lmnb-empty-icon">i</div><div><strong>'
-                . $this->escapeHtml($this->Translate('No report data available.'))
+                . SymconVisualizationHelper::escapeHtml($this->Translate('No report data available.'))
                 . '</strong><p>'
-                . $this->escapeHtml($this->Translate('The report could not yet be generated from usable API data.'))
+                . SymconVisualizationHelper::escapeHtml($this->Translate('The report could not yet be generated from usable API data.'))
                 . '</p></div></div>';
 
         $unavailable = is_array($report['unavailableComponents'] ?? null)
@@ -1008,16 +1008,16 @@ trait LMNBOverviewVisualization
             : [];
         $unavailableHtml = $unavailable !== []
             ? '<p class="lmnb-muted lmnb-report-unavailable"><strong>'
-                . $this->escapeHtml($this->Translate('Unavailable pollutants:'))
+                . SymconVisualizationHelper::escapeHtml($this->Translate('Unavailable pollutants:'))
                 . '</strong> '
-                . $this->escapeHtml(implode(', ', $unavailable))
+                . SymconVisualizationHelper::escapeHtml(implode(', ', $unavailable))
                 . '</p>'
             : '';
 
         $generatedAt = is_int($report['generatedAt'] ?? null) ? $report['generatedAt'] : 0;
         $footer = $generatedAt > 0
             ? '<footer class="lmnb-report-footer">'
-                . $this->escapeHtml(sprintf(
+                . SymconVisualizationHelper::escapeHtml(sprintf(
                     $this->Translate('Generated on %s'),
                     $this->formatReportDate($generatedAt, 'd.m.Y H:i')
                 ))
@@ -1026,7 +1026,7 @@ trait LMNBOverviewVisualization
 
         return $this->webContentStyles()
             . '<section class="lmnb-web lmnb-report" aria-label="'
-            . $this->escapeHtml($title)
+            . SymconVisualizationHelper::escapeHtml($title)
             . '">'
             . $header
             . $metrics
@@ -1053,9 +1053,9 @@ trait LMNBOverviewVisualization
     private function reportMetric(string $value, string $caption, bool $wide = false): string
     {
         return '<div class="lmnb-metric' . ($wide ? ' lmnb-report-metric-wide' : '') . '"><strong>'
-            . $this->escapeHtml($value)
+            . SymconVisualizationHelper::escapeHtml($value)
             . '</strong><span>'
-            . $this->escapeHtml($caption)
+            . SymconVisualizationHelper::escapeHtml($caption)
             . '</span></div>';
     }
 
@@ -1076,10 +1076,10 @@ trait LMNBOverviewVisualization
     private function reportValue(string $caption, float $value, string $unit, int $digits): string
     {
         return '<div><span>'
-            . $this->escapeHtml($caption)
+            . SymconVisualizationHelper::escapeHtml($caption)
             . '</span><strong>'
-            . $this->escapeHtml($this->formatComparisonValue($value, $digits))
-            . ($unit !== '' ? ' <small>' . $this->escapeHtml($unit) . '</small>' : '')
+            . SymconVisualizationHelper::escapeHtml($this->formatComparisonValue($value, $digits))
+            . ($unit !== '' ? ' <small>' . SymconVisualizationHelper::escapeHtml($unit) . '</small>' : '')
             . '</strong></div>';
     }
 
@@ -1099,9 +1099,9 @@ trait LMNBOverviewVisualization
     {
         if (($lqi['available'] ?? false) !== true) {
             return '<section class="lmnb-report-lqi"><div class="lmnb-card lmnb-report-lqi-card">'
-                . '<h3>' . $this->escapeHtml($this->Translate('LQI trend')) . '</h3>'
+                . '<h3>' . SymconVisualizationHelper::escapeHtml($this->Translate('LQI trend')) . '</h3>'
                 . '<p class="lmnb-muted">'
-                . $this->escapeHtml($this->Translate('No historical LQI data available for this period.'))
+                . SymconVisualizationHelper::escapeHtml($this->Translate('No historical LQI data available for this period.'))
                 . '</p></div></section>';
         }
 
@@ -1116,15 +1116,15 @@ trait LMNBOverviewVisualization
 
         return '<section class="lmnb-report-lqi"><div class="lmnb-card lmnb-report-lqi-card">'
             . '<div class="lmnb-card-top"><div><span class="lmnb-badge">LQI</span><h3>'
-            . $this->escapeHtml($this->Translate('LQI trend'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('LQI trend'))
             . '</h3></div><div class="lmnb-report-lqi-maximum"><span>'
-            . $this->escapeHtml($this->Translate('Highest LQI'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('Highest LQI'))
             . '</span><strong>'
-            . $this->escapeHtml($caption)
+            . SymconVisualizationHelper::escapeHtml($caption)
             . '</strong></div></div>'
             . $this->buildReportLqiChart($points, $isMonthly)
             . '<p class="lmnb-report-detail">'
-            . $this->escapeHtml(sprintf(
+            . SymconVisualizationHelper::escapeHtml(sprintf(
                 $this->Translate('Highest LQI at: %s'),
                 $worstStations !== [] ? implode(', ', $worstStations) : '–'
             ))
@@ -1198,12 +1198,12 @@ trait LMNBOverviewVisualization
                 : $left + ($plotWidth * (($valid[$index]['timestamp'] - $firstTimestamp) / $timeSpan));
             $format = $isMonthly ? 'd.m.' : 'H:i';
             $labels[] = '<text class="lmnb-report-axis-label" x="' . $x . '" y="' . ($height - 7) . '">'
-                . $this->escapeHtml($this->formatReportDate($valid[$index]['timestamp'], $format))
+                . SymconVisualizationHelper::escapeHtml($this->formatReportDate($valid[$index]['timestamp'], $format))
                 . '</text>';
         }
 
         return '<div class="lmnb-report-chart"><svg viewBox="0 0 ' . $width . ' ' . $height . '" role="img" aria-label="'
-            . $this->escapeHtml($this->Translate('LQI trend'))
+            . SymconVisualizationHelper::escapeHtml($this->Translate('LQI trend'))
             . '"><g class="lmnb-report-grid-lines">'
             . implode('', $grid)
             . '</g><polyline class="lmnb-report-lqi-line" points="'
@@ -1263,7 +1263,7 @@ trait LMNBOverviewVisualization
      */
     private function formatHtmlText(string $text): string
     {
-        $escaped = $this->escapeHtml($text);
+        $escaped = SymconVisualizationHelper::escapeHtml($text);
         $linked = preg_replace_callback(
             '~https?://[^\s<]+~iu',
             static function (array $matches): string
