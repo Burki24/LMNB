@@ -1,7 +1,7 @@
 {
     "id": "{927D64DA-E97D-01BA-20BD-80F54CB970AF}",
     "name": "Luftmessnetz Berlin LMNB",
-    "author": "Burki24",
+    "author": "Burkhard Kneiseler",
     "url": "https://github.com/Burki24/IPS_LMNB",
     "compatibility": {
         "version": "9.0"
