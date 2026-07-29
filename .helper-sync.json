@@ -1,0 +1,32 @@
+{
+    "schema": 1,
+    "source_repository": "Burki24/Symcon_ModuleHelper",
+    "base_branch": "dev",
+    "readme_language": "de",
+    "helpers": {
+        "ConfigurationFormHelper": {
+            "target": "libs/helper/ConfigurationFormHelper.php"
+        },
+        "DataFlowHelper": {
+            "target": "libs/helper/DataFlowHelper.php"
+        },
+        "DateHelper": {
+            "target": "libs/helper/DateHelper.php"
+        },
+        "HttpResponseHelper": {
+            "target": "libs/helper/HttpResponseHelper.php"
+        },
+        "ParentConnectionHelper": {
+            "target": "libs/helper/ParentConnectionHelper.php"
+        },
+        "VariableHelper": {
+            "target": "libs/helper/VariableHelper.php"
+        },
+        "VariablePresentationHelper": {
+            "target": "libs/helper/VariablePresentationHelper.php"
+        },
+        "VisualizationAssetHelper": {
+            "target": "libs/helper/VisualizationAssetHelper.php"
+        }
+    }
+}
