@@ -8,11 +8,42 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+EXPECTED_LIBRARY = {
+    'id': '{1E7A03DC-E40A-4646-8D28-FBC9E73007C5}',
+    'name': 'OpenLMNB',
+    'url': 'https://github.com/Burki24/OpenLMNB',
+}
+EXPECTED_MODULE_METADATA = {
+    'OpenLMNB API': {
+        'id': '{A2F92398-74FD-4796-888A-64C2837EC5BE}',
+        'name': 'OpenLMNB API',
+        'prefix': 'OPENLMNBAPI',
+    },
+    'OpenLMNB Konfigurator': {
+        'id': '{2703F71A-A1B4-4A77-A961-D3C35BF05001}',
+        'name': 'OpenLMNB Konfigurator',
+        'prefix': 'OPENLMNBKF',
+    },
+    'OpenLMNB Station': {
+        'id': '{47CCEF47-7875-4D72-85B2-525F2E707065}',
+        'name': 'OpenLMNB Station',
+        'prefix': 'OPENLMNBST',
+    },
+    'OpenLMNB Uebersicht': {
+        'id': '{F2EAAF3B-1D55-4282-A588-7DB584DC5661}',
+        'name': 'OpenLMNB Uebersicht',
+        'prefix': 'OPENLMNBU',
+    },
+}
+EXPECTED_DATA_INTERFACES = {
+    'parent': '{557422BE-DD43-4EFC-B878-BD306B54760C}',
+    'child': '{ACE597E1-7978-4849-8E9C-7C4862D54E78}',
+}
 EXPECTED_MODULE_DIRECTORIES = {
-    'LMNB Api',
-    'LMNB Konfigurator',
-    'LMNB Station',
-    'LMNB Uebersicht',
+    'OpenLMNB API',
+    'OpenLMNB Konfigurator',
+    'OpenLMNB Station',
+    'OpenLMNB Uebersicht',
 }
 ALLOWED_LIBRARY_DIRECTORIES = {'actions', 'docs', 'imgs', 'libs', 'tests'}
 FORBIDDEN_MODULE_CHILDREN = {
@@ -35,14 +66,24 @@ MODULE_README_REQUIRED_MARKERS = [
 
 
 REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
-    'LMNB Station': {
+    'OpenLMNB Station': {
         'module.php': [
+            "../libs/helper/VariableHelper.php",
+            "../libs/helper/DateHelper.php",
+            "../libs/helper/VariablePresentationHelper.php",
+            "../libs/helper/VisualizationAssetHelper.php",
+            "../libs/helper/HttpResponseHelper.php",
             "../libs/visualization/SymconVisualization.php",
             "../libs/export/SymconCsvExport.php",
-            "../libs/module/SymconModuleSupport.php",
-            "../libs/module/LMNBModuleSupport.php",
-            'use LMNBConnectedApiClientSupport;',
-            'use LMNBWarningSupport;',
+            "../libs/module/OpenLMNBModuleSupport.php",
+            'use OpenLMNBConnectedApiClientSupport;',
+            'use OpenLMNBWarningSupport;',
+            'use OpenLMNBValueSupport;',
+            'use VariableHelper;',
+            'use DateHelper;',
+            'use VariablePresentationHelper;',
+            'use VisualizationAssetHelper;',
+            'use HttpResponseHelper;',
             "'StationInfoHtml'",
             "'VisualizationTheme'",
             '$this->maintainVariables([]);',
@@ -66,12 +107,14 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'CSV',
             '### 7. PHP-Befehlsreferenz',
         ],
-        'visualization/StationVisualization.php': [
-            'trait LMNBStationVisualization',
+        'visualization/OpenLMNBStationVisualization.php': [
+            'trait OpenLMNBStationVisualization',
             'SymconVisualizationHelper::script(',
             'SymconVisualizationHelper::stylesheet()',
             'SymconVisualizationHelper::document(',
             'SymconVisualizationHelper::themeFromInteger(',
+            'SymconVisualizationHelper::escapeHtml(',
+            'SymconVisualizationHelper::escapeHtml(',
             "visualizationAsset('history.css')",
             "visualizationAsset('history.js')",
             "visualizationAsset('station-info.css')",
@@ -85,9 +128,9 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             '{{THEME_SCRIPT}}', '{{HOOK_URL}}', '{{CSV_URL}}', '{{REQUEST_ERROR}}', '{{INITIAL_CONTENT}}'
         ],
         'visualization/history.css': [
-            '.lmnb-history',
-            '.lmnb-history-scroll.lmnb-width-compact',
-            '.lmnb-history-scroll.lmnb-height-compact',
+            '.openlmnb-history',
+            '.openlmnb-history-scroll.openlmnb-width-compact',
+            '.openlmnb-history-scroll.openlmnb-height-compact',
             'minmax(min(100%, 420px), 1fr)',
             'var(--sv-page-background)',
             'var(--sv-text)',
@@ -96,36 +139,42 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
         ],
         'visualization/history.js': [
             'function handleMessage',
-            'function lmnbUpdateHistoryResponsiveState(container)',
+            'function openLmnbUpdateHistoryResponsiveState(container)',
             "typeof ResizeObserver === 'function'",
-            "container.classList.toggle('lmnb-width-compact'",
-            'lmnbDispatchHistoryAction',
-            'function lmnbResolveHistoryHookUrl(path)',
+            "container.classList.toggle('openlmnb-width-compact'",
+            'openLmnbDispatchHistoryAction',
+            'function openLmnbResolveHistoryHookUrl(path)',
             'document.referrer',
-            'lmnbResolveHistoryHookUrl(window.LMNB_HISTORY_WEBHOOK)',
+            'openLmnbResolveHistoryHookUrl(window.OPENLMNB_HISTORY_WEBHOOK)',
             "'Content-Type': 'text/plain;charset=UTF-8'",
             "credentials: 'omit'",
             'window.SymconVisualization.refresh',
-            'function lmnbDownloadHistoryCsv()',
-            'window.LMNB_HISTORY_CSV_WEBHOOK',
+            'function openLmnbDownloadHistoryCsv()',
+            'window.OPENLMNB_HISTORY_CSV_WEBHOOK',
         ],
         'visualization/station-info.css': [
-            '.lmnb-station-info',
+            '.openlmnb-station-info',
             'var(--sv-page-background)',
             'var(--sv-text)',
             'var(--sv-accent)',
             'var(--sv-success)',
         ],
     },
-    'LMNB Uebersicht': {
+    'OpenLMNB Uebersicht': {
         'module.php': [
+            "../libs/helper/VariablePresentationHelper.php",
+            "../libs/helper/VisualizationAssetHelper.php",
+            "../libs/helper/HttpResponseHelper.php",
             "../libs/visualization/SymconVisualization.php",
             "../libs/export/SymconCsvExport.php",
-            "../libs/module/SymconModuleSupport.php",
-            "../libs/module/LMNBModuleSupport.php",
-            'use LMNBConnectedApiClientSupport;',
-            'use LMNBWarningSupport;',
-            'visualization/OverviewVisualization.php',
+            "../libs/module/OpenLMNBModuleSupport.php",
+            'use OpenLMNBConnectedApiClientSupport;',
+            'use OpenLMNBWarningSupport;',
+            'use OpenLMNBValueSupport;',
+            'use VariablePresentationHelper;',
+            'use VisualizationAssetHelper;',
+            'use HttpResponseHelper;',
+            'visualization/OpenLMNBOverviewVisualization.php',
             "'VisualizationTheme'",
             "'ReportsEnabled'",
             "'DailyReportHtml'",
@@ -136,7 +185,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "'timespan' => 'custom'",
             '$this->RegisterMessage(0, IPS_KERNELSTARTED);',
             '$this->RegisterMessage($this->InstanceID, IM_CONNECT);',
-            "throw new RuntimeException('The LMNB API parent interface is not ready.');",
+            "throw new RuntimeException('The OpenLMNB API parent interface is not ready.');",
             'SymconVisualizationHelper::VERSION',
             '$this->RegisterHook($this->reportHookAddress())',
             'private function buildReportCsvExport(',
@@ -158,52 +207,42 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'CSV',
             '### 7. PHP-Befehlsreferenz',
         ],
-        'visualization/OverviewVisualization.php': [
-            'trait LMNBOverviewVisualization',
+        'visualization/OpenLMNBOverviewVisualization.php': [
+            'trait OpenLMNBOverviewVisualization',
             'SymconVisualizationHelper::assets(',
             'SymconVisualizationHelper::themeFromInteger(',
             "visualizationAsset('web-content.css')",
             'private function buildAirQualityReportHtml(',
             'private function buildReportLqiChart(',
-            'lmnb-report-lqi-line',
+            'openlmnb-report-lqi-line',
             'Download CSV',
             'reportCsvHookUrl',
         ],
         'visualization/web-content.css': [
-            '.lmnb-web',
+            '.openlmnb-web',
             'var(--sv-page-background)',
             'var(--sv-text)',
             'var(--sv-surface)',
-            '.lmnb-report-metrics',
-            '.lmnb-report-grid',
-            '.lmnb-report-lqi-line',
-            '.lmnb-report-download',
+            '.openlmnb-report-metrics',
+            '.openlmnb-report-grid',
+            '.openlmnb-report-lqi-line',
+            '.openlmnb-report-download',
         ],
     },
 }
 
 LIBRARY_HELPER_MARKERS = {
-    'libs/module/SymconModuleSupport.php': [
-        'trait SymconModulePathSupport',
-        'trait SymconParentSupport',
-        'trait SymconValueSupport',
-        'trait SymconDateSupport',
-        'trait SymconFormSupport',
-        'trait SymconPresentationSupport',
-        'trait SymconVisualizationAssetSupport',
-        'trait SymconVisualizationSupport',
-        'trait SymconHttpSupport',
-        'private function loadFormTemplate(): array',
-        'private function webContentPresentation(): array',
-        'private function visualizationAsset(string $filename): string',
-        'private function escapeHtml(string $value): string',
-        'private function sendPlainTextResponse(int $statusCode, string $message): void',
-    ],
-    'libs/module/LMNBModuleSupport.php': [
-        'trait LMNBApiClientSupport',
-        'trait LMNBConnectedApiClientSupport',
-        'trait LMNBWarningSupport',
-        'private function requestLmnbApi(',
+    'libs/module/OpenLMNBModuleSupport.php': [
+        'trait OpenLMNBValueSupport',
+        "private function stringValue(mixed $value, string $default = ''): string",
+        'private function encodeJson(mixed $value, string $fallback): string',
+        'trait OpenLMNBApiClientSupport',
+        'trait OpenLMNBConnectedApiClientSupport',
+        'trait OpenLMNBWarningSupport',
+        'use DataFlowHelper;',
+        'use VariableHelper;',
+        '$this->VariableExists(',
+        'private function requestOpenLmnbApi(',
         'private function isParentReadyForRequests(): bool',
         'private function scheduleParentConnectionCheck(): void',
         'private function postWarningNotification(',
@@ -211,9 +250,86 @@ LIBRARY_HELPER_MARKERS = {
     'libs/module/README.md': [
         '### 1. Funktionsumfang',
         'libs/module',
-        'LMNBApiClientSupport',
-        'SymconPresentationSupport',
+        'OpenLMNBApiClientSupport',
+        'VisualizationAssetHelper',
+        'VariableHelper',
+        'DataFlowHelper',
+        'DateHelper',
+        'HttpResponseHelper',
         '### 7. PHP-Befehlsreferenz',
+    ],
+    'libs/helper/DataFlowHelper.php': [
+        'trait DataFlowHelper',
+        'protected function EncodeDataFlowMessage(',
+        'protected function DecodeDataFlowMessage(',
+        'JSON_PRESERVE_ZERO_FRACTION',
+    ],
+    'libs/helper/ConfigurationFormHelper.php': [
+        'trait ConfigurationFormHelper',
+        'protected function LoadConfigurationForm(): array',
+        'protected function EncodeConfigurationForm(array $form): string',
+    ],
+    'libs/helper/VariablePresentationHelper.php': [
+        'trait VariablePresentationHelper',
+        'protected function BooleanPresentation(',
+        'protected function TextPresentation(',
+        'protected function WebContentPresentation(',
+        'protected function DateTimePresentation(',
+    ],
+    'libs/helper/ParentConnectionHelper.php': [
+        'trait ParentConnectionHelper',
+        'protected function GetParentID(): int',
+        'protected function HasParent(): bool',
+    ],
+    'libs/helper/VariableHelper.php': [
+        'trait VariableHelper',
+        'protected function GetVariableIDByIdent(string $ident, ?int $parentID = null): int',
+        'protected function VariableExists(string $ident, ?int $parentID = null): bool',
+        'IPS_VariableExists($variableID)',
+    ],
+    'libs/helper/DateHelper.php': [
+        'trait DateHelper',
+        "protected function FormatDate(mixed $value, string $format = 'd.m.Y'): string",
+        'new \\DateTimeImmutable($value)',
+    ],
+    'libs/helper/VisualizationAssetHelper.php': [
+        'trait VisualizationAssetHelper',
+        'protected function VisualizationAsset(string $filename): string',
+        'private function ResolveVisualizationAssetPath(string $filename): string',
+    ],
+    'libs/helper/HttpResponseHelper.php': [
+        'trait HttpResponseHelper',
+        'protected function SendPlainTextResponse(int $statusCode, string $message): void',
+        'protected function SendHtmlTextResponse(int $statusCode, string $message): void',
+        'private function SendResponse(int $statusCode, string $contentType, string $body): void',
+        "htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')",
+        "header('Content-Type: ' . $contentType . '; charset=utf-8');",
+        "header('Cache-Control: no-store, max-age=0');",
+        "header('X-Content-Type-Options: nosniff');",
+    ],
+    'libs/helper/README.md': [
+        'Burki24/Symcon_ModuleHelper',
+        'ConfigurationFormHelper.php',
+        'DataFlowHelper.php',
+        'VariablePresentationHelper.php',
+        'ParentConnectionHelper.php',
+        'VariableHelper.php',
+        'DateHelper.php',
+        'VisualizationAssetHelper.php',
+        'HttpResponseHelper.php',
+    ],
+    'libs/helper/manifest.json': [
+        'Burki24/Symcon_ModuleHelper',
+        'VariablePresentationHelper',
+        'DataFlowHelper',
+        'sha256',
+    ],
+    '.helper-sync.json': [
+        'Burki24/Symcon_ModuleHelper',
+        'VariablePresentationHelper',
+        'DataFlowHelper',
+        'libs/helper/VariablePresentationHelper.php',
+        'libs/helper/DataFlowHelper.php',
     ],
     'libs/visualization/SymconVisualization.php': [
         'final class SymconVisualizationHelper',
@@ -342,6 +458,26 @@ def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> No
     if module_id in module_ids:
         fail(f'Duplicate module id {module_id}: {module_ids[module_id]} and {directory.name}')
 
+    expected = EXPECTED_MODULE_METADATA[directory.name]
+    for key, value in expected.items():
+        if module.get(key) != value:
+            fail(f'{directory.name}/module.json field {key!r} must be {value!r}')
+
+    expected_url = 'https://github.com/Burki24/OpenLMNB/tree/dev/' + directory.name.replace(' ', '%20')
+    if module.get('url') != expected_url:
+        fail(f'{directory.name}/module.json contains an unexpected repository URL')
+
+    if directory.name == 'OpenLMNB API':
+        if module.get('implemented') != [EXPECTED_DATA_INTERFACES['parent']]:
+            fail('OpenLMNB API must implement the new parent data interface')
+        if module.get('childRequirements') != [EXPECTED_DATA_INTERFACES['child']]:
+            fail('OpenLMNB API must expose the new child data interface')
+    else:
+        if module.get('parentRequirements') != [EXPECTED_DATA_INTERFACES['parent']]:
+            fail(f'{directory.name} must require the new OpenLMNB parent data interface')
+        if module.get('implemented') != [EXPECTED_DATA_INTERFACES['child']]:
+            fail(f'{directory.name} must implement the new OpenLMNB child data interface')
+
     validate_markers(directory / 'README.md', MODULE_README_REQUIRED_MARKERS)
     validate_readme_sections(directory / 'README.md')
 
@@ -398,11 +534,26 @@ def main() -> None:
     if not isinstance(library_id, str) or GUID_PATTERN.fullmatch(library_id) is None:
         fail('library.json contains no valid id')
 
+    for key, value in EXPECTED_LIBRARY.items():
+        if library.get(key) != value:
+            fail(f'library.json field {key!r} must be {value!r}')
+
+    if library.get('version') != '3.0':
+        fail('The fully renamed OpenLMNB library must start at version 3.0')
+
+    compatibility = library.get('compatibility')
+    if not isinstance(compatibility, dict) or compatibility.get('version') != '9.0':
+        fail('library.json must require Symcon 9.0')
+
     validate_style_integration()
 
     for filename in ['module.php', 'module.json', 'form.json', 'locale.json']:
         if (ROOT / filename).exists():
             fail(f'Obsolete module file in library root: {filename}')
+
+    obsolete_symcon_support = ROOT / 'libs/module/SymconModuleSupport.php'
+    if obsolete_symcon_support.exists():
+        fail('Obsolete libs/module/SymconModuleSupport.php is still present')
 
     validate_markers(ROOT / 'README.md', [
         '### Inhaltsverzeichnis',
@@ -413,10 +564,10 @@ def main() -> None:
         '### 5. Statusvariablen und Profile',
         '### 6. Visualisierung',
         '### 7. PHP-Befehlsreferenz',
-        'LMNB%20Api/README.md',
-        'LMNB%20Konfigurator/README.md',
-        'LMNB%20Station/README.md',
-        'LMNB%20Uebersicht/README.md',
+        'OpenLMNB%20API/README.md',
+        'OpenLMNB%20Konfigurator/README.md',
+        'OpenLMNB%20Station/README.md',
+        'OpenLMNB%20Uebersicht/README.md',
     ])
     validate_readme_sections(ROOT / 'README.md')
 
@@ -438,13 +589,13 @@ def main() -> None:
     for module_name in sorted(EXPECTED_MODULE_DIRECTORIES):
         validate_module_directory(ROOT / module_name, module_ids)
 
-    legacy_theme = ROOT / 'LMNB Station/visualization/theme.js'
+    legacy_theme = ROOT / 'OpenLMNB Station/visualization/theme.js'
     active_station_visualization_files = [
-        ROOT / 'LMNB Station/module.php',
-        ROOT / 'LMNB Station/visualization/StationVisualization.php',
-        ROOT / 'LMNB Station/visualization/history-tile.html',
-        ROOT / 'LMNB Station/visualization/history-web-content.html',
-        ROOT / 'LMNB Station/visualization/history.js',
+        ROOT / 'OpenLMNB Station/module.php',
+        ROOT / 'OpenLMNB Station/visualization/OpenLMNBStationVisualization.php',
+        ROOT / 'OpenLMNB Station/visualization/history-tile.html',
+        ROOT / 'OpenLMNB Station/visualization/history-web-content.html',
+        ROOT / 'OpenLMNB Station/visualization/history.js',
     ]
     for active_file in active_station_visualization_files:
         if 'theme.js' in active_file.read_text(encoding='utf-8'):
@@ -453,7 +604,7 @@ def main() -> None:
             )
     if legacy_theme.exists():
         print(
-            'NOTICE: Unreferenced legacy LMNB Station/visualization/theme.js is present. '
+            'NOTICE: Unreferenced legacy OpenLMNB Station/visualization/theme.js is present. '
             'It can be deleted, but does not invalidate an archive-based update.'
         )
 
@@ -469,6 +620,8 @@ def main() -> None:
         '.github/workflows/update-library-metadata.yml': [
             '--base-version',
             'base_version=$(git show',
+            'uses: shivammathur/setup-php@v2',
+            'php-version: "8.5"',
             'php tests/test_visualization_helper.php',
             'node tests/test_theme_detection.js',
             'php tests/test_report_renderer.php',
@@ -476,6 +629,10 @@ def main() -> None:
             'php tests/test_csv_export.php',
             'python3 tests/test_overview_parent_lifecycle.py',
             'python3 tests/test_shared_module_helpers.py',
+            'php tests/test_variable_helper.php',
+            'php tests/test_date_helper.php',
+            'php tests/test_visualization_asset_helper.php',
+            'php tests/test_http_response_helper.php',
             'php tests/test_phpdoc.php',
         'php tests/test_duplicate_methods.php',
             'python3 tests/test_update_library_metadata.py',
@@ -492,7 +649,7 @@ def main() -> None:
             "dataset.symconThemeSource, 'safe-fallback'",
             "configuredTheme: 'dark'",
         ],
-        'tests/test_report_renderer.php': ['ReportRendererFixture', 'lmnb-report-lqi-line', 'Report renderer regression test passed.'],
+        'tests/test_report_renderer.php': ['ReportRendererFixture', 'openlmnb-report-lqi-line', 'Report renderer regression test passed.'],
         'tests/test_report_aggregation.php': ['reportRequestParameters', 'buildReportPollutantRecords', 'Report aggregation regression test passed.'],
         'tests/test_csv_export.php': ['buildHistoryCsvExport', 'buildReportCsvExport', 'CSV export regression test passed.'],
         'tests/test_overview_parent_lifecycle.py': [
@@ -503,6 +660,22 @@ def main() -> None:
         'tests/test_shared_module_helpers.py': [
             'Shared module helper regression test passed.',
             'reintroduced the centralized visualizationAsset helper.',
+        ],
+        'tests/test_variable_helper.php': [
+            'VariableHelperProbe',
+            'VariableHelper regression test passed.',
+        ],
+        'tests/test_date_helper.php': [
+            'DateHelperProbe',
+            'DateHelper regression test passed.',
+        ],
+        'tests/test_visualization_asset_helper.php': [
+            'VisualizationAssetHelperProbe',
+            'VisualizationAssetHelper regression test passed.',
+        ],
+        'tests/test_http_response_helper.php': [
+            'HttpResponseHelperProbe',
+            'HttpResponseHelper regression test passed.',
         ],
         'tests/test_phpdoc.php': [
             'PHPDoc coverage regression test passed for %d named functions.',
@@ -517,9 +690,9 @@ def main() -> None:
     for relative in [
         'libs/visualization/symcon-visualization.js',
         'libs/visualization/symcon-visualization.css',
-        'LMNB Station/visualization/history.css',
-        'LMNB Station/visualization/station-info.css',
-        'LMNB Uebersicht/visualization/web-content.css',
+        'OpenLMNB Station/visualization/history.css',
+        'OpenLMNB Station/visualization/station-info.css',
+        'OpenLMNB Uebersicht/visualization/web-content.css',
     ]:
         content = (ROOT / relative).read_text(encoding='utf-8')
         for forbidden in forbidden_fallbacks:

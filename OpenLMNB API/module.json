@@ -1,0 +1,16 @@
+{
+    "id": "{A2F92398-74FD-4796-888A-64C2837EC5BE}",
+    "name": "OpenLMNB API",
+    "type": 2,
+    "vendor": "SenMVKU Berlin",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [
+        "{ACE597E1-7978-4849-8E9C-7C4862D54E78}"
+    ],
+    "implemented": [
+        "{557422BE-DD43-4EFC-B878-BD306B54760C}"
+    ],
+    "prefix": "OPENLMNBAPI",
+    "url": "https://github.com/Burki24/OpenLMNB/tree/dev/OpenLMNB%20API"
+}

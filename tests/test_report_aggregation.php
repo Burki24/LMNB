@@ -6,9 +6,9 @@ class IPSModuleStrict
 {
 }
 
-require_once __DIR__ . '/../LMNB Uebersicht/module.php';
+require_once __DIR__ . '/../OpenLMNB Uebersicht/module.php';
 
-$instance = new LMNBUebersicht();
+$instance = new OPENLMNBUebersicht();
 $timezone = new DateTimeZone('Europe/Berlin');
 $start = new DateTimeImmutable('2026-07-22 00:00:00', $timezone);
 $end = new DateTimeImmutable('2026-07-22 23:59:59', $timezone);

@@ -1,0 +1,16 @@
+{
+    "id": "{2703F71A-A1B4-4A77-A961-D3C35BF05001}",
+    "name": "OpenLMNB Konfigurator",
+    "type": 4,
+    "vendor": "SenMVKU Berlin",
+    "aliases": [],
+    "parentRequirements": [
+        "{557422BE-DD43-4EFC-B878-BD306B54760C}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{ACE597E1-7978-4849-8E9C-7C4862D54E78}"
+    ],
+    "prefix": "OPENLMNBKF",
+    "url": "https://github.com/Burki24/OpenLMNB/tree/dev/OpenLMNB%20Konfigurator"
+}

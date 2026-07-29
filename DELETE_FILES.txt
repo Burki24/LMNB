@@ -1,0 +1,10 @@
+Vor dem Einspielen beziehungsweise unmittelbar danach aus dem lokalen Repository löschen:
+
+LMNB Api/
+LMNB Konfigurator/
+LMNB Station/
+LMNB Uebersicht/
+libs/module/LMNBModuleSupport.php
+.php-cs-fixer.cache
+
+Die vier bisherigen Modulverzeichnisse dürfen nicht parallel zu den neuen OpenLMNB-Verzeichnissen bestehen bleiben.

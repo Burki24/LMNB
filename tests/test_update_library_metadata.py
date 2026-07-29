@@ -39,7 +39,7 @@ def main() -> None:
         library_file.write_text(
             json.dumps(
                 {
-                    'id': '{927D64DA-E97D-01BA-20BD-80F54CB970AF}',
+                    'id': '{1E7A03DC-E40A-4646-8D28-FBC9E73007C5}',
                     'version': '1.13',
                     'build': 0,
                     'date': 0,

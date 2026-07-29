@@ -1,4 +1,4 @@
-# Luftmessnetz Berlin LMNB
+# OpenLMNB
 Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die Library stellt aktuelle und historische Stationsmesswerte, berlinweite Luftqualitätsauswertungen, Warnungen, Berichte und CSV-Exporte bereit.
 
 ### Inhaltsverzeichnis
@@ -25,7 +25,7 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 
 ### 2. Voraussetzungen
 
-- Symcon ab Version 8.1
+- Symcon ab Version 9.0
 - Internetzugriff auf `https://luftdaten.berlin.de/api`
 - Für die Entwicklung: Git mit Submodule-Unterstützung für die eingebundene Symcon-StylePHP-Prüfung
 
@@ -34,7 +34,7 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 * Über den Module Store die Library installieren, sofern dort verfügbar.
 * Alternativ über die Modulverwaltung folgende URL hinzufügen:
 
-`https://github.com/Burki24/IPS_LMNB`
+`https://github.com/Burki24/OpenLMNB`
 
 * Wiederverwendbare interne PHP-, Visualisierungs- und Export-Helper liegen im von Symcon unterstützten Verzeichnis `libs`.
 * Entwicklungs- und Regressionstests liegen im Verzeichnis `tests`.
@@ -49,10 +49,10 @@ __Konfigurationsseite__:
 
 Name | Beschreibung
 ---- | ------------
-LMNB Api | Zentraler API-Splitter für die Berliner Luftdaten-API
-LMNB Konfigurator | Findet Messstationen und legt LMNB-Station-Instanzen an
-LMNB Station | Aktuelle und historische Werte einer einzelnen Messstation
-LMNB Übersicht | Berlinweite Auswertungen, Warnungen und Berichte
+OpenLMNB API | Zentraler API-Splitter für die Berliner Luftdaten-API
+OpenLMNB Konfigurator | Findet Messstationen und legt OpenLMNB-Station-Instanzen an
+OpenLMNB Station | Aktuelle und historische Werte einer einzelnen Messstation
+OpenLMNB Übersicht | Berlinweite Auswertungen, Warnungen und Berichte
 
 ### 5. Statusvariablen und Profile
 
@@ -62,8 +62,8 @@ Die Statusvariablen werden durch die jeweiligen Module automatisch angelegt. Das
 
 Name | Typ | Beschreibung
 ---- | --- | ------------
-LMNB Station | verschiedene | Stationsstatus, Messwerte, Warnungen, Stationsinformationen und historische Verläufe
-LMNB Übersicht | verschiedene | LQI, Meldungen, Überschreitungen, Vergleiche, Katalog, Warnungen und Berichte
+OpenLMNB Station | verschiedene | Stationsstatus, Messwerte, Warnungen, Stationsinformationen und historische Verläufe
+OpenLMNB Übersicht | verschiedene | LQI, Meldungen, Überschreitungen, Vergleiche, Katalog, Warnungen und Berichte
 
 #### Profile
 
@@ -79,7 +79,7 @@ Die Module verwenden native Symcon-Darstellungen sowie responsive HTML-Inhalte. 
 
 Die öffentlichen PHP-Funktionen sind in den jeweiligen Modul-READMEs dokumentiert:
 
-* [LMNB Api](LMNB%20Api/README.md)
-* [LMNB Konfigurator](LMNB%20Konfigurator/README.md)
-* [LMNB Station](LMNB%20Station/README.md)
-* [LMNB Übersicht](LMNB%20Uebersicht/README.md)
+* [OpenLMNB API](OpenLMNB%20API/README.md)
+* [OpenLMNB Konfigurator](OpenLMNB%20Konfigurator/README.md)
+* [OpenLMNB Station](OpenLMNB%20Station/README.md)
+* [OpenLMNB Übersicht](OpenLMNB%20Uebersicht/README.md)

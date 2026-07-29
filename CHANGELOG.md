@@ -1,9 +1,24 @@
 # Changelog
 
-Alle wesentlichen Änderungen an der Library **Luftmessnetz Berlin LMNB** werden in dieser Datei dokumentiert.
+Alle wesentlichen Änderungen an der Library **OpenLMNB** werden in dieser Datei dokumentiert.
 
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
+
+## [3.0] - 2026-07-29
+
+### Vollständige Umbenennung
+
+- Die Library wurde vollständig von `IPS_LMNB` beziehungsweise `LMNB` auf **OpenLMNB** umbenannt.
+- Library-, Modul- und Datenfluss-GUIDs wurden neu erzeugt. OpenLMNB wird damit als eigenständige neue Symcon-Library installiert.
+- Modulverzeichnisse, Modulnamen, PHP-Klassen, Traits, öffentliche Funktionspräfixe, WebHooks, CSV-Dateinamen sowie CSS- und JavaScript-Bezeichner verwenden jetzt durchgängig OpenLMNB.
+- Repository-, Modul- und Dokumentationslinks verweisen auf `https://github.com/Burki24/OpenLMNB`.
+- Die Strukturtests sichern die neue technische Identität, die neuen Datenfluss-Schnittstellen und die vollständige Verzeichnisstruktur ab.
+
+### Kompatibilität
+
+- Bestehende Instanzen der früheren Library werden aufgrund der neuen GUIDs nicht übernommen. OpenLMNB muss neu installiert und eingerichtet werden.
+- Die Mindestversion bleibt Symcon 9.0.
 
 
 ## [1.43] - 2026-07-24
@@ -24,9 +39,9 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Refactoring
 
-- Wiederkehrende technische Logik aus `LMNB Station`, `LMNB Übersicht` und `LMNB Konfigurator` wurde unter `.shared/module` zentralisiert. Dazu gehören Modulpfad- und Parent-Ermittlung, Formularladen, Wertkonvertierung, native Symcon-Präsentationen, LMNB-API-Kommunikation, Parent-Bereitschaft, Timer-Hilfen sowie gemeinsame Warnzustände und Push-Benachrichtigungen.
+- Wiederkehrende technische Logik aus `OpenLMNB Station`, `OpenLMNB Übersicht` und `OpenLMNB Konfigurator` wurde unter `.shared/module` zentralisiert. Dazu gehören Modulpfad- und Parent-Ermittlung, Formularladen, Wertkonvertierung, native Symcon-Präsentationen, OpenLMNB-API-Kommunikation, Parent-Bereitschaft, Timer-Hilfen sowie gemeinsame Warnzustände und Push-Benachrichtigungen.
 - Die zuvor doppelte Funktion zum Laden lokaler Visualisierungsassets wurde ebenfalls in den gemeinsamen Modul-Helper verschoben. Stations- und Übersichtsrenderer verwenden damit dieselbe Pfad- und Fehlerbehandlung.
-- Weitere im Gesamtaudit gefundene exakte Duplikate wurden beseitigt: die verzögerte Parent-Initialisierung liegt jetzt vollständig in `LMNBConnectedApiClientSupport`, Klartext-HTTP-Fehlerantworten in `SymconHttpSupport` und die HTML-Zeichenmaskierung verwendet zentral `SymconVisualizationHelper::escapeHtml()`.
+- Weitere im Gesamtaudit gefundene exakte Duplikate wurden beseitigt: die verzögerte Parent-Initialisierung liegt jetzt vollständig in `OpenLMNBConnectedApiClientSupport`, Klartext-HTTP-Fehlerantworten in `SymconHttpSupport` und die HTML-Zeichenmaskierung verwendet zentral `SymconVisualizationHelper::escapeHtml()`.
 - Die öffentlichen Eigenschaften, Variablen-Idents, WebHooks, API-Kommandos und PHP-Funktionsnamen der vier Module bleiben unverändert; das Refactoring ändert ausschließlich die interne Struktur.
 
 ### PHPDoc und Qualitätssicherung
@@ -69,8 +84,8 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Hinzugefügt
 
-- `LMNB Station` kann den aktuell dargestellten historischen Verlauf direkt als CSV herunterladen. Exportiert werden Stationsname, Stationscode, Messzeitpunkt, Schadstoff, Code, Messperiode, Messwert und Einheit für jeden im Verlaufscache enthaltenen Messpunkt.
-- Tages- und Monatsbericht der `LMNB Uebersicht` besitzen jeweils eine Schaltfläche **CSV herunterladen**. Die Datei enthält Berichtsmetadaten, Schadstoffkennzahlen, nicht verfügbare Komponenten und den historischen LQI-Verlauf.
+- `OpenLMNB Station` kann den aktuell dargestellten historischen Verlauf direkt als CSV herunterladen. Exportiert werden Stationsname, Stationscode, Messzeitpunkt, Schadstoff, Code, Messperiode, Messwert und Einheit für jeden im Verlaufscache enthaltenen Messpunkt.
+- Tages- und Monatsbericht der `OpenLMNB Uebersicht` besitzen jeweils eine Schaltfläche **CSV herunterladen**. Die Datei enthält Berichtsmetadaten, Schadstoffkennzahlen, nicht verfügbare Komponenten und den historischen LQI-Verlauf.
 - Berichtsdaten werden parallel zum HTML-Bericht in eigenen Instanzattributen zwischengespeichert. Der CSV-Download entspricht dadurch exakt dem sichtbaren Bericht und löst keinen zusätzlichen API-Abruf aus.
 - Unter `.shared/export` steht mit `SymconCsvExportHelper` ein repositoryunabhängiger CSV-Helper bereit. Er erzeugt UTF-8-Dateien mit BOM, Semikolon-Trennung, Dezimalkomma, Schutz vor Tabellenkalkulations-Formelinterpretation und einheitlichen sicheren Download-Headern.
 
@@ -79,14 +94,14 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 - Stations- und Berichtsexporte werden ausschließlich über tokenisierte Modul-WebHooks ausgeliefert. Die Stationsinstanz verwendet dafür ihren bestehenden History-WebHook mit einem GET-Endpunkt; die Übersicht registriert einen eigenen flüchtigen Report-WebHook.
 - Die Berichtssignatur enthält die Version des gemeinsamen CSV-Helpers. Fehlt dadurch ein gültiger Berichtscache, wird der Bericht bei der nächsten erfolgreichen Übersichtaktualisierung sofort neu aufgebaut, auch vor der regulären Erzeugungsstunde.
 - Ein neuer Regressionstest prüft Stations- und Berichts-CSV, UTF-8/BOM, Dezimalformatierung, LQI-Ausgabe sowie Formel-Schutz. Die GitHub Action führt den Test vor der Metadatenaktualisierung aus.
-- Haupt-README sowie die READMEs von `LMNB Station` und `LMNB Uebersicht` wurden erweitert. Die READMEs von LMNB Api und LMNB Konfigurator wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Haupt-README sowie die READMEs von `OpenLMNB Station` und `OpenLMNB Uebersicht` wurden erweitert. Die READMEs von OpenLMNB API und OpenLMNB Konfigurator wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 
 
 ## [1.38] - 2026-07-23
 
 ### Behoben
 
-- Die Strukturprüfung bricht nicht mehr allein deshalb ab, weil nach einem dateibasierten oder per ZIP eingespielten Update noch die nicht mehr verwendete Datei `LMNB Station/visualization/theme.js` im Arbeitsverzeichnis liegt. Ein Überschreiben mit einem Archiv kann vorhandene Dateien technisch nicht löschen.
+- Die Strukturprüfung bricht nicht mehr allein deshalb ab, weil nach einem dateibasierten oder per ZIP eingespielten Update noch die nicht mehr verwendete Datei `OpenLMNB Station/visualization/theme.js` im Arbeitsverzeichnis liegt. Ein Überschreiben mit einem Archiv kann vorhandene Dateien technisch nicht löschen.
 - Statt der bloßen Dateiexistenz prüft die GitHub Action jetzt, ob produktive Stationsdateien den alten modulspezifischen Theme-Helper noch aktiv referenzieren. Eine solche Referenz bleibt weiterhin ein Fehler; eine unreferenzierte Altdatei erzeugt nur noch einen Hinweis.
 - Der zentrale Helper unter `.shared/visualization` bleibt damit die einzige aktive Theme-Implementierung, während die Metadaten-Action auch bei noch nicht bereinigten lokalen Altdateien wieder ausgeführt und die Library-Version fortgeschrieben wird.
 
@@ -98,7 +113,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Behoben
 
-- Die LMNB-Übersicht greift während `ApplyChanges()` nicht mehr unmittelbar auf die Parent-Schnittstelle zu. Kernelstart sowie `FM_CONNECT`/`IM_CONNECT` lösen eine verzögerte Initialisierung aus; Trennmeldungen stoppen die Timer und setzen den Parent-Status.
+- Die OpenLMNB-Übersicht greift während `ApplyChanges()` nicht mehr unmittelbar auf die Parent-Schnittstelle zu. Kernelstart sowie `FM_CONNECT`/`IM_CONNECT` lösen eine verzögerte Initialisierung aus; Trennmeldungen stoppen die Timer und setzen den Parent-Status.
 - Vor jedem API-Aufruf prüft die Übersicht nun Kernelzustand, aktive Parent-Verbindung, Instanzstatus und die erwartete Modul-GUID des API-Splitters. Dadurch wird `SendDataToParent()` nicht mehr aufgerufen, solange Symcon die Datenfluss-Schnittstelle während eines Modulupdates noch nicht bereitgestellt hat.
 - Der gemeinsame Visualisierungshelper verwendet `--content-color` weiterhin als zuverlässiges Theme-Signal, übernimmt `--card-color` aber nicht mehr ungeprüft als Dokumenthintergrund. Automatisch erkannte helle und dunkle Ansichten verwenden nun jeweils eine konsistente eigene Flächenpalette; die von Symcon gelieferte Akzent- und Schriftfarbe bleibt erhalten.
 - Tages- und Monatsberichte werden neu erzeugt, sobald sich Theme-Auswahl oder Version des gemeinsamen Visualisierungshelpers ändern. Bereits gespeicherte Berichtsschlüssel können dadurch keine veralteten eingebetteten CSS-/JavaScript-Assets festhalten.
@@ -108,7 +123,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 - Haupt-README, Stations-README, Übersichts-README und Helper-README dokumentieren die kohärente Theme-Palette und den verzögerten Parent-Lifecycle.
 - Ein neuer Regressionstest stellt sicher, dass `ApplyChanges()` keine Parent-Kommunikation ausführt und `requestApi()` die Schnittstellenbereitschaft vor `SendDataToParent()` prüft. Die Theme-Tests verhindern außerdem eine erneute direkte Verwendung von `--card-color` als Dokumenthintergrund.
-- Die READMEs von LMNB Api und LMNB Konfigurator wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Die READMEs von OpenLMNB API und OpenLMNB Konfigurator wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 
 ## [1.36] - 2026-07-23
 
@@ -117,25 +132,25 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 - Eine repositoryunabhängige Darstellungsbasis wurde unter `.shared/visualization` eingeführt. `SymconVisualizationHelper.php` bindet gemeinsame Assets ein oder erzeugt vollständige HTML-Dokumente und kann zusammen mit dem versteckten Ordner in andere Symcon-Libraries übernommen werden.
 - Die zentrale JavaScript-Logik erkennt das Symcon-Theme weiterhin über die aufgelöste CSS-Schriftfarbe `--content-color`, unterstützt die Modi Automatisch, Hell und Dunkel und setzt einheitliche Dokumentklassen sowie Diagnoseattribute.
 - Das gemeinsame CSS stellt konsistente Variablen für Hintergrund, Flächen, Text, Rahmen, Akzent, Statusfarben, Karten, Raster, Formulare, Buttons, Hinweise und Scrollcontainer bereit.
-- `HistoryHtml`, die HTML-SDK-Verlaufskachel, `StationInfoHtml` und sämtliche Webinhalt-Variablen der LMNB-Übersicht verwenden jetzt dieselbe gemeinsame Theme- und Darstellungsbasis. Die lokalen CSS-Dateien enthalten nur noch fach- und layoutspezifische Regeln.
+- `HistoryHtml`, die HTML-SDK-Verlaufskachel, `StationInfoHtml` und sämtliche Webinhalt-Variablen der OpenLMNB-Übersicht verwenden jetzt dieselbe gemeinsame Theme- und Darstellungsbasis. Die lokalen CSS-Dateien enthalten nur noch fach- und layoutspezifische Regeln.
 - Tages- und Monatsberichte erhalten dadurch erstmals denselben themegerechten Dokumenthintergrund und dieselbe Schriftfarben-Erkennung wie die Stationsdarstellungen. Das zuvor unlesbare dunkle Berichtslayout auf einer hellen Symcon-Kachel ist behoben.
-- Die LMNB-Übersicht bietet zusätzlich dieselbe Theme-Auswahl Automatisch, Hell und Dunkel wie die Stationsinstanz.
+- Die OpenLMNB-Übersicht bietet zusätzlich dieselbe Theme-Auswahl Automatisch, Hell und Dunkel wie die Stationsinstanz.
 
 ### Dokumentation und Qualitätssicherung
 
 - Haupt-README, Stations-README, Übersichts-README und eine eigenständige README des gemeinsamen Helpers dokumentieren Aufbau, CSS-Schnittstelle und Übernahme in andere Repositories wie `IPS_Kalender`.
 - Die GitHub Action prüft den generischen PHP-Helper, die gemeinsame JavaScript-Theme-Erkennung sowie weiterhin Berichtsrenderer, Aggregation, Modulstruktur und Metadatenfortschreibung.
-- Die READMEs von LMNB Api und LMNB Konfigurator wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Die READMEs von OpenLMNB API und OpenLMNB Konfigurator wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 
 ## [1.35] - 2026-07-23
 
 ### Hinzugefügt
 
-- Die LMNB-Übersicht erzeugt automatisch einen Tagesbericht für den letzten abgeschlossenen Kalendertag und einen Monatsbericht für den vorherigen abgeschlossenen Kalendermonat.
+- Die OpenLMNB-Übersicht erzeugt automatisch einen Tagesbericht für den letzten abgeschlossenen Kalendertag und einen Monatsbericht für den vorherigen abgeschlossenen Kalendermonat.
 - Der Tagesbericht verwendet historische Stundenwerte, der Monatsbericht historische Tageswerte der bereits für den berlinweiten Vergleich ausgewählten Schadstoffe.
 - Neue responsive Webinhalt-Variablen `DailyReportHtml` und `MonthlyReportHtml` zeigen Zeitraummaximum, Zeitraumdurchschnitt, Minimum, höchsten Stationsmittelwert, am häufigsten höchstbelastete Station sowie Anzahl der Stationen und Messpunkte.
 - Ein historischer LQI-Verlauf fasst im Tagesbericht den höchsten Berliner LQI je Stunde und im Monatsbericht je Tag zusammen. Fehlen historische LQI-Daten, bleiben die Schadstoffauswertungen verfügbar und der Bericht kennzeichnet den fehlenden Verlauf.
-- Neue Zeitvariablen dokumentieren Berichtszeitraum und Erzeugungszeitpunkt. Die öffentliche Funktion `LMNBU_UpdateReports()` und eine Formularaktion ermöglichen den erzwungenen Neuabruf.
+- Neue Zeitvariablen dokumentieren Berichtszeitraum und Erzeugungszeitpunkt. Die öffentliche Funktion `OPENLMNBU_UpdateReports()` und eine Formularaktion ermöglichen den erzwungenen Neuabruf.
 
 ### Verhalten und Konfiguration
 
@@ -145,9 +160,9 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Dokumentation und Qualitätssicherung
 
-- Haupt-README und README der LMNB-Übersicht dokumentieren Konfiguration, API-Auswertung, Webinhalt-Variablen, Kennzahlen, Aktualisierungslogik und öffentliche Funktionen.
+- Haupt-README und README der OpenLMNB-Übersicht dokumentieren Konfiguration, API-Auswertung, Webinhalt-Variablen, Kennzahlen, Aktualisierungslogik und öffentliche Funktionen.
 - Die Visualisierungs- und Strukturprüfung wurde um Berichtscode, Renderer, CSS und einen eigenständigen Renderer-Regressionstest ergänzt.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Station wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Station wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 
 
 ## [1.34] - 2026-07-23
@@ -164,7 +179,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 - Haupt-README, Stations-README, Konfigurationshinweis und deutsche Übersetzung beschreiben die neue Schriftfarbenlogik.
 - Die Strukturprüfung kontrolliert die Verwendung von `--content-color`, `--card-color`, `--accent-color`, die Helligkeitsberechnung und den sicheren Fallback. Ein zusätzlicher JavaScript-Regressionstest prüft helle und dunkle Symcon-Schriftfarben sowie den manuellen Override.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 
 
 ## [1.33] - 2026-07-23
@@ -175,14 +190,14 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 - Das vom Symcon-Design unabhängige Browser- beziehungsweise Betriebssystemschema wird nicht mehr über `prefers-color-scheme` als Rückfall verwendet. Dadurch bleibt eine helle Symcon-Kachel auch bei dunkel konfiguriertem Browser hell.
 - Kann ein Client den Elternkontext des Webinhalt-Frames nicht freigeben, wird deterministisch das helle Design verwendet. Über die neue Einstellung **Visualisierung → Visualisierungsdesign** kann alternativ Hell oder Dunkel fest vorgegeben werden.
 - `HistoryHtml`, die HTML-SDK-Verlaufskachel und `StationInfoHtml` erhalten passend zum erkannten Design einen eigenen Dokumenthintergrund. Eine dunkle Browser-Canvas kann dadurch nicht mehr durch transparente HTML-Flächen sichtbar werden.
-- Die erkannte Quelle wird als `data-lmnb-theme-source` am Dokument hinterlegt und erleichtert die Diagnose in den Browser-Entwicklerwerkzeugen.
+- Die erkannte Quelle wird als `data-openlmnb-theme-source` am Dokument hinterlegt und erleichtert die Diagnose in den Browser-Entwicklerwerkzeugen.
 
 ### Dokumentation und Qualitätssicherung
 
-- Haupt-README und README der LMNB-Station beschreiben die korrigierte Priorisierung sowie die feste Theme-Auswahl für isolierte Clients.
+- Haupt-README und README der OpenLMNB-Station beschreiben die korrigierte Priorisierung sowie die feste Theme-Auswahl für isolierte Clients.
 - Formular und deutsche Übersetzungen wurden um die Visualisierungseinstellung ergänzt.
 - Die Strukturprüfung kontrolliert die neue Eigenschaft, den sicheren hellen Fallback, die expliziten Dokumenthintergründe und das Entfernen des Browser-Farbschema-Fallbacks.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 
 
 ## [1.32] - 2026-07-23
@@ -197,9 +212,9 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Dokumentation und Qualitätssicherung
 
-- Haupt-README und README der LMNB-Station beschreiben die Kopplung an das tatsächliche Symcon-Kacheldesign und die Browser-Fallbacklogik.
+- Haupt-README und README der OpenLMNB-Station beschreiben die Kopplung an das tatsächliche Symcon-Kacheldesign und die Browser-Fallbacklogik.
 - Die Strukturprüfung kontrolliert das gemeinsame Theme-Asset, dessen Einbindung in alle Stationsdarstellungen sowie die expliziten Hell-/Dunkel-CSS-Zustände.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 
 
 ## [1.31] - 2026-07-23
@@ -214,9 +229,9 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Dokumentation und Qualitätssicherung
 
-- Haupt-README und README der LMNB-Station beschreiben die containerabhängige responsive Darstellung.
+- Haupt-README und README der OpenLMNB-Station beschreiben die containerabhängige responsive Darstellung.
 - Die Strukturprüfung kontrolliert die Größenbeobachtung und die zugehörigen kompakten CSS-Zustände.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 
 ## [1.30] - 2026-07-23
 
@@ -230,10 +245,10 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Dokumentation und Qualitätssicherung
 
-- Haupt-README und README der LMNB-Station erläutern den korrigierten WebHook-Transport.
+- Haupt-README und README der OpenLMNB-Station erläutern den korrigierten WebHook-Transport.
 - Ein neuer Regressionstest prüft, dass eine Arbeitskopie mit einer zurückgesetzten Version ausgehend vom vorherigen Branch-Stand korrekt weitergezählt wird.
 - Die Strukturprüfung kontrolliert die CORS-/OPTIONS-Behandlung, den safelisted Webinhalt-Transport und die robuste Versionsbasis.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 
 ## [1.29] - 2026-07-23
 
@@ -252,30 +267,30 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Dokumentation und Qualitätssicherung
 
-- Haupt-README und README der LMNB-Station beschreiben die interaktive Webinhalt-Variable, den Modul-WebHook und die gemeinsame Visualisierungslogik.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
+- Haupt-README und README der OpenLMNB-Station beschreiben die interaktive Webinhalt-Variable, den Modul-WebHook und die gemeinsame Visualisierungslogik.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Übersicht wurden geprüft; deren Funktionsumfang ist nicht betroffen.
 - Die Strukturprüfung kontrolliert zusätzlich die Webinhalt-Shell, Hook-Implementierung und gemeinsame Transportlogik.
 
 ## [1.28] - 2026-07-23
 
 ### Geändert
 
-- HTML-, CSS-, SVG- und JavaScript-Darstellungen wurden aus den großen Modulklassen von `LMNB Station` und `LMNB Übersicht` ausgelagert.
-- `LMNB Station/visualization/StationVisualization.php` enthält die Renderer für Stationsinformation und historische Messwertverläufe; die HTML-SDK-Shell, Styles und JavaScript-Logik liegen in separaten Assets.
-- `LMNB Uebersicht/visualization/OverviewVisualization.php` enthält die Renderer für Meldungen, Überschreitungen, Schadstoffvergleich und Komponenten-/Schadstoffkatalog; das gemeinsame Layout liegt in `web-content.css`.
+- HTML-, CSS-, SVG- und JavaScript-Darstellungen wurden aus den großen Modulklassen von `OpenLMNB Station` und `OpenLMNB Übersicht` ausgelagert.
+- `OpenLMNB Station/visualization/OpenLMNBStationVisualization.php` enthält die Renderer für Stationsinformation und historische Messwertverläufe; die HTML-SDK-Shell, Styles und JavaScript-Logik liegen in separaten Assets.
+- `OpenLMNB Uebersicht/visualization/OpenLMNBOverviewVisualization.php` enthält die Renderer für Meldungen, Überschreitungen, Schadstoffvergleich und Komponenten-/Schadstoffkatalog; das gemeinsame Layout liegt in `web-content.css`.
 - Fachlogik, API-Kommunikation, Timer, Warnungen und Variablenpflege verbleiben in den jeweiligen `module.php`-Dateien. Das sichtbare Verhalten und alle bisherigen Idents bleiben unverändert.
 
 ### Dokumentation und Qualitätssicherung
 
-- Haupt-README sowie die Modul-READMEs von LMNB Station und LMNB Übersicht dokumentieren die neue interne Visualisierungsstruktur.
-- Die READMEs von LMNB Api und LMNB Konfigurator wurden geprüft; deren Struktur und Funktionsumfang sind von der Auslagerung nicht betroffen.
+- Haupt-README sowie die Modul-READMEs von OpenLMNB Station und OpenLMNB Übersicht dokumentieren die neue interne Visualisierungsstruktur.
+- Die READMEs von OpenLMNB API und OpenLMNB Konfigurator wurden geprüft; deren Struktur und Funktionsumfang sind von der Auslagerung nicht betroffen.
 - Die automatische Strukturprüfung kontrolliert nun die eingebundenen Traits, HTML-Vorlagen sowie CSS- und JavaScript-Assets.
 
 ## [1.27] - 2026-07-23
 
 ### Hinzugefügt
 
-- Frei wählbarer historischer Zeitraum in der interaktiven Kachel der LMNB-Station.
+- Frei wählbarer historischer Zeitraum in der interaktiven Kachel der OpenLMNB-Station.
 - Eingabefelder für Start- und Enddatum sowie die jeweilige Stunde.
 - Wählbare Aggregation als Stunden-, Tages-, Monats- oder Jahreswerte.
 - Persistente Speicherung des zuletzt verwendeten freien Zeitraums je Stationsinstanz; automatische Verlaufsaktualisierungen verwenden diese Auswahl weiter.
@@ -289,8 +304,8 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Dokumentation und Qualitätssicherung
 
-- Haupt-README und README der LMNB-Station wurden um Bedienung, API-Parameter, Persistenz und Abrufgrenzen des freien Zeitraums ergänzt.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden geprüft; deren Funktionsumfang ändert sich durch die Stationskachel nicht.
+- Haupt-README und README der OpenLMNB-Station wurden um Bedienung, API-Parameter, Persistenz und Abrufgrenzen des freien Zeitraums ergänzt.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Übersicht wurden geprüft; deren Funktionsumfang ändert sich durch die Stationskachel nicht.
 - Die Strukturprüfung kontrolliert zusätzlich die Aktionsverarbeitung und Dokumentation des frei wählbaren Zeitraums.
 
 
@@ -298,36 +313,36 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Behoben
 
-- Der vollständige Entwicklungsstand von `LMNB Station` wurde nach der Repository-Reparatur wiederhergestellt. Im tatsächlich veröffentlichten `dev`-Branch war noch eine ältere Stationsimplementierung ohne `StationInfoHtml` enthalten.
+- Der vollständige Entwicklungsstand von `OpenLMNB Station` wurde nach der Repository-Reparatur wiederhergestellt. Im tatsächlich veröffentlichten `dev`-Branch war noch eine ältere Stationsimplementierung ohne `StationInfoHtml` enthalten.
 - Die Webinhalt-Variable `StationInfoHtml` wird wieder unabhängig vom API-Cache unmittelbar während `ApplyChanges()` registriert und zunächst mit einem Platzhalter befüllt.
-- Die vollständige modulspezifische README der LMNB-Station ersetzt wieder die versehentlich verbliebene Generator-Vorlage.
+- Die vollständige modulspezifische README der OpenLMNB-Station ersetzt wieder die versehentlich verbliebene Generator-Vorlage.
 
 ### Qualitätssicherung
 
-- Die Strukturprüfung kontrolliert nun zusätzlich, dass die LMNB-Station die Stationsinformationskarte im Modulcode registriert und in ihrer README dokumentiert. Damit fällt ein erneuter Rückfall auf einen älteren Stationsstand bereits vor dem Push auf.
+- Die Strukturprüfung kontrolliert nun zusätzlich, dass die OpenLMNB-Station die Stationsinformationskarte im Modulcode registriert und in ihrer README dokumentiert. Damit fällt ein erneuter Rückfall auf einen älteren Stationsstand bereits vor dem Push auf.
 
 ### Dokumentation
 
-- Haupt-README und README der LMNB-Station wurden gegen den wiederhergestellten Funktionsstand geprüft. Die READMEs der drei übrigen Module wurden ebenfalls kontrolliert; dort waren keine Änderungen erforderlich.
+- Haupt-README und README der OpenLMNB-Station wurden gegen den wiederhergestellten Funktionsstand geprüft. Die READMEs der drei übrigen Module wurden ebenfalls kontrolliert; dort waren keine Änderungen erforderlich.
 
 
 ## [1.25] - 2026-07-23
 
 ### Behoben
 
-- Der versehentlich mit Dateien der Repository-Wurzel überschriebene Ordner `LMNB Uebersicht` wurde vollständig auf den letzten funktionsfähigen Modulstand zurückgesetzt.
+- Der versehentlich mit Dateien der Repository-Wurzel überschriebene Ordner `OpenLMNB Uebersicht` wurde vollständig auf den letzten funktionsfähigen Modulstand zurückgesetzt.
 - `module.php`, `module.json`, `form.json`, `locale.json` und die modulspezifische `README.md` der Übersicht sind wieder an der vorgesehenen Stelle vorhanden.
-- Fremde Root-Dateien und verschachtelte Modulordner wurden aus `LMNB Uebersicht` entfernt.
+- Fremde Root-Dateien und verschachtelte Modulordner wurden aus `OpenLMNB Uebersicht` entfernt.
 
 ### Qualitätssicherung
 
 - Die Strukturprüfung erwartet nun ausdrücklich die vier Modulordner der Library.
-- Sie erkennt zusätzlich Repository-Dateien, Hilfsordner oder weitere LMNB-Module, die versehentlich in einen Modulordner kopiert wurden.
+- Sie erkennt zusätzlich Repository-Dateien, Hilfsordner oder weitere OpenLMNB-Module, die versehentlich in einen Modulordner kopiert wurden.
 
 ### Dokumentation
 
-- Haupt-README und README der LMNB-Übersicht wurden um die erweiterte Strukturprüfung ergänzt.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Station wurden geprüft; ihr Funktionsumfang ist von der Wiederherstellung nicht betroffen.
+- Haupt-README und README der OpenLMNB-Übersicht wurden um die erweiterte Strukturprüfung ergänzt.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Station wurden geprüft; ihr Funktionsumfang ist von der Wiederherstellung nicht betroffen.
 
 
 ## [1.24] - 2026-07-23
@@ -348,7 +363,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 ### Behoben
 
 - Alle vier Moduldeskriptoren `module.json` wurden ausdrücklich neu geschrieben und mit einer gültigen Dokumentations-URL versehen. Dadurch werden sie beim nächsten Commit sicher erneut in das Repository übernommen.
-- Die fehlerhafte Ignore-Regel für `LMNB Uebersicht/README.md` wurde entfernt.
+- Die fehlerhafte Ignore-Regel für `OpenLMNB Uebersicht/README.md` wurde entfernt.
 
 ### Qualitätssicherung
 
@@ -357,31 +372,31 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Dokumentation
 
-- Haupt-README und README der LMNB-Übersicht wurden um Hinweise zur validierten Repository-Struktur ergänzt.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Station wurden gegen den unveränderten Funktionsumfang geprüft.
+- Haupt-README und README der OpenLMNB-Übersicht wurden um Hinweise zur validierten Repository-Struktur ergänzt.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Station wurden gegen den unveränderten Funktionsumfang geprüft.
 
 ## [1.22] - 2026-07-23
 
 ### Behoben
 
-- Feste Statusvariablen der LMNB-Station, insbesondere die Webinhalt-Variable `StationInfoHtml`, werden nun bei jedem `ApplyChanges()` unabhängig vom bereits gefüllten Stations- und Komponenten-Cache registriert.
+- Feste Statusvariablen der OpenLMNB-Station, insbesondere die Webinhalt-Variable `StationInfoHtml`, werden nun bei jedem `ApplyChanges()` unabhängig vom bereits gefüllten Stations- und Komponenten-Cache registriert.
 - Bei einer noch ausstehenden Parent-Initialisierung wird die Stationsinformationskarte sofort mit einem Platzhalter angelegt und nach erfolgreichem Laden der Metadaten automatisch aktualisiert.
 - Die optionale Webinhalt-Variable `HistoryHtml` wird bei aktivierter Verlaufsfunktion ebenfalls bereits während `ApplyChanges()` angelegt und ist nicht mehr von vorhandenen Stationsmetadaten abhängig.
 
 ### Bereinigt
 
-- Veraltete Kopien von `module.php`, `module.json`, `form.json` und `locale.json` des Übersichtsmoduls im Hauptverzeichnis wurden entfernt. Sie duplizierten die Modul-GUID der regulären `LMNB Uebersicht` und enthielten einen älteren Entwicklungsstand.
+- Veraltete Kopien von `module.php`, `module.json`, `form.json` und `locale.json` des Übersichtsmoduls im Hauptverzeichnis wurden entfernt. Sie duplizierten die Modul-GUID der regulären `OpenLMNB Uebersicht` und enthielten einen älteren Entwicklungsstand.
 
 ### Dokumentation
 
-- Haupt-README und README der LMNB-Station erläutern die cache-unabhängige Variablenanlage und den anfänglichen Platzhalter der Stationsinformationskarte.
-- Die READMEs von LMNB Api, LMNB Konfigurator und LMNB Übersicht wurden auf notwendige Folgeänderungen geprüft; dort waren keine inhaltlichen Anpassungen erforderlich.
+- Haupt-README und README der OpenLMNB-Station erläutern die cache-unabhängige Variablenanlage und den anfänglichen Platzhalter der Stationsinformationskarte.
+- Die READMEs von OpenLMNB API, OpenLMNB Konfigurator und OpenLMNB Übersicht wurden auf notwendige Folgeänderungen geprüft; dort waren keine inhaltlichen Anpassungen erforderlich.
 
 ## [1.21] - 2026-07-23
 
 ### Hinzugefügt
 
-- Responsive Stationsinformationskarte als neue Webinhalt-Variable `StationInfoHtml` in der LMNB-Station.
+- Responsive Stationsinformationskarte als neue Webinhalt-Variable `StationInfoHtml` in der OpenLMNB-Station.
 - Gemeinsame Darstellung von Stationsname, Stationscode, EU-Code, Adresse, Messbeginn, Stationstyp und – sofern von der API geliefert – geografischen Koordinaten.
 - Klare Kennzeichnung aktiver und archivierter Stationen.
 - Zusammenfassender Messwertstatus mit letztem Messzeitpunkt, maximalem Messwertalter, letzter erfolgreicher Aktualisierung und fehlenden Komponenten.
@@ -392,7 +407,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 - Die Stationsinformationskarte wird nach Änderungen des Stationsstatus, des Datenstatus und nach erfolgreichen Aktualisierungen automatisch neu aufgebaut.
 - Technische interne Komponenten bleiben auch in der Stationsinformationskarte ausgefiltert.
-- Haupt-README und README der LMNB-Station wurden um Darstellung, Einbindung und Inhalt der Stationsinformationskarte ergänzt; die übrigen Modul-READMEs wurden auf erforderliche Folgeänderungen geprüft.
+- Haupt-README und README der OpenLMNB-Station wurden um Darstellung, Einbindung und Inhalt der Stationsinformationskarte ergänzt; die übrigen Modul-READMEs wurden auf erforderliche Folgeänderungen geprüft.
 
 
 ## [1.20] - 2026-07-22
@@ -407,7 +422,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 - Die bisherige Prozentgrenze bleibt als erste Annäherungsstufe erhalten und liegt standardmäßig bei 80 Prozent.
 - Beim Erreichen der zweiten Prozentgrenze oder der Restanzahl wird erneut benachrichtigt, bevor das Jahreskontingent vollständig ausgeschöpft ist.
-- Haupt-README und README der LMNB-Übersicht wurden um die gestufte Überschreitungswarnung und die neue Eigenschaft `ExceedanceCriticalPercent` ergänzt.
+- Haupt-README und README der OpenLMNB-Übersicht wurden um die gestufte Überschreitungswarnung und die neue Eigenschaft `ExceedanceCriticalPercent` ergänzt.
 
 
 ## [1.19] - 2026-07-22
@@ -415,7 +430,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 ### Dokumentation
 
 - Alle vier modulspezifischen README-Dateien wurden gegen den aktuellen Implementierungsstand geprüft und ergänzt.
-- Die Haupt-README verweist nun ausdrücklich auf die Dokumentation von **LMNB Api**, **LMNB Konfigurator**, **LMNB Station** und **LMNB Übersicht**.
+- Die Haupt-README verweist nun ausdrücklich auf die Dokumentation von **OpenLMNB API**, **OpenLMNB Konfigurator**, **OpenLMNB Station** und **OpenLMNB Übersicht**.
 - Der API-Splitter dokumentiert die von den einzelnen Kindmodulen verwendeten Befehle.
 - Stations- und Übersichtsmodul beschreiben ihre Konfigurationsbereiche sowie die für die Visualisierung vorgesehenen Instanz- und Webinhalt-Objekte.
 - Der Konfigurator erläutert die Abgrenzung zwischen Stationsanlage und separat anzulegender Berliner Übersicht.
@@ -425,12 +440,12 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Hinzugefügt
 
-- Konfigurierbare LQI- und Überschreitungswarnungen in der LMNB-Übersicht.
+- Konfigurierbare LQI- und Überschreitungswarnungen in der OpenLMNB-Übersicht.
 - LQI-Warnstufe von 1 bis 6 mit optionaler Benachrichtigung ausschließlich bei Verschlechterungen innerhalb des Warnbereichs.
 - Annäherungswarnung für zulässige jährliche Überschreitungszahlen anhand eines prozentualen Ausschöpfungsgrades und/oder einer verbleibenden Restanzahl.
 - Getrennte Warnstufen für vollständig ausgeschöpfte und bereits überschrittene Jahreskontingente.
 - Zustandsorientierte Push-Benachrichtigungen über eine auswählbare Kachelvisualisierung mit optionalem Sprungziel, Erinnerungsintervall und Entwarnung.
-- Neue Statusvariablen `WarningActive`, `ActiveWarningCount`, `WarningDetails` und `LastWarning` in der LMNB-Übersicht.
+- Neue Statusvariablen `WarningActive`, `ActiveWarningCount`, `WarningDetails` und `LastWarning` in der OpenLMNB-Übersicht.
 - Testfunktion für die Benachrichtigungskonfiguration der Übersicht.
 
 ### Geändert
@@ -444,7 +459,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Hinzugefügt
 
-- Responsiver Komponenten- und Schadstoffkatalog in der LMNB-Übersicht.
+- Responsiver Komponenten- und Schadstoffkatalog in der OpenLMNB-Übersicht.
 - Zusammenführung der Kernkomponenten aus `/api/cores` mit Einheiten, Messperioden und verfügbaren Messreihen aus `/api/components`.
 - Getrennte Darstellung der vom Modul unterstützten Luftschadstoffe und weiterer von der API gelieferter Messkomponenten.
 - Kartenansicht mit Kerncode, Formel/Kurzbezeichnung, Beschreibung, Einheit, Messperioden, Aktiv-/Archivstatus und aufklappbarer Liste der Messreihen.
@@ -452,7 +467,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Geändert
 
-- Die LMNB-Übersicht lädt Komponenten- und Kernkomponentenmetadaten gemeinsam mit den übrigen Übersichtsdaten.
+- Die OpenLMNB-Übersicht lädt Komponenten- und Kernkomponentenmetadaten gemeinsam mit den übrigen Übersichtsdaten.
 - Hauptdokumentation und Modulbeschreibung wurden um den Komponenten- und Schadstoffkatalog ergänzt.
 
 
@@ -460,7 +475,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Hinzugefügt
 
-- Benutzerdefinierte Warnungen in der LMNB-Station auf Basis des vorhandenen Datenstatus und eigener Schadstoffgrenzwerte.
+- Benutzerdefinierte Warnungen in der OpenLMNB-Station auf Basis des vorhandenen Datenstatus und eigener Schadstoffgrenzwerte.
 - Konfigurierbare Push-Benachrichtigungen über eine ausgewählte Symcon-Kachelvisualisierung mit optionalem Sprungziel.
 - Getrennte Warnoptionen für verzögerte Messwerte, fehlende Messwerte und gestörte API-Abrufe.
 - Individuelle Obergrenze und Hysterese je ausgewählter Messkomponente.
@@ -478,7 +493,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Hinzugefügt
 
-- Komponentenbezogene Messwert-Aktualitäts- und Störungserkennung in der LMNB-Station.
+- Komponentenbezogene Messwert-Aktualitäts- und Störungserkennung in der OpenLMNB-Station.
 - Konfigurierbare Zeitgrenze `StaleAfterMinutes`; standardmäßig gelten Messwerte nach 180 Minuten als verzögert.
 - Neue Statusvariablen `DataStatus`, `DataCurrent`, `MeasurementFault`, `LastMeasurementAge` und `MissingComponents` mit nativen Symcon-Darstellungen.
 - Minütliche Neubewertung des maximalen Messwertalters, auch wenn der zyklische API-Abruf deaktiviert ist.
@@ -496,7 +511,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Hinzugefügt
 
-- Interaktive HTML-SDK-Kachel für historische Messwertverläufe der LMNB-Station.
+- Interaktive HTML-SDK-Kachel für historische Messwertverläufe der OpenLMNB-Station.
 - Direkte Zeitraumwahl zwischen 24 Stunden, 7 Tagen, 31 Tagen, aktuellem Monat sowie Monats- und Jahreswerten seit Aufzeichnungsbeginn.
 - Responsive Schaltflächenleiste mit Auswahlfeld für schmale Darstellungen und sichtbarem Ladezustand.
 - Die zuletzt in der Kachel gewählte Zeitspanne wird instanzbezogen gespeichert und auch vom Verlaufstimer weiterverwendet.
@@ -517,7 +532,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Hinzugefügt
 
-- Berlinweiter Schadstoffvergleich in der LMNB-Übersicht als responsive Webinhalt-Variable.
+- Berlinweiter Schadstoffvergleich in der OpenLMNB-Übersicht als responsive Webinhalt-Variable.
 - Konfigurierbare Auswahl von PM10, PM2,5, NO₂, O₃, CO, NO, NOₓ, SO₂, Benzol, Toluol und EBC; PM10, PM2,5, NO₂ und O₃ sind standardmäßig aktiviert.
 - Je Schadstoff werden der jüngste Stundenwert aller aktiven Stationen, der höchste und niedrigste Wert, der Berliner Mittelwert sowie eine vollständige absteigende Stationsrangliste angezeigt.
 - Stationskarten zeigen Messwert, Einheit, individuellen Messzeitpunkt, Abweichung vom Berliner Mittelwert und einen relativen Vergleichsbalken.
@@ -528,7 +543,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Behoben
 
-- Die LMNB-Station kommuniziert in `ApplyChanges()` und beim Aufbau des Konfigurationsformulars nicht mehr direkt mit dem API-Splitter. Die Initialisierung erfolgt nach `IPS_KERNELSTARTED`, `FM_CONNECT` beziehungsweise `IM_CONNECT` zeitversetzt über einen eigenen Timer.
+- Die OpenLMNB-Station kommuniziert in `ApplyChanges()` und beim Aufbau des Konfigurationsformulars nicht mehr direkt mit dem API-Splitter. Die Initialisierung erfolgt nach `IPS_KERNELSTARTED`, `FM_CONNECT` beziehungsweise `IM_CONNECT` zeitversetzt über einen eigenen Timer.
 - Während Kernelstart und Repository-/Modulupdates wird dadurch nicht mehr auf eine noch nicht verfügbare Parent-Schnittstelle zugegriffen.
 - Historische SVG-Diagramme verwenden vollständig namespacete CSS-Klassen sowie explizite Inline-Attribute für Linie, Raster und Achsen. Dadurch können Symcon-Stile die Verlaufslinie nicht mehr füllen oder anderweitig verfälschen.
 - Das Konfigurationsformular nutzt ausschließlich zwischengespeicherte Stationsmetadaten und wird nach erfolgreicher verzögerter Initialisierung automatisch neu geladen.
@@ -547,7 +562,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Hinzugefügt
 
-- Optionale historische Messwertverläufe in der LMNB-Station.
+- Optionale historische Messwertverläufe in der OpenLMNB-Station.
 - Responsive Webinhalt-Darstellung mit separater Grafik je Messkomponente.
 - Voreinstellungen für 24 Stunden, 7 Tage, 31 Tage, den aktuellen Monat sowie Monats- und Jahreswerte seit Aufzeichnungsbeginn.
 - Eigene Komponentenauswahl und separates Aktualisierungsintervall für historische Werte.
@@ -593,7 +608,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Hinzugefügt
 
-- Übernahme der aktuell veröffentlichten Meldungen aus `/api/alerts` in die LMNB-Übersicht.
+- Übernahme der aktuell veröffentlichten Meldungen aus `/api/alerts` in die OpenLMNB-Übersicht.
 - Aufbereitung von HTML-Meldungstexten als lesbarer Text unter Erhalt von HTTP-Links.
 - Auswertung der kumulierten Überschreitungszahlen aus `/api/exceeds/data`.
 - Vergleich mit den aktiven Definitionen und zulässigen Überschreitungszahlen aus `/api/exceeds`.
@@ -601,7 +616,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Geändert
 
-- Dokumentation der LMNB-Übersicht und Haupt-README um Meldungen und Kurzzeit-Ziel- und Grenzwerte erweitert.
+- Dokumentation der OpenLMNB-Übersicht und Haupt-README um Meldungen und Kurzzeit-Ziel- und Grenzwerte erweitert.
 
 ## [1.3] - 2026-07-22
 
@@ -655,5 +670,5 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 ### Hinzugefügt
 
-- Grundgerüst der Library mit den Modulen `LMNB Api`, `LMNB Konfigurator`, `LMNB Station` und `LMNB Uebersicht`.
+- Grundgerüst der Library mit den Modulen `OpenLMNB API`, `OpenLMNB Konfigurator`, `OpenLMNB Station` und `OpenLMNB Uebersicht`.
 - Grundlegende Modul- und Library-Metadaten.

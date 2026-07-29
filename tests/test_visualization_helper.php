@@ -59,7 +59,7 @@ if (!str_starts_with($document, '<!doctype html>') || !str_contains($document, '
     exit(1);
 }
 
-foreach (['LMNB', 'Kalender'] as $repositoryName) {
+foreach (['OpenLMNB', 'Kalender'] as $repositoryName) {
     if (str_contains(SymconVisualizationHelper::javascript(), $repositoryName)
         || str_contains(SymconVisualizationHelper::stylesheet(), $repositoryName)) {
         fwrite(STDERR, "Shared assets contain repository-specific name: {$repositoryName}\n");

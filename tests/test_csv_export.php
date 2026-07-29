@@ -57,10 +57,10 @@ class IPSModuleStrict
 }
 
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
-require_once __DIR__ . '/../LMNB Station/module.php';
-require_once __DIR__ . '/../LMNB Uebersicht/module.php';
+require_once __DIR__ . '/../OpenLMNB Station/module.php';
+require_once __DIR__ . '/../OpenLMNB Uebersicht/module.php';
 
-$station = new LMNBStation();
+$station = new OpenLMNBStation();
 $historyMethod = new ReflectionMethod($station, 'buildHistoryCsvExport');
 $historyMethod->setAccessible(true);
 
@@ -90,7 +90,7 @@ $historyMethod->setAccessible(true);
     ['period' => '1h', 'timespan' => 'lastday']
 );
 
-if (!str_starts_with($historyFilename, 'LMNB_mc042_History_')
+if (!str_starts_with($historyFilename, 'OpenLMNB_mc042_History_')
     || !str_starts_with($historyCsv, "\xEF\xBB\xBF")
     || !str_contains($historyCsv, 'Station;"Station code";"Measurement time"')
     || !str_contains($historyCsv, 'Particulate matter PM10')
@@ -99,7 +99,7 @@ if (!str_starts_with($historyFilename, 'LMNB_mc042_History_')
     exit(1);
 }
 
-$overview = new LMNBUebersicht();
+$overview = new OPENLMNBUebersicht();
 $reportMethod = new ReflectionMethod($overview, 'buildReportCsvExport');
 $reportMethod->setAccessible(true);
 $start = (new DateTimeImmutable('2026-07-22 00:00:00', new DateTimeZone('Europe/Berlin')))->getTimestamp();
@@ -140,7 +140,7 @@ $end = (new DateTimeImmutable('2026-07-22 23:59:59', new DateTimeZone('Europe/Be
     ]
 ]);
 
-if ($reportFilename !== 'LMNB_Berlin_DailyReport_20260722.csv'
+if ($reportFilename !== 'OpenLMNB_Berlin_DailyReport_20260722.csv'
     || !str_contains($reportCsv, 'Period maximum')
     || !str_contains($reportCsv, 'Particulate matter PM10')
     || !str_contains($reportCsv, 'LQI trend')

@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
-require_once __DIR__ . '/../libs/module/SymconModuleSupport.php';
-require_once __DIR__ . '/../LMNB Uebersicht/visualization/OverviewVisualization.php';
+require_once __DIR__ . '/../libs/module/OpenLMNBModuleSupport.php';
+require_once __DIR__ . '/../OpenLMNB Uebersicht/visualization/OpenLMNBOverviewVisualization.php';
 
 final class ReportRendererFixture
 {
-    use LMNBOverviewVisualization;
-    use SymconVisualizationSupport;
+    use OpenLMNBOverviewVisualization;
+    use OpenLMNBValueSupport;
 
     private const REPORT_TIMEZONE = 'Europe/Berlin';
     private const LQI_CAPTIONS = [
@@ -116,27 +116,11 @@ final class ReportRendererFixture
      */
     private function visualizationAsset(string $filename): string
     {
-        $content = file_get_contents(__DIR__ . '/../LMNB Uebersicht/visualization/' . $filename);
+        $content = file_get_contents(__DIR__ . '/../OpenLMNB Uebersicht/visualization/' . $filename);
 
         return is_string($content) ? $content : '';
     }
 
-    /**
-     * stringValue
-     *
-     * Liest einen Stringwert für die Renderer-Testumgebung.
-     *
-     * Stellt die vom produktiven Modul verwendete String-Hilfsfunktion innerhalb des isolierten Renderer-Tests nach.
-     *
-     * @param mixed $value Zu verarbeitender Wert
-     * @param string $default Standardwert für fehlende oder ungültige Daten
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function stringValue(mixed $value, string $default = ''): string
-    {
-        return is_string($value) ? trim($value) : $default;
-    }
 }
 
 $fixture = new ReportRendererFixture();
@@ -181,8 +165,8 @@ $html = $fixture->render([
 $markers = [
     'Daily report',
     'Particulate matter PM10',
-    'lmnb-report-lqi-line',
-    'lmnb-report-metrics',
+    'openlmnb-report-lqi-line',
+    'openlmnb-report-metrics',
     'window.SYMC_VISUALIZATION_CONFIG',
     '--sv-page-background',
     '042 Neukölln',

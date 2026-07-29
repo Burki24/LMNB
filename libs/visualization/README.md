@@ -22,7 +22,7 @@ Wiederverwendbarer Helper für konsistente responsive HTML-Darstellungen in Symc
 
 ### 2. Voraussetzungen
 
-- Symcon ab Version 8.1 für die LMNB-Verwendung
+- Symcon ab Version 9.0 für die OpenLMNB-Verwendung
 - PHP-Projekt, das den Helper per `require_once` einbindet
 
 ### 3. Software-Installation

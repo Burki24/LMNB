@@ -1,5 +1,5 @@
 # Gemeinsame Modul-Helper
-Wiederverwendbare PHP-Traits für gemeinsame Symcon- und LMNB-Modulfunktionen.
+Interne PHP-Traits für gemeinsam genutzte OpenLMNB-Modulfunktionen.
 
 ### Inhaltsverzeichnis
 
@@ -13,15 +13,14 @@ Wiederverwendbare PHP-Traits für gemeinsame Symcon- und LMNB-Modulfunktionen.
 
 ### 1. Funktionsumfang
 
-* Gemeinsame Modulpfad-, Parent-, Formular-, JSON-, Datums- und Darstellungsfunktionen.
-* Gemeinsame LMNB-API-Kommunikation für die Kindmodule.
-* Gemeinsames Laden modulbezogener Visualisierungsassets.
+* OpenLMNB-interne String- und JSON-Konvertierungen über `OpenLMNBValueSupport`; Datumsformatierung erfolgt über den gemeinsamen `DateHelper` aus `libs/helper`.
+* Gemeinsame OpenLMNB-API-Kommunikation für die Kindmodule.
 * Gemeinsame technische Verwaltung von Warnzuständen und Push-Benachrichtigungen.
-* Gemeinsame Parent-Initialisierung sowie sichere Klartextantworten für Modul-WebHooks.
+* Gemeinsame Parent-Initialisierung; sichere Klartextantworten für Modul-WebHooks werden über den gemeinsamen `HttpResponseHelper` aus `libs/helper` bereitgestellt.
 
 ### 2. Voraussetzungen
 
-- Symcon ab Version 8.1
+- Symcon ab Version 9.0
 
 ### 3. Software-Installation
 
@@ -30,7 +29,7 @@ Wiederverwendbare PHP-Traits für gemeinsame Symcon- und LMNB-Modulfunktionen.
 
 ### 4. Einrichten der Instanzen in Symcon
 
-Keine eigene Instanz erforderlich. Die Traits werden von den LMNB-Modulen per `require_once` eingebunden.
+Keine eigene Instanz erforderlich. Die Traits werden von den OpenLMNB-Modulen per `require_once` eingebunden.
 
 __Konfigurationsseite__:
 
@@ -56,8 +55,8 @@ Name | Typ
 
 ### 6. Visualisierung
 
-Die Modul-Helper erzeugen keine eigene Visualisierung. Darstellungsfunktionen liefern ausschließlich native Symcon-Präsentationsdefinitionen an die verwendenden Module.
+Die Modul-Helper erzeugen keine eigene Visualisierung. Modulbezogene Visualisierungsassets werden über den gemeinsamen `VisualizationAssetHelper` aus `libs/helper` geladen.
 
 ### 7. PHP-Befehlsreferenz
 
-Die Traits unter `libs/module` sind interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. Für die gemeinsame API-Kommunikation wird `LMNBApiClientSupport`, für verbundene Kindmodule `LMNBConnectedApiClientSupport`, für sichere WebHook-Klartextantworten `SymconHttpSupport` und für native Variablendarstellungen unter anderem `SymconPresentationSupport` verwendet.
+Die Traits unter `libs/module` sind ausschließlich OpenLMNB-interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. `OpenLMNBValueSupport` bündelt die innerhalb von Station und Übersicht benötigten String- und JSON-Konvertierungen. Für Parent-Verbindungen verwendet `OpenLMNBApiClientSupport` den gemeinsamen `ParentConnectionHelper` aus `libs/helper`. Datenfluss-Nachrichten werden über den gemeinsamen `DataFlowHelper` kodiert und validiert. Instanzvariablen werden über den gemeinsamen `VariableHelper` aus `libs/helper` aufgelöst und geprüft. Datumswerte werden über den gemeinsamen `DateHelper` aus `libs/helper` formatiert. Für die gemeinsame API-Kommunikation wird `OpenLMNBApiClientSupport`, für verbundene Kindmodule `OpenLMNBConnectedApiClientSupport` verwendet. Sichere WebHook-Klartextantworten stellt der gemeinsame `HttpResponseHelper` aus `libs/helper` bereit. Modulbezogene Visualisierungsassets werden über den gemeinsamen `VisualizationAssetHelper` aus `libs/helper` geladen.

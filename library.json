@@ -1,12 +1,12 @@
 {
-    "id": "{927D64DA-E97D-01BA-20BD-80F54CB970AF}",
-    "name": "Luftmessnetz Berlin LMNB",
-    "author": "Burki24",
-    "url": "https://github.com/Burki24/IPS_LMNB",
+    "id": "{1E7A03DC-E40A-4646-8D28-FBC9E73007C5}",
+    "name": "OpenLMNB",
+    "author": "Burkhard Kneiseler",
+    "url": "https://github.com/Burki24/OpenLMNB",
     "compatibility": {
-        "version": "8.1"
+        "version": "9.0"
     },
-    "version": "2.0",
-    "build": 128283281,
-    "date": 1784864505
+    "version": "3.0",
+    "build": 0,
+    "date": 1785355560
 }
