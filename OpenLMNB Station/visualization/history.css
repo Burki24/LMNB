@@ -124,7 +124,7 @@ body {
     max-width: 100%;
     min-height: 100%;
     padding: clamp(8px, 1.2vw, 14px);
-    background: var(--page-background);
+    background: var(--view-background);
 }
 
 .openlmnb-history-tile > .openlmnb-history {

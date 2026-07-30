@@ -170,6 +170,30 @@ for path in [
         if marker not in css:
             raise SystemExit(f'{path} is missing canonical IPSView role mapping: {marker}')
 
+canvas_contracts = {
+    'OpenLMNB Station/visualization/history.css': (
+        '.openlmnb-history',
+        'background: var(--view-background);',
+        'background: var(--page-background);',
+    ),
+    'OpenLMNB Station/visualization/station-info.css': (
+        '.openlmnb-station-info',
+        'background:var(--openlmnb-view-background)',
+        'background:var(--openlmnb-page-background)',
+    ),
+    'OpenLMNB Uebersicht/visualization/web-content.css': (
+        '.openlmnb-web',
+        'background: var(--sv-view-background);',
+        'background: var(--sv-page-background);',
+    ),
+}
+for path, (selector, view_background, page_background) in canvas_contracts.items():
+    css = (ROOT / path).read_text(encoding='utf-8')
+    if selector not in css or view_background not in css:
+        raise SystemExit(f'{path} does not apply the view background to its full visualization canvas.')
+    if page_background in css:
+        raise SystemExit(f'{path} still overlays the view background with the page background.')
+
 obsolete_paths = [
     ROOT / 'libs/visualization',
     ROOT / 'OpenLMNB Station/visualization/history-tile.html',

@@ -14,6 +14,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 - View-Hintergrund und innere Seitenfläche sind getrennt; Primär-, Aktiv-, Inaktiv-, Label-, Sekundär- und Faint-Schrift sowie neutrale Icons besitzen in allen Darstellungen dieselbe Bedeutung.
 - Die Übersicht leitet untergeordnete Texte nicht mehr per `currentColor` aus der Primärschrift ab. Beschreibungen, Metadaten, Beschriftungen und Diagrammachsen reagieren nun ausschließlich auf ihre jeweilige zentrale Farbeinstellung.
 - Regressionstests verhindern lokale Farbwerte und semantische Ableitungen aus der Primärschrift.
+- Die vollflächigen Stations-, Historien- und Übersichtsflächen verwenden jetzt den View-Hintergrund. Dadurch wirkt „Transparenter Hintergrund“ sichtbar und der Seitenhintergrund überdeckt die primäre View-Fläche nicht mehr.
 
 ## [3.1] - 2026-07-30
 

@@ -85,7 +85,7 @@ body {
 .openlmnb-web {
     min-height: 100%;
     color: var(--sv-text);
-    background: var(--sv-page-background);
+    background: var(--sv-view-background);
     font-family: var(--sv-font-family);
     font-size: 1rem;
     line-height: 1.5;
