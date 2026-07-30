@@ -67,12 +67,14 @@ station_renderer = require('OpenLMNB Station/visualization/OpenLMNBStationVisual
     "'templateAsset'      => 'history.html'",
     "'templateAsset' => 'station-info.html'",
     "'visualizationTheme' => $this->VisualizationThemeCSS()",
-    "'ipsViewStyle'  => $this->ipsViewStyleCss()",
+    "'rootFontSize'  => $this->IPSViewStyleRootFontSize()",
+    "'ipsViewStyle'  => $this->IPSViewStyleCSSVariables(':root')",
 ])
 overview_renderer = require('OpenLMNB Uebersicht/visualization/OpenLMNBOverviewVisualization.php', [
     '$this->RenderVisualizationHTMLPage(true, [',
     "'templateAsset' => 'index.html'",
-    "'ipsViewStyle'  => $this->ipsViewStyleCss()",
+    "'rootFontSize'  => $this->IPSViewStyleRootFontSize()",
+    "'ipsViewStyle'  => $this->IPSViewStyleCSSVariables(':root')",
 ])
 
 for source, label in [(station_renderer, 'station'), (overview_renderer, 'overview')]:
@@ -81,6 +83,8 @@ for source, label in [(station_renderer, 'station'), (overview_renderer, 'overvi
         'history-web-content.html',
         'history-tile.html',
         'window.OPENLMNB_HISTORY_',
+        'ipsViewRootFontSize',
+        'ipsViewStyleCss',
     ]:
         if obsolete in source:
             raise SystemExit(f'The {label} renderer still contains obsolete visualization code: {obsolete}')

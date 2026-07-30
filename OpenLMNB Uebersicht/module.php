@@ -26,7 +26,6 @@ class OpenLMNBUebersicht extends IPSModuleStrict
     use OpenLMNBOverviewVisualization;
     use OpenLMNBConnectedApiClientSupport;
     use OpenLMNBWarningSupport;
-    use OpenLMNBVisualizationSupport;
     use OpenLMNBValueSupport;
     use ConfigurationFormHelper;
     use VariablePresentationHelper;
@@ -343,7 +342,7 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         try {
             $form = $this->LoadConfigurationForm();
             if (isset($form['elements']) && is_array($form['elements'])) {
-                $this->injectIPSViewStyleFormItems($form['elements']);
+                $this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');
             }
 
             return $this->EncodeConfigurationForm($form);

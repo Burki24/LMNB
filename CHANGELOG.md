@@ -15,6 +15,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 - Die bisherigen lokalen Theme-Assets und der monolithische `SymconVisualizationHelper` wurden entfernt. Modulspezifische HTML-Struktur, Messdatenfarben und Bedienlogik bleiben in OpenLMNB; Grundfarben und Dokumenterzeugung werden ausschließlich von den gemeinsamen Helpern bereitgestellt.
 - Helper-eigene Beschriftungen und Übersetzungen werden zusammen mit den zentralen Helpern synchronisiert. Die Modul-Lokalisierungen enthalten nur noch OpenLMNB-spezifische Hinweise.
 - Struktur-, Renderer- und JavaScript-Regressionstests sichern den gemeinsamen HTML-Vertrag und verhindern die Rückkehr der veralteten Theme- und Bootstrap-Implementierung.
+- Die bisherige lokale `OpenLMNBVisualizationSupport`-Zwischenschicht wurde entfernt. Station und Übersicht verwenden die Formularinjektion, skalierte Root-Schriftgröße und CSS-Variablen nun direkt aus `IPSViewStyleHelper` 1.3.
 
 ## [3.0] - 2026-07-29
 

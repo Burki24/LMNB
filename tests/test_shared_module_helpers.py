@@ -122,6 +122,15 @@ for marker in [
 if "require_once __DIR__ . '/SymconModuleSupport.php';" in SHARED_OPENLMNB:
     raise SystemExit('OpenLMNBModuleSupport.php still depends on SymconModuleSupport.php for parent handling.')
 
+for obsolete in [
+    'trait OpenLMNBVisualizationSupport',
+    'injectIPSViewStyleFormItems',
+    'ipsViewRootFontSize',
+    'ipsViewStyleCss',
+]:
+    if obsolete in SHARED_OPENLMNB:
+        raise SystemExit(f'OpenLMNBModuleSupport.php still contains obsolete visualization adapter: {obsolete}')
+
 shared_openlmnb_markers = [
     'trait OpenLMNBValueSupport',
     "private function stringValue(mixed $value, string $default = ''): string",
@@ -250,6 +259,19 @@ for relative in ['OpenLMNB Station/module.php', 'OpenLMNB Uebersicht/module.php'
             raise SystemExit(f'{relative} is missing VisualizationAssetHelper integration: {marker}')
     if 'use SymconVisualizationAssetSupport;' in source:
         raise SystemExit(f'{relative} still uses the legacy SymconVisualizationAssetSupport adapter.')
+
+for relative in ['OpenLMNB Station/module.php', 'OpenLMNB Uebersicht/module.php']:
+    source = (ROOT / relative).read_text(encoding='utf-8')
+    for marker in [
+        'use Burki24\\SymconModuleHelper\\IPSViewStyleHelper;',
+        "require_once __DIR__ . '/../libs/helper/IPSViewStyleHelper.php';",
+        'use IPSViewStyleHelper;',
+        "$this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');",
+    ]:
+        if marker not in source:
+            raise SystemExit(f'{relative} is missing central IPSViewStyleHelper integration: {marker}')
+    if 'use OpenLMNBVisualizationSupport;' in source:
+        raise SystemExit(f'{relative} still uses the obsolete OpenLMNBVisualizationSupport trait.')
 
 for relative in ['OpenLMNB Station/module.php', 'OpenLMNB Uebersicht/module.php']:
     source = (ROOT / relative).read_text(encoding='utf-8')

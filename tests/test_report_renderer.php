@@ -107,7 +107,7 @@ final class ReportRendererFixture
     }
 
     /**
-     * ipsViewRootFontSize
+     * IPSViewStyleRootFontSize
      *
      * Liefert eine deterministische Schriftgröße für den isolierten Renderer-Test.
      *
@@ -115,24 +115,27 @@ final class ReportRendererFixture
      *
      * @return string CSS-kompatible Schriftgröße
      */
-    private function ipsViewRootFontSize(): string
+    private function IPSViewStyleRootFontSize(): string
     {
         return '16px';
     }
 
     /**
-     * ipsViewStyleCss
+     * IPSViewStyleCSSVariables
      *
      * Liefert repräsentative gemeinsame Stilvariablen für den isolierten Renderer-Test.
      *
      * Stellt einen minimalen, aber gültigen IPSView-Stil bereit, damit der gemeinsame Dokumentvertrag vollständig
      * geprüft werden kann.
      *
+     * @param string $selector CSS-Selektor für den Variablenblock
+     * @param string|null $document Im Test nicht benötigtes Quelldokument
+     *
      * @return string CSS-Variablenblock der Testdarstellung
      */
-    private function ipsViewStyleCss(): string
+    private function IPSViewStyleCSSVariables(string $selector = ':root', ?string $document = null): string
     {
-        return ':root{--ipsview-background:#fff;--ipsview-text:#202124;}';
+        return $selector . '{--ipsview-background:#fff;--ipsview-text:#202124;}';
     }
 }
 

@@ -30,7 +30,6 @@ class OpenLMNBStation extends IPSModuleStrict
     use OpenLMNBStationVisualization;
     use OpenLMNBConnectedApiClientSupport;
     use OpenLMNBWarningSupport;
-    use OpenLMNBVisualizationSupport;
     use OpenLMNBValueSupport;
     use VariableHelper;
     use DateHelper;
@@ -696,7 +695,7 @@ class OpenLMNBStation extends IPSModuleStrict
         }
 
         if (isset($form['elements']) && is_array($form['elements'])) {
-            $this->injectIPSViewStyleFormItems($form['elements']);
+            $this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');
         }
 
         try {
