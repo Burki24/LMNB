@@ -9,7 +9,7 @@ Die Dateien in diesem Verzeichnis stammen aus dem gemeinsamen Repository
 | `DataFlowHelper.php` | 1.0.0 | `4c25828b283367692d0db1631d2b7d71ba6012883798bc5ffddb8f2d551d6dfb` |
 | `DateHelper.php` | 1.0.0 | `feee6f0260ac33bb87027ecb461e23007edfdc22aeff9c44369ca03e76f80fae` |
 | `HttpResponseHelper.php` | 1.1.0 | `be4fae4c23f757ab462237d8e74d2a9dca1b504937ed4d4b51c7ff76004cf1cd` |
-| `IPSViewHTMLPageHelper.php` | 1.1.0 | `4142fbce1890051b31a8b6a728ebd512721dc3433cd50a6bc0e871a8619bf4f9` |
+| `IPSViewHTMLPageHelper.php` | 1.2.0 | `62c55f0ef50d54dd623796841533576d8ecea3755972864e24bb37a9da3cfbfd` |
 | `HelperTranslationHelper.php` | 1.0.0 | `d3deee581eca9f8eb11e9adce060170227a2dc836ee898bd134f93d27604f639` |
 | `VisualizationAssetHelper.php` | 1.0.0 | `1693b2399bcf95d270a6d9a01df6534caad906497bd4ba9489916a951abaffcc` |
 | `IPSViewStyleHelper.php` | 1.3.0 | `9a2af54930f23341491f4cd6ef4c9012b5e98011056a99472f677def5c846e7f` |
