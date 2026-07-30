@@ -5,6 +5,17 @@ Alle wesentlichen Änderungen an der Library **OpenLMNB** werden in dieser Datei
 Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch `dev` automatisch erhöht. Reine Metadaten-Commits der GitHub Action lösen keine weitere Erhöhung aus. Das Changelog fasst deshalb sinnvolle Entwicklungsstände zusammen und bildet nicht jeden automatischen Bot-Commit einzeln ab.
 
 
+
+## [3.1] - 2026-07-30
+
+### Gemeinsame Visualisierungsbasis
+
+- `OpenLMNB Station` und `OpenLMNB Übersicht` verwenden jetzt den zentralen `IPSViewHTMLPageHelper` für vollständige HTML-Dokumente und denselben Bootstrap-Vertrag wie OpenHomeAlarm und OpenCalendar.
+- Die native Historienkachel folgt über `VisualizationThemeHelper` automatisch dem Symcon-Design. Eigenständige Stations-, Historien-, Übersichts-, Katalog- und Berichtsseiten verwenden den zentralen `IPSViewStyleHelper` einschließlich IPSView-Standardstil, Transparenz, Typografie, Rahmen und Effekten.
+- Die bisherigen lokalen Theme-Assets und der monolithische `SymconVisualizationHelper` wurden entfernt. Modulspezifische HTML-Struktur, Messdatenfarben und Bedienlogik bleiben in OpenLMNB; Grundfarben und Dokumenterzeugung werden ausschließlich von den gemeinsamen Helpern bereitgestellt.
+- Helper-eigene Beschriftungen und Übersetzungen werden zusammen mit den zentralen Helpern synchronisiert. Die Modul-Lokalisierungen enthalten nur noch OpenLMNB-spezifische Hinweise.
+- Struktur-, Renderer- und JavaScript-Regressionstests sichern den gemeinsamen HTML-Vertrag und verhindern die Rückkehr der veralteten Theme- und Bootstrap-Implementierung.
+
 ## [3.0] - 2026-07-29
 
 ### Vollständige Umbenennung

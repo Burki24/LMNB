@@ -316,19 +316,21 @@ for relative, markers in forbidden_local.items():
         if marker in source:
             raise SystemExit(f'{relative} reintroduced centralized helper method: {marker}')
 
-# The identical module-local VisualizationAsset implementations are provided by
-# VisualizationAssetHelper. They must not reappear in renderer traits.
+# Visualization assets and HTML escaping are provided by the shared helpers.
+# Renderer traits consume these methods but must not reimplement them.
 for relative in [
     'OpenLMNB Station/visualization/OpenLMNBStationVisualization.php',
     'OpenLMNB Uebersicht/visualization/OpenLMNBOverviewVisualization.php',
 ]:
     source = (ROOT / relative).read_text(encoding='utf-8')
-    if 'private function visualizationAsset(' in source:
-        raise SystemExit(f'{relative} reintroduced the centralized visualizationAsset helper.')
-    if '$this->escapeHtml(' in source:
-        raise SystemExit(f'{relative} still uses the obsolete escapeHtml wrapper.')
-    if 'SymconVisualizationHelper::escapeHtml(' not in source:
-        raise SystemExit(f'{relative} is missing direct SymconVisualizationHelper::escapeHtml usage.')
+    if 'private function visualizationAsset(' in source or 'private function VisualizationAsset(' in source:
+        raise SystemExit(f'{relative} reintroduced the centralized VisualizationAsset helper.')
+    if 'private function escapeHtml(' in source:
+        raise SystemExit(f'{relative} reintroduced the centralized escapeHtml helper.')
+    if '$this->escapeHtml(' not in source:
+        raise SystemExit(f'{relative} is missing shared OpenLMNBValueSupport HTML escaping.')
+    if 'SymconVisualizationHelper::' in source:
+        raise SystemExit(f'{relative} still references the obsolete local visualization helper.')
 
 
 for marker in [

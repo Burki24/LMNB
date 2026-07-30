@@ -1,4 +1,54 @@
 :root {
+    --sv-page-background: var(--symc-background);
+    --sv-surface: var(--symc-surface);
+    --sv-surface-strong: var(--symc-surface-raised);
+    --sv-text: var(--symc-text);
+    --sv-muted: var(--symc-muted);
+    --sv-border: var(--symc-border);
+    --sv-grid: var(--symc-border);
+    --sv-shadow: none;
+    --sv-accent: var(--symc-accent);
+    --sv-accent-soft: var(--symc-accent-soft);
+    --sv-accent-contrast: var(--symc-text);
+    --sv-info: var(--symc-info);
+    --sv-success: var(--symc-success);
+    --sv-warning: var(--symc-warning);
+    --sv-danger: var(--symc-danger);
+    --sv-neutral: var(--symc-muted);
+    --sv-notice-background: var(--symc-warning-soft);
+    --sv-notice-border: color-mix(in srgb, var(--symc-warning) 42%, transparent);
+    --sv-radius-small: var(--symc-radius-small);
+    --sv-radius: var(--symc-radius-medium);
+    --sv-radius-large: var(--symc-radius-large);
+    --sv-font-family: var(--symc-font-family);
+}
+
+html.ipsview-mode {
+    --sv-page-background: var(--ipsview-background);
+    --sv-surface: var(--ipsview-control-background);
+    --sv-surface-strong: var(--ipsview-control-background-active);
+    --sv-text: var(--ipsview-text);
+    --sv-muted: var(--ipsview-text-secondary);
+    --sv-border: var(--ipsview-border);
+    --sv-grid: var(--ipsview-line);
+    --sv-shadow: var(--ipsview-shadow);
+    --sv-accent: var(--ipsview-accent);
+    --sv-accent-soft: var(--ipsview-accent-soft);
+    --sv-accent-contrast: var(--ipsview-accent-contrast);
+    --sv-info: var(--ipsview-information);
+    --sv-success: var(--ipsview-positive);
+    --sv-warning: var(--ipsview-warning);
+    --sv-danger: var(--ipsview-critical);
+    --sv-neutral: var(--ipsview-text-inactive);
+    --sv-notice-background: var(--ipsview-warning-soft);
+    --sv-notice-border: var(--ipsview-warning);
+    --sv-radius-small: calc(var(--ipsview-radius) * .66);
+    --sv-radius: var(--ipsview-radius);
+    --sv-radius-large: calc(var(--ipsview-radius) * 1.33);
+    --sv-font-family: var(--ipsview-font-family);
+}
+
+:root {
     --page-background: var(--sv-page-background);
     --text: var(--sv-text);
     --muted: var(--sv-muted);
@@ -10,6 +60,7 @@
     --notice-bg: var(--sv-notice-background);
     --notice-border: var(--sv-notice-border);
 }
+
 
 * {
     box-sizing: border-box;
@@ -25,7 +76,8 @@ body {
     overflow: hidden;
     background: var(--page-background);
     color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-family: var(--sv-font-family);
+    font-size: var(--openlmnb-root-font-size, 100%);
 }
 
 .openlmnb-history-scroll {
@@ -244,7 +296,7 @@ body {
     border-radius: 8px;
     padding: 8px 11px;
     background: var(--accent);
-    color: #fff;
+    color: var(--sv-accent-contrast);
     font: inherit;
     font-size: .8rem;
     font-weight: 700;
@@ -284,7 +336,7 @@ body {
     border-radius: 14px;
     padding: clamp(10px, 1.15vw, 14px);
     background: var(--surface);
-    box-shadow: 0 5px 18px rgba(0, 0, 0, .05);
+    box-shadow: var(--sv-shadow);
 }
 
 .openlmnb-history-card-head {
@@ -613,6 +665,6 @@ body {
 }
 
 
-:root.sv-theme-dark .openlmnb-history-card {
+.openlmnb-history-card {
     box-shadow: var(--sv-shadow);
 }

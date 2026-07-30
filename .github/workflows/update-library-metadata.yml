@@ -40,11 +40,15 @@ jobs:
       - name: Validate Symcon module structure
         run: python3 tests/validate_structure.py
 
-      - name: Test shared visualization helper
-        run: php tests/test_visualization_helper.php
+      - name: Test shared visualization contract
+        run: python3 tests/test_visualization_contract.py
 
-      - name: Test shared theme detection
-        run: node tests/test_theme_detection.js
+      - name: Check visualization JavaScript syntax
+        shell: bash
+        run: |
+          node --check "OpenLMNB Station/visualization/history.js"
+          node --check "OpenLMNB Station/visualization/station-info.js"
+          node --check "OpenLMNB Uebersicht/visualization/app.js"
 
       - name: Test overview report renderer
         run: php tests/test_report_renderer.php

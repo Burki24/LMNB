@@ -51,7 +51,7 @@ Stationscode | API-Code der Messstation
 Aktualisierungsintervall | Abrufintervall der aktuellen Messwerte in Minuten
 Messwert-Aktualität | Altersgrenze, ab der Messwerte als verzögert gelten
 Messkomponenten | Auswahl der aktuellen Messwerte
-Visualisierungsdesign | Automatisch anhand des Symcon-Themes, Hell oder Dunkel
+IPSView | Gemeinsame Stilquelle, Farben, Transparenz, Typografie, Rahmen und Effekte für eigenständige Webinhalt-Seiten
 Benutzerdefinierte Warnungen | Datenstatuswarnungen, Schadstoffgrenzwerte, Hysterese, Erinnerung und Entwarnung
 Historische Messwertverläufe | Aktivierung, Standardzeitraum, Aktualisierungsintervall und Komponentenauswahl
 Erhaltene Variablen | Gezieltes Löschen nicht mehr verwendeter Messwertvariablen
@@ -89,11 +89,11 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
-Die Stationsinstanz stellt eine interaktive HTML-SDK-Kachel für historische Messwertverläufe bereit. Zusätzlich können die Webinhalt-Variablen 'Stationsinformationskarte' und 'Historische Messwertverläufe' in der Kachelvisualisierung verwendet werden.
+Die Stationsinstanz stellt eine interaktive HTML-SDK-Kachel für historische Messwertverläufe bereit. Zusätzlich können die Webinhalt-Variablen „Stationsinformationskarte“ und „Historische Messwertverläufe“ in IPSView oder einer anderen Webinhalt-Darstellung verwendet werden.
 
 Die historische Darstellung unterstützt 24 Stunden, 7 Tage, 31 Tage, aktuellen Monat, Monatswerte, Jahreswerte sowie einen freien Zeitraum. Der aktuell dargestellte Verlauf kann direkt als CSV heruntergeladen werden.
 
-Die Darstellung reagiert auf die verfügbare Kachelgröße und erkennt das helle oder dunkle Symcon-Design automatisch anhand der Symcon-Schriftfarbe. Hell oder Dunkel können alternativ fest vorgegeben werden.
+Native Kachel und eigenständige Webinhalt-Seiten werden über denselben zentralen HTML-Seitenvertrag erzeugt. Die native Kachel übernimmt automatisch die Symcon-Darstellung. Für IPSView stehen im eigenen Konfigurationsbereich der IPSView-Standardstil, ein benutzerdefinierter Stil sowie helle und dunkle Vorgaben einschließlich Transparenz, Typografie, Rahmen und Effekten zur Verfügung.
 
 ### 7. PHP-Befehlsreferenz
 

@@ -73,7 +73,7 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
-Die Module verwenden native Symcon-Darstellungen sowie responsive HTML-Inhalte. Historische Verläufe, Stationsinformationen, Übersichten und Berichte passen sich an helle und dunkle Symcon-Kacheln an. CSV-Downloads stehen direkt in den entsprechenden Darstellungen zur Verfügung.
+Die Module verwenden native Symcon-Darstellungen sowie responsive, vollständige HTML-Dokumente. Native Kacheln übernehmen automatisch das Symcon-Design; eigenständige Stations-, Historien-, Übersichts- und Berichtsseiten verwenden den gemeinsamen IPSView-Stil mit optionaler Übernahme eines IPSView-Standardstils. Alle Seiten folgen demselben zentralen HTML- und Bootstrap-Vertrag. CSV-Downloads stehen direkt in den entsprechenden Darstellungen zur Verfügung.
 
 ### 7. PHP-Befehlsreferenz
 

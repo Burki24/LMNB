@@ -27,6 +27,15 @@
         },
         "VisualizationAssetHelper": {
             "target": "libs/helper/VisualizationAssetHelper.php"
+        },
+        "IPSViewHTMLPageHelper": {
+            "target": "libs/helper/IPSViewHTMLPageHelper.php"
+        },
+        "IPSViewStyleHelper": {
+            "target": "libs/helper/IPSViewStyleHelper.php"
+        },
+        "VisualizationThemeHelper": {
+            "target": "libs/helper/VisualizationThemeHelper.php"
         }
     }
 }

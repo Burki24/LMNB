@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
+require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
 require_once __DIR__ . '/../libs/module/OpenLMNBModuleSupport.php';
 require_once __DIR__ . '/../OpenLMNB Uebersicht/visualization/OpenLMNBOverviewVisualization.php';
 
 final class ReportRendererFixture
 {
+    use \Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
     use OpenLMNBOverviewVisualization;
     use OpenLMNBValueSupport;
 
@@ -72,19 +73,21 @@ final class ReportRendererFixture
     }
 
     /**
-     * ReadPropertyInteger
+     * VisualizationAsset
      *
-     * Liest eine simulierte Ganzzahleigenschaft.
+     * Lädt ein Visualisierungsasset der Übersichtsansicht für den Regressionstest.
      *
-     * Stellt die vom produktiven Renderer erwartete Theme-Eigenschaft in der isolierten Testumgebung bereit.
+     * Verwendet den produktiven Visualisierungsordner, damit der Renderer mit denselben CSS-Assets wie das Modul geprüft wird.
      *
-     * @param string $name Name des zu verarbeitenden Elements
+     * @param string $filename Dateiname innerhalb des Visualisierungsordners
      *
-     * @return int Ermittelter Ganzzahlwert
+     * @return string Inhalt des angeforderten Assets
      */
-    public function ReadPropertyInteger(string $name): int
+    protected function VisualizationAsset(string $filename): string
     {
-        return 0;
+        $content = file_get_contents(__DIR__ . '/../OpenLMNB Uebersicht/visualization/' . $filename);
+
+        return is_string($content) ? $content : '';
     }
 
     /**
@@ -104,23 +107,33 @@ final class ReportRendererFixture
     }
 
     /**
-     * visualizationAsset
+     * ipsViewRootFontSize
      *
-     * Lädt ein Visualisierungsasset der Übersichtsansicht für den Regressionstest.
+     * Liefert eine deterministische Schriftgröße für den isolierten Renderer-Test.
      *
-     * Verwendet den produktiven Visualisierungsordner, damit der Renderer mit denselben CSS-Assets wie das Modul geprüft wird.
+     * Verhindert, dass der Regressionstest von einer Symcon-Instanzkonfiguration abhängig ist.
      *
-     * @param string $filename Dateiname innerhalb des Visualisierungsordners
-     *
-     * @return string Inhalt des angeforderten Assets
+     * @return string CSS-kompatible Schriftgröße
      */
-    private function visualizationAsset(string $filename): string
+    private function ipsViewRootFontSize(): string
     {
-        $content = file_get_contents(__DIR__ . '/../OpenLMNB Uebersicht/visualization/' . $filename);
-
-        return is_string($content) ? $content : '';
+        return '16px';
     }
 
+    /**
+     * ipsViewStyleCss
+     *
+     * Liefert repräsentative gemeinsame Stilvariablen für den isolierten Renderer-Test.
+     *
+     * Stellt einen minimalen, aber gültigen IPSView-Stil bereit, damit der gemeinsame Dokumentvertrag vollständig
+     * geprüft werden kann.
+     *
+     * @return string CSS-Variablenblock der Testdarstellung
+     */
+    private function ipsViewStyleCss(): string
+    {
+        return ':root{--ipsview-background:#fff;--ipsview-text:#202124;}';
+    }
 }
 
 $fixture = new ReportRendererFixture();
@@ -167,7 +180,9 @@ $markers = [
     'Particulate matter PM10',
     'openlmnb-report-lqi-line',
     'openlmnb-report-metrics',
-    'window.SYMC_VISUALIZATION_CONFIG',
+    'window.SYMC_VISUALIZATION',
+    '"contractVersion":1',
+    '"mode":"ipsview"',
     '--sv-page-background',
     '042 Neukölln',
     '22.07.2026',

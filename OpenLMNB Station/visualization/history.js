@@ -1,3 +1,19 @@
+const openLmnbVisualization = window.SYMC_VISUALIZATION && typeof window.SYMC_VISUALIZATION === 'object'
+    ? window.SYMC_VISUALIZATION
+    : {contractVersion: 0, mode: 'symcon', state: null, runtime: null, translations: {}};
+const openLmnbHistoryRuntime = openLmnbVisualization.runtime && typeof openLmnbVisualization.runtime === 'object'
+    ? openLmnbVisualization.runtime
+    : {};
+const openLmnbHistoryTranslations = openLmnbVisualization.translations && typeof openLmnbVisualization.translations === 'object'
+    ? openLmnbVisualization.translations
+    : {};
+const openLmnbHistoryMode = openLmnbVisualization.mode === 'ipsview' ? 'webhook' : 'sdk';
+const openLmnbHistoryWebhook = typeof openLmnbHistoryRuntime.hookUrl === 'string' ? openLmnbHistoryRuntime.hookUrl : '';
+const openLmnbHistoryCsvWebhook = typeof openLmnbHistoryRuntime.csvUrl === 'string' ? openLmnbHistoryRuntime.csvUrl : '';
+const openLmnbHistoryRequestError = typeof openLmnbHistoryTranslations.requestError === 'string'
+    ? openLmnbHistoryTranslations.requestError
+    : 'The history request could not be sent.';
+
 function handleMessage(message) {
     let data = message;
 
@@ -185,12 +201,12 @@ function openLmnbResolveHistoryHookUrl(path) {
 }
 
 async function openLmnbDispatchHistoryAction(action, value) {
-    if (window.OPENLMNB_HISTORY_MODE === 'webhook') {
-        if (typeof window.OPENLMNB_HISTORY_WEBHOOK !== 'string' || window.OPENLMNB_HISTORY_WEBHOOK === '') {
+    if (openLmnbHistoryMode === 'webhook') {
+        if (openLmnbHistoryWebhook === '') {
             throw new Error('History WebHook is not configured.');
         }
 
-        const hookUrl = openLmnbResolveHistoryHookUrl(window.OPENLMNB_HISTORY_WEBHOOK);
+        const hookUrl = openLmnbResolveHistoryHookUrl(openLmnbHistoryWebhook);
         const response = await fetch(hookUrl, {
             method: 'POST',
             mode: 'cors',
@@ -231,12 +247,12 @@ async function openLmnbDispatchHistoryAction(action, value) {
 }
 
 function openLmnbDownloadHistoryCsv() {
-    if (typeof window.OPENLMNB_HISTORY_CSV_WEBHOOK !== 'string' || window.OPENLMNB_HISTORY_CSV_WEBHOOK === '') {
+    if (openLmnbHistoryCsvWebhook === '') {
         openLmnbShowHistoryClientError();
         return;
     }
 
-    const csvUrl = openLmnbResolveHistoryHookUrl(window.OPENLMNB_HISTORY_CSV_WEBHOOK);
+    const csvUrl = openLmnbResolveHistoryHookUrl(openLmnbHistoryCsvWebhook);
     const anchor = document.createElement('a');
     anchor.href = csvUrl;
     anchor.rel = 'noopener';
@@ -268,9 +284,7 @@ function openLmnbShowHistoryClientError() {
         }
     }
 
-    notice.textContent = typeof window.OPENLMNB_HISTORY_REQUEST_ERROR === 'string'
-        ? window.OPENLMNB_HISTORY_REQUEST_ERROR
-        : 'The history request could not be sent.';
+    notice.textContent = openLmnbHistoryRequestError;
 }
 
 function openLmnbSelectHistoryPreset(preset) {
@@ -326,3 +340,12 @@ function openLmnbApplyCustomHistoryRange(event) {
         openLmnbShowHistoryClientError();
     });
 }
+
+
+(() => {
+    const container = document.getElementById('openlmnb-history-container');
+    openLmnbInitializeHistoryScroll(container);
+    if (openLmnbVisualization.state) {
+        handleMessage(openLmnbVisualization.state);
+    }
+})();

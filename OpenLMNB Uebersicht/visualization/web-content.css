@@ -1,4 +1,52 @@
 :root {
+    --sv-page-background: var(--symc-background);
+    --sv-surface: var(--symc-surface);
+    --sv-surface-strong: var(--symc-surface-raised);
+    --sv-text: var(--symc-text);
+    --sv-muted: var(--symc-muted);
+    --sv-border: var(--symc-border);
+    --sv-grid: var(--symc-border);
+    --sv-shadow: none;
+    --sv-accent: var(--symc-accent);
+    --sv-accent-soft: var(--symc-accent-soft);
+    --sv-info: var(--symc-info);
+    --sv-success: var(--symc-success);
+    --sv-warning: var(--symc-warning);
+    --sv-danger: var(--symc-danger);
+    --sv-neutral: var(--symc-muted);
+    --sv-notice-background: var(--symc-warning-soft);
+    --sv-notice-border: color-mix(in srgb, var(--symc-warning) 42%, transparent);
+    --sv-radius-small: var(--symc-radius-small);
+    --sv-radius: var(--symc-radius-medium);
+    --sv-radius-large: var(--symc-radius-large);
+    --sv-font-family: var(--symc-font-family);
+}
+
+html.ipsview-mode {
+    --sv-page-background: var(--ipsview-background);
+    --sv-surface: var(--ipsview-control-background);
+    --sv-surface-strong: var(--ipsview-control-background-active);
+    --sv-text: var(--ipsview-text);
+    --sv-muted: var(--ipsview-text-secondary);
+    --sv-border: var(--ipsview-border);
+    --sv-grid: var(--ipsview-line);
+    --sv-shadow: var(--ipsview-shadow);
+    --sv-accent: var(--ipsview-accent);
+    --sv-accent-soft: var(--ipsview-accent-soft);
+    --sv-info: var(--ipsview-information);
+    --sv-success: var(--ipsview-positive);
+    --sv-warning: var(--ipsview-warning);
+    --sv-danger: var(--ipsview-critical);
+    --sv-neutral: var(--ipsview-text-inactive);
+    --sv-notice-background: var(--ipsview-warning-soft);
+    --sv-notice-border: var(--ipsview-warning);
+    --sv-radius-small: calc(var(--ipsview-radius) * .66);
+    --sv-radius: var(--ipsview-radius);
+    --sv-radius-large: calc(var(--ipsview-radius) * 1.33);
+    --sv-font-family: var(--ipsview-font-family);
+}
+
+:root {
     --openlmnb-info: var(--sv-info);
     --openlmnb-warning: var(--sv-warning);
     --openlmnb-danger: var(--sv-danger);
@@ -7,6 +55,7 @@
 }
 html,
 body {
+    font-size: var(--openlmnb-root-font-size, 100%);
     width: 100%;
     min-width: 0;
     min-height: 100%;
@@ -20,7 +69,7 @@ body {
     color: var(--sv-text);
     background: var(--sv-page-background);
     font-family: var(--sv-font-family);
-    font-size: 14px;
+    font-size: 1rem;
     line-height: 1.5;
     padding: clamp(10px, 2vw, 18px);
 }
@@ -57,10 +106,8 @@ body {
     align-items: baseline;
     gap: 5px;
     padding: 7px 11px;
-    border: 1px solid rgba(127, 127, 127, .22);
     border-color: color-mix(in srgb, currentColor 18%, transparent);
     border-radius: 999px;
-    background: rgba(127, 127, 127, .07);
     background: var(--sv-surface);
     white-space: nowrap;
 }
@@ -78,9 +125,7 @@ body {
 .openlmnb-card,
 .openlmnb-empty,
 .openlmnb-metric {
-    border: 1px solid rgba(127, 127, 127, .2);
     border-color: var(--sv-border);
-    background: rgba(127, 127, 127, .055);
     background: var(--sv-surface);
     box-shadow: var(--sv-shadow);
 }
@@ -281,7 +326,6 @@ body {
     margin-top: 12px;
     overflow: hidden;
     border-radius: 999px;
-    background: rgba(127, 127, 127, .16);
     background: color-mix(in srgb, currentColor 13%, transparent);
 }
 .openlmnb-progress span {

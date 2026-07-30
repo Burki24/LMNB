@@ -5,9 +5,12 @@ declare(strict_types=1);
 use Burki24\SymconModuleHelper\ConfigurationFormHelper;
 use Burki24\SymconModuleHelper\DateHelper;
 use Burki24\SymconModuleHelper\HttpResponseHelper;
+use Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
+use Burki24\SymconModuleHelper\IPSViewStyleHelper;
 use Burki24\SymconModuleHelper\VariableHelper;
 use Burki24\SymconModuleHelper\VariablePresentationHelper;
 use Burki24\SymconModuleHelper\VisualizationAssetHelper;
+use Burki24\SymconModuleHelper\VisualizationThemeHelper;
 
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/helper/DateHelper.php';
@@ -15,7 +18,9 @@ require_once __DIR__ . '/../libs/helper/VariableHelper.php';
 require_once __DIR__ . '/../libs/helper/VariablePresentationHelper.php';
 require_once __DIR__ . '/../libs/helper/VisualizationAssetHelper.php';
 require_once __DIR__ . '/../libs/helper/HttpResponseHelper.php';
-require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
+require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
+require_once __DIR__ . '/../libs/helper/IPSViewStyleHelper.php';
+require_once __DIR__ . '/../libs/helper/VisualizationThemeHelper.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/OpenLMNBModuleSupport.php';
 require_once __DIR__ . '/visualization/OpenLMNBStationVisualization.php';
@@ -25,6 +30,7 @@ class OpenLMNBStation extends IPSModuleStrict
     use OpenLMNBStationVisualization;
     use OpenLMNBConnectedApiClientSupport;
     use OpenLMNBWarningSupport;
+    use OpenLMNBVisualizationSupport;
     use OpenLMNBValueSupport;
     use VariableHelper;
     use DateHelper;
@@ -32,6 +38,9 @@ class OpenLMNBStation extends IPSModuleStrict
     use VariablePresentationHelper;
     use VisualizationAssetHelper;
     use HttpResponseHelper;
+    use IPSViewHTMLPageHelper;
+    use IPSViewStyleHelper;
+    use VisualizationThemeHelper;
 
     private const DATA_ID_REQUEST = '{557422BE-DD43-4EFC-B878-BD306B54760C}';
     private const API_MODULE_ID = '{A2F92398-74FD-4796-888A-64C2837EC5BE}';
@@ -269,7 +278,7 @@ class OpenLMNBStation extends IPSModuleStrict
         $this->RegisterPropertyString('HistoryPreset', 'lastweek');
         $this->RegisterPropertyInteger('HistoryUpdateInterval', 60);
         $this->RegisterPropertyString('HistoryComponents', '[]');
-        $this->RegisterPropertyInteger('VisualizationTheme', 0);
+        $this->RegisterIPSViewStyleProperties();
 
         $this->RegisterAttributeString('StationMetadata', '{}');
         $this->RegisterAttributeString('ComponentMetadata', '[]');
@@ -354,6 +363,12 @@ class OpenLMNBStation extends IPSModuleStrict
      */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
+        if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
+            $this->refreshStandaloneVisualizationPages();
+
+            return;
+        }
+
         switch ($Message) {
             case IPS_KERNELSTARTED:
                 $this->SendDebug(__FUNCTION__, 'Symcon kernel is ready.', 0);
@@ -394,6 +409,7 @@ class OpenLMNBStation extends IPSModuleStrict
     {
         parent::ApplyChanges();
 
+        $this->RegisterIPSViewStyleMediaMessages();
         $this->SetVisualizationType(1);
         $this->registerHistoryHook();
         $this->synchronizeHistoryPresetSelection();
@@ -677,6 +693,10 @@ class OpenLMNBStation extends IPSModuleStrict
                     'status'  => []
                 ]
             );
+        }
+
+        if (isset($form['elements']) && is_array($form['elements'])) {
+            $this->injectIPSViewStyleFormItems($form['elements']);
         }
 
         try {

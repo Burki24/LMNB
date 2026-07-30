@@ -14,32 +14,21 @@
         },
         {
             "type": "ExpansionPanel",
-            "name": "VisualizationSettings",
-            "caption": "Visualization",
+            "name": "IPSViewSettings",
+            "caption": "IPSView",
             "expanded": false,
             "items": [
                 {
                     "type": "Label",
-                    "caption": "All Web Content views use the shared Symcon visualization helper. Automatic theme detection evaluates the text color supplied by Symcon; fixed light and dark modes are available as a fallback."
+                    "caption": "All overview, comparison, catalog and report Web Content pages use the shared IPSView style."
                 },
                 {
-                    "type": "Select",
-                    "name": "VisualizationTheme",
-                    "caption": "Visualization theme",
-                    "options": [
-                        {
-                            "caption": "Automatic (Symcon)",
-                            "value": 0
-                        },
-                        {
-                            "caption": "Light",
-                            "value": 1
-                        },
-                        {
-                            "caption": "Dark",
-                            "value": 2
-                        }
-                    ]
+                    "type": "Label",
+                    "caption": "Configure the shared IPSView style used by the standalone HTML page."
+                },
+                {
+                    "type": "Label",
+                    "caption": "In IPSView, use an HTML-Box with the client browser renderer so JavaScript and responsive layout are available."
                 }
             ]
         },

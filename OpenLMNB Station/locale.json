@@ -208,12 +208,6 @@
             "The history request is invalid.": "Die Verlaufsanfrage ist ungültig.",
             "Please wait briefly before selecting another history period.": "Bitte warten Sie kurz, bevor Sie einen weiteren Verlaufszeitraum auswählen.",
             "The history request could not be sent. Please reload the visualization and try again.": "Die Verlaufsanfrage konnte nicht gesendet werden. Bitte laden Sie die Visualisierung neu und versuchen Sie es erneut.",
-            "Visualization": "Visualisierung",
-            "Automatic theme detection evaluates the text color supplied by Symcon. Dark text selects the light design, while light text selects the dark design. Select a fixed theme only as a fallback.": "Die automatische Theme-Erkennung wertet die von Symcon bereitgestellte Schriftfarbe aus. Dunkle Schrift wählt das helle Design, helle Schrift das dunkle Design. Wählen Sie ein festes Design nur als Rückfalllösung.",
-            "Visualization theme": "Visualisierungsdesign",
-            "Automatic (Symcon)": "Automatisch (Symcon)",
-            "Light": "Hell",
-            "Dark": "Dunkel",
             "Download displayed history as CSV": "Angezeigten Verlauf als CSV herunterladen",
             "Download CSV": "CSV herunterladen",
             "CSV": "CSV",
@@ -222,7 +216,9 @@
             "Pollutant": "Schadstoff",
             "Measurement period": "Messperiode",
             "Value": "Messwert",
-            "The CSV export could not be created.": "Der CSV-Export konnte nicht erstellt werden."
+            "The CSV export could not be created.": "Der CSV-Export konnte nicht erstellt werden.",
+            "The station information and historical Web Content pages use the shared IPSView style. The native history tile follows the Symcon visualization automatically.": "Die Stationsinformationen und historischen Webinhalt-Seiten verwenden den gemeinsamen IPSView-Stil. Die native Historienkachel passt sich automatisch an die Symcon-Visualisierung an.",
+            "In IPSView, use an HTML-Box with the client browser renderer so JavaScript and responsive layout are available.": "Verwenden Sie in IPSView eine HTML-Box mit dem Renderer „Browser des Clients“, damit JavaScript und das responsive Layout verfügbar sind."
         }
     }
 }

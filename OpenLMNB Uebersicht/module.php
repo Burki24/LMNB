@@ -2,14 +2,21 @@
 
 declare(strict_types=1);
 
+use Burki24\SymconModuleHelper\ConfigurationFormHelper;
 use Burki24\SymconModuleHelper\HttpResponseHelper;
+use Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
+use Burki24\SymconModuleHelper\IPSViewStyleHelper;
 use Burki24\SymconModuleHelper\VariablePresentationHelper;
 use Burki24\SymconModuleHelper\VisualizationAssetHelper;
+use Burki24\SymconModuleHelper\VisualizationThemeHelper;
 
+require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/helper/VariablePresentationHelper.php';
 require_once __DIR__ . '/../libs/helper/VisualizationAssetHelper.php';
 require_once __DIR__ . '/../libs/helper/HttpResponseHelper.php';
-require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
+require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
+require_once __DIR__ . '/../libs/helper/IPSViewStyleHelper.php';
+require_once __DIR__ . '/../libs/helper/VisualizationThemeHelper.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/OpenLMNBModuleSupport.php';
 require_once __DIR__ . '/visualization/OpenLMNBOverviewVisualization.php';
@@ -19,10 +26,15 @@ class OpenLMNBUebersicht extends IPSModuleStrict
     use OpenLMNBOverviewVisualization;
     use OpenLMNBConnectedApiClientSupport;
     use OpenLMNBWarningSupport;
+    use OpenLMNBVisualizationSupport;
     use OpenLMNBValueSupport;
+    use ConfigurationFormHelper;
     use VariablePresentationHelper;
     use VisualizationAssetHelper;
     use HttpResponseHelper;
+    use IPSViewHTMLPageHelper;
+    use IPSViewStyleHelper;
+    use VisualizationThemeHelper;
 
     private const DATA_ID_REQUEST = '{557422BE-DD43-4EFC-B878-BD306B54760C}';
     private const API_MODULE_ID = '{A2F92398-74FD-4796-888A-64C2837EC5BE}';
@@ -143,7 +155,7 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
 
         $this->RegisterPropertyInteger('UpdateInterval', 15);
-        $this->RegisterPropertyInteger('VisualizationTheme', 0);
+        $this->RegisterIPSViewStyleProperties();
         $this->RegisterPropertyBoolean('ReportsEnabled', true);
         $this->RegisterPropertyBoolean('DailyReportEnabled', true);
         $this->RegisterPropertyBoolean('MonthlyReportEnabled', true);
@@ -209,6 +221,12 @@ class OpenLMNBUebersicht extends IPSModuleStrict
      */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
+        if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
+            $this->refreshOverviewVisualizationPages();
+
+            return;
+        }
+
         switch ($Message) {
             case IPS_KERNELSTARTED:
                 $this->SendDebug(__FUNCTION__, 'Symcon kernel is ready.', 0);
@@ -275,6 +293,7 @@ class OpenLMNBUebersicht extends IPSModuleStrict
     {
         parent::ApplyChanges();
 
+        $this->RegisterIPSViewStyleMediaMessages();
         $this->registerReportHook();
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
         $this->RegisterMessage($this->InstanceID, FM_CONNECT);
@@ -287,6 +306,7 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         $this->SetSummary('Berlin');
         $this->maintainVariables();
         $this->synchronizeReportConfiguration();
+        $this->refreshOverviewVisualizationPages();
 
         if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
             $this->clearWarningState();
@@ -306,6 +326,36 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         }
 
         $this->scheduleParentConnectionCheck();
+    }
+
+    /**
+     * GetConfigurationForm
+     *
+     * Erzeugt das Konfigurationsformular einschließlich der gemeinsamen IPSView-Stileinstellungen.
+     *
+     * Lädt die statische Modulkonfiguration, fügt den zentral übersetzten IPSView-Stilbereich ein und liefert bei
+     * einem unerwarteten Fehler ein gültiges leeres Ersatzformular zurück.
+     *
+     * @return string JSON-kodiertes Konfigurationsformular
+     */
+    public function GetConfigurationForm(): string
+    {
+        try {
+            $form = $this->LoadConfigurationForm();
+            if (isset($form['elements']) && is_array($form['elements'])) {
+                $this->injectIPSViewStyleFormItems($form['elements']);
+            }
+
+            return $this->EncodeConfigurationForm($form);
+        } catch (Throwable $exception) {
+            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+
+            return $this->EncodeConfigurationForm([
+                'elements' => [],
+                'actions'  => [],
+                'status'   => []
+            ]);
+        }
     }
 
     /**
@@ -1317,8 +1367,7 @@ class OpenLMNBUebersicht extends IPSModuleStrict
             'monthly'              => $this->ReadPropertyBoolean('MonthlyReportEnabled'),
             'hour'                 => max(0, min(23, $this->ReadPropertyInteger('ReportUpdateHour'))),
             'components'           => array_keys($this->selectedComparisonComponents()),
-            'visualizationTheme'   => $this->ReadPropertyInteger('VisualizationTheme'),
-            'visualizationVersion' => SymconVisualizationHelper::VERSION,
+            'htmlContractVersion'  => self::IPSVIEW_HTML_CONTRACT_VERSION,
             'csvExportVersion'     => SymconCsvExportHelper::VERSION
         ], '{}'));
 

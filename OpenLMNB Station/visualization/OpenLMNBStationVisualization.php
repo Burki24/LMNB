@@ -15,23 +15,27 @@ trait OpenLMNBStationVisualization
      */
     public function GetVisualizationTile(): string
     {
-        $message = $this->buildHistoryVisualizationMessage();
+        $content = $this->buildHistoryVisualizationContent();
 
-        try {
-            $encodedMessage = json_encode(
-                $message,
-                JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES
-            );
-        } catch (JsonException) {
-            $encodedMessage = '"{\"html\":\"\"}"';
-        }
-
-        return strtr($this->visualizationAsset('history-tile.html'), [
-            '{{THEME_SCRIPT}}'    => $this->visualizationThemeScript(),
-            '{{HISTORY_CSS}}'     => $this->historyCss(),
-            '{{HISTORY_SCRIPT}}'  => $this->historyVisualizationScript(),
-            '{{INITIAL_MESSAGE}}' => $encodedMessage,
-            '{{CSV_URL}}'         => $this->encodeJavascriptValue($this->historyCsvHookUrl())
+        return $this->RenderVisualizationHTMLPage(false, [
+            'templateAsset'      => 'history.html',
+            'styleAsset'         => 'history.css',
+            'scriptAsset'        => 'history.js',
+            'language'           => 'de',
+            'classes'            => ['symcon-mode', 'openlmnb-history-page', 'openlmnb-symcon-page'],
+            'title'              => $this->Translate('Historical measurement trends'),
+            'visualizationTheme' => $this->VisualizationThemeCSS(),
+            'state'              => ['html' => $content],
+            'runtime'            => [
+                'csvUrl' => $this->historyCsvHookUrl()
+            ],
+            'translations' => [
+                'requestError' => $this->Translate('The history request could not be sent. Please reload the visualization and try again.')
+            ],
+            'replacements' => [
+                '{{HISTORY_CONTAINER_CLASS}}' => 'openlmnb-history-tile',
+                '{{INITIAL_CONTENT}}'         => $content
+            ]
         ]);
     }
 
@@ -90,15 +94,11 @@ trait OpenLMNBStationVisualization
     private function buildStationInformationPlaceholderHtml(string $message): string
     {
         $content = '<main class="openlmnb-station-info"><section class="openlmnb-info-card openlmnb-info-empty">'
-            . '<h1>' . SymconVisualizationHelper::escapeHtml($this->Translate('Station information')) . '</h1>'
-            . '<p>' . SymconVisualizationHelper::escapeHtml($message) . '</p>'
+            . '<h1>' . $this->escapeHtml($this->Translate('Station information')) . '</h1>'
+            . '<p>' . $this->escapeHtml($message) . '</p>'
             . '</section></main>';
 
-        return SymconVisualizationHelper::document(
-            $content,
-            $this->visualizationThemeMode(),
-            $this->stationInformationCss()
-        );
+        return $this->renderStationInformationDocument($content);
     }
 
     /**
@@ -181,22 +181,22 @@ trait OpenLMNBStationVisualization
         foreach ($componentSummaries as $component) {
             $periodBadges = [];
             foreach ($component['periods'] as $periodCaption) {
-                $periodBadges[] = '<span class="openlmnb-period-badge">' . SymconVisualizationHelper::escapeHtml($periodCaption) . '</span>';
+                $periodBadges[] = '<span class="openlmnb-period-badge">' . $this->escapeHtml($periodCaption) . '</span>';
             }
 
             $unit = $component['unit'] !== ''
-                ? '<span class="openlmnb-component-unit">' . SymconVisualizationHelper::escapeHtml($component['unit']) . '</span>'
+                ? '<span class="openlmnb-component-unit">' . $this->escapeHtml($component['unit']) . '</span>'
                 : '';
 
             $componentCards[] = '<article class="openlmnb-component-card"><div class="openlmnb-component-head"><div>'
-                . '<strong>' . SymconVisualizationHelper::escapeHtml($component['caption']) . '</strong>'
-                . '<small>' . SymconVisualizationHelper::escapeHtml(strtoupper($component['core'])) . '</small></div>'
+                . '<strong>' . $this->escapeHtml($component['caption']) . '</strong>'
+                . '<small>' . $this->escapeHtml(strtoupper($component['core'])) . '</small></div>'
                 . $unit . '</div><div class="openlmnb-period-list">' . implode('', $periodBadges) . '</div></article>';
         }
 
         if ($componentCards === []) {
             $componentCards[] = '<p class="openlmnb-info-message">'
-                . SymconVisualizationHelper::escapeHtml($this->Translate('No active measuring components are available.'))
+                . $this->escapeHtml($this->Translate('No active measuring components are available.'))
                 . '</p>';
         }
 
@@ -204,41 +204,37 @@ trait OpenLMNBStationVisualization
 
         $content = '<main class="openlmnb-station-info">'
             . '<header class="openlmnb-info-hero"><div class="openlmnb-info-title"><span class="openlmnb-info-eyebrow">'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('OpenLMNB measuring station'))
-            . '</span><h1>' . SymconVisualizationHelper::escapeHtml($stationName) . '</h1>'
-            . ($address !== '' ? '<p>' . SymconVisualizationHelper::escapeHtml($address) . '</p>' : '')
+            . $this->escapeHtml($this->Translate('OpenLMNB measuring station'))
+            . '</span><h1>' . $this->escapeHtml($stationName) . '</h1>'
+            . ($address !== '' ? '<p>' . $this->escapeHtml($address) . '</p>' : '')
             . '</div><div class="openlmnb-info-statuses"><span class="openlmnb-status-badge ' . $stationStatusClass . '">'
-            . SymconVisualizationHelper::escapeHtml($stationStatusCaption) . '</span>'
+            . $this->escapeHtml($stationStatusCaption) . '</span>'
             . '<span class="openlmnb-status-badge ' . $this->dataStatusCssClass($dataStatus) . '">'
-            . SymconVisualizationHelper::escapeHtml($dataStatusCaption) . '</span></div></header>'
+            . $this->escapeHtml($dataStatusCaption) . '</span></div></header>'
             . '<section class="openlmnb-info-grid">'
-            . '<article class="openlmnb-info-card"><h2>' . SymconVisualizationHelper::escapeHtml($this->Translate('Station profile')) . '</h2>'
+            . '<article class="openlmnb-info-card"><h2>' . $this->escapeHtml($this->Translate('Station profile')) . '</h2>'
             . '<dl class="openlmnb-info-list">' . implode('', $profileItems) . '</dl></article>'
             . '<article class="openlmnb-info-card"><div class="openlmnb-card-heading"><h2>'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Measurement status')) . '</h2>'
+            . $this->escapeHtml($this->Translate('Measurement status')) . '</h2>'
             . '<span class="openlmnb-status-badge ' . $this->dataStatusCssClass($dataStatus) . '">'
-            . SymconVisualizationHelper::escapeHtml($dataStatusCaption) . '</span></div>'
-            . '<p class="openlmnb-status-description">' . SymconVisualizationHelper::escapeHtml($dataStatusDescription) . '</p>'
+            . $this->escapeHtml($dataStatusCaption) . '</span></div>'
+            . '<p class="openlmnb-status-description">' . $this->escapeHtml($dataStatusDescription) . '</p>'
             . '<dl class="openlmnb-info-list">' . implode('', $dataItems) . '</dl></article>'
             . '</section>'
             . '<section class="openlmnb-info-card openlmnb-components-section"><div class="openlmnb-card-heading"><div><h2>'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Active measuring components')) . '</h2><p>'
-            . SymconVisualizationHelper::escapeHtml(sprintf($this->Translate('%d measuring components'), count($componentSummaries)))
+            . $this->escapeHtml($this->Translate('Active measuring components')) . '</h2><p>'
+            . $this->escapeHtml(sprintf($this->Translate('%d measuring components'), count($componentSummaries)))
             . '</p></div><div class="openlmnb-period-summary"><span>'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Available measurement periods')) . '</span><strong>'
-            . SymconVisualizationHelper::escapeHtml($availablePeriods !== [] ? implode(', ', $availablePeriods) : $this->Translate('None'))
+            . $this->escapeHtml($this->Translate('Available measurement periods')) . '</span><strong>'
+            . $this->escapeHtml($availablePeriods !== [] ? implode(', ', $availablePeriods) : $this->Translate('None'))
             . '</strong></div></div><div class="openlmnb-component-grid">' . implode('', $componentCards) . '</div></section>'
             . '<section class="openlmnb-info-card openlmnb-monitoring-section"><div class="openlmnb-card-heading"><div><h2>'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Monitored hourly values')) . '</h2><p>'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Status of the components selected for regular updates.'))
+            . $this->escapeHtml($this->Translate('Monitored hourly values')) . '</h2><p>'
+            . $this->escapeHtml($this->Translate('Status of the components selected for regular updates.'))
             . '</p></div></div><div class="openlmnb-monitoring-grid">' . $selectedStatusCards . '</div></section>'
             . '</main>';
 
-        return SymconVisualizationHelper::document(
-            $content,
-            $this->visualizationThemeMode(),
-            $this->stationInformationCss()
-        );
+        return $this->renderStationInformationDocument($content);
     }
 
     /**
@@ -356,7 +352,7 @@ trait OpenLMNBStationVisualization
         $selectedComponents = $this->resolveSelectedComponents($availableComponents);
         if ($selectedComponents === []) {
             return '<p class="openlmnb-info-message">'
-                . SymconVisualizationHelper::escapeHtml($this->Translate('No measuring components are selected for regular updates.'))
+                . $this->escapeHtml($this->Translate('No measuring components are selected for regular updates.'))
                 . '</p>';
         }
 
@@ -398,11 +394,11 @@ trait OpenLMNBStationVisualization
                 : $this->Translate('No timestamp available');
 
             $cards[] = '<article class="openlmnb-monitor-card"><div class="openlmnb-monitor-head"><div><strong>'
-                . SymconVisualizationHelper::escapeHtml($caption) . '</strong><small>' . SymconVisualizationHelper::escapeHtml(strtoupper($core)) . '</small></div>'
+                . $this->escapeHtml($caption) . '</strong><small>' . $this->escapeHtml(strtoupper($core)) . '</small></div>'
                 . '<span class="openlmnb-status-badge ' . $displayStatus . '">'
-                . SymconVisualizationHelper::escapeHtml($this->componentStateCaption($displayStatus)) . '</span></div>'
-                . '<div class="openlmnb-monitor-value">' . SymconVisualizationHelper::escapeHtml($valueText) . '</div>'
-                . '<div class="openlmnb-monitor-time">' . SymconVisualizationHelper::escapeHtml($timeText) . '</div></article>';
+                . $this->escapeHtml($this->componentStateCaption($displayStatus)) . '</span></div>'
+                . '<div class="openlmnb-monitor-value">' . $this->escapeHtml($valueText) . '</div>'
+                . '<div class="openlmnb-monitor-time">' . $this->escapeHtml($timeText) . '</div></article>';
         }
 
         return implode('', $cards);
@@ -530,8 +526,8 @@ trait OpenLMNBStationVisualization
      */
     private function stationInformationItem(string $caption, string $value): string
     {
-        return '<div><dt>' . SymconVisualizationHelper::escapeHtml($caption) . '</dt><dd>'
-            . SymconVisualizationHelper::escapeHtml($value !== '' ? $value : '—') . '</dd></div>';
+        return '<div><dt>' . $this->escapeHtml($caption) . '</dt><dd>'
+            . $this->escapeHtml($value !== '' ? $value : '—') . '</dd></div>';
     }
 
     /**
@@ -690,20 +686,6 @@ trait OpenLMNBStationVisualization
     }
 
     /**
-     * stationInformationCss
-     *
-     * Lädt das CSS der Stationsinformationskarte.
-     *
-     * Liest die modulspezifischen Styles der Informationskarte über den gemeinsamen Visualisierungs-Asset-Helper ein.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function stationInformationCss(): string
-    {
-        return $this->visualizationAsset('station-info.css');
-    }
-
-    /**
      * buildHistoryHtml
      *
      * Erstellt die HTML-Ausgabe eines historischen Verlaufs.
@@ -788,18 +770,18 @@ trait OpenLMNBStationVisualization
 
         if ($cards === []) {
             $cards[] = '<article class="openlmnb-history-card openlmnb-history-empty"><strong>'
-                . SymconVisualizationHelper::escapeHtml($this->Translate('No measuring components have been selected for the history.'))
+                . $this->escapeHtml($this->Translate('No measuring components have been selected for the history.'))
                 . '</strong></article>';
         }
 
         $noticeHtml = $notice !== ''
-            ? '<div class="openlmnb-history-notice" role="status">' . SymconVisualizationHelper::escapeHtml($notice) . '</div>'
+            ? '<div class="openlmnb-history-notice" role="status">' . $this->escapeHtml($notice) . '</div>'
             : '';
 
         return '<main id="openlmnb-history-root" class="openlmnb-history">'
             . '<header class="openlmnb-history-header"><div><h1>'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Historical measurement trends'))
-            . '</h1><p>' . SymconVisualizationHelper::escapeHtml($stationName) . '</p></div>'
+            . $this->escapeHtml($this->Translate('Historical measurement trends'))
+            . '</h1><p>' . $this->escapeHtml($stationName) . '</p></div>'
             . $this->buildHistoryPeriodSelector($preset, $presetKey, $interactive)
             . '</header>'
             . $noticeHtml
@@ -827,8 +809,8 @@ trait OpenLMNBStationVisualization
 
         if (!$interactive) {
             return '<div class="openlmnb-history-period">'
-                . SymconVisualizationHelper::escapeHtml($this->historyPresetCaption($preset, $presetKey))
-                . '<small>' . SymconVisualizationHelper::escapeHtml($summary) . '</small></div>';
+                . $this->escapeHtml($this->historyPresetCaption($preset, $presetKey))
+                . '<small>' . $this->escapeHtml($summary) . '</small></div>';
         }
 
         $buttons = [];
@@ -840,14 +822,14 @@ trait OpenLMNBStationVisualization
             $fullCaption = $this->Translate($definition['caption']);
 
             $buttons[] = '<button type="button" class="openlmnb-history-period-button' . ($active ? ' active' : '')
-                . '" data-preset="' . SymconVisualizationHelper::escapeHtml($key)
+                . '" data-preset="' . $this->escapeHtml($key)
                 . '" aria-pressed="' . ($active ? 'true' : 'false')
-                . '" title="' . SymconVisualizationHelper::escapeHtml($fullCaption)
-                . '" onclick="openLmnbSelectHistoryPreset(\'' . SymconVisualizationHelper::escapeHtml($key) . '\')">'
-                . SymconVisualizationHelper::escapeHtml($caption) . '</button>';
+                . '" title="' . $this->escapeHtml($fullCaption)
+                . '" onclick="openLmnbSelectHistoryPreset(\'' . $this->escapeHtml($key) . '\')">'
+                . $this->escapeHtml($caption) . '</button>';
 
-            $options[] = '<option value="' . SymconVisualizationHelper::escapeHtml($key) . '"' . ($active ? ' selected' : '') . '>'
-                . SymconVisualizationHelper::escapeHtml($fullCaption) . '</option>';
+            $options[] = '<option value="' . $this->escapeHtml($key) . '"' . ($active ? ' selected' : '') . '>'
+                . $this->escapeHtml($fullCaption) . '</option>';
         }
 
         $customForm = $presetKey === self::HISTORY_CUSTOM_PRESET
@@ -856,21 +838,21 @@ trait OpenLMNBStationVisualization
 
         return '<div class="openlmnb-history-period openlmnb-history-period-interactive">'
             . '<div class="openlmnb-history-period-toolbar"><div class="openlmnb-history-period-buttons" role="group" aria-label="'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Select displayed period')) . '">' . implode('', $buttons) . '</div>'
+            . $this->escapeHtml($this->Translate('Select displayed period')) . '">' . implode('', $buttons) . '</div>'
             . '<button type="button" class="openlmnb-history-period-button openlmnb-history-download-button"'
             . ' onclick="openLmnbDownloadHistoryCsv()" title="'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Download displayed history as CSV')) . '">'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Download CSV')) . '</button></div>'
+            . $this->escapeHtml($this->Translate('Download displayed history as CSV')) . '">'
+            . $this->escapeHtml($this->Translate('Download CSV')) . '</button></div>'
             . '<div class="openlmnb-history-period-compact"><select class="openlmnb-history-period-select" aria-label="'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Select displayed period'))
+            . $this->escapeHtml($this->Translate('Select displayed period'))
             . '" onchange="openLmnbSelectHistoryPreset(this.value)">' . implode('', $options) . '</select>'
             . '<button type="button" class="openlmnb-history-period-button openlmnb-history-download-button"'
             . ' onclick="openLmnbDownloadHistoryCsv()" title="'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Download displayed history as CSV')) . '">'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('CSV')) . '</button></div>'
-            . '<small>' . SymconVisualizationHelper::escapeHtml($summary) . '</small>'
+            . $this->escapeHtml($this->Translate('Download displayed history as CSV')) . '">'
+            . $this->escapeHtml($this->Translate('CSV')) . '</button></div>'
+            . '<small>' . $this->escapeHtml($summary) . '</small>'
             . '<span class="openlmnb-history-loading" aria-live="polite">'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Loading historical values...')) . '</span>'
+            . $this->escapeHtml($this->Translate('Loading historical values...')) . '</span>'
             . $customForm . '</div>';
     }
 
@@ -968,26 +950,26 @@ trait OpenLMNBStationVisualization
         foreach (['1h', '24h', '1m', '1y'] as $period) {
             $periodOptions[] = '<option value="' . $period . '"'
                 . ($period === $selection['period'] ? ' selected' : '') . '>'
-                . SymconVisualizationHelper::escapeHtml($this->Translate($this->historyPeriodCaption($period))) . '</option>';
+                . $this->escapeHtml($this->Translate($this->historyPeriodCaption($period))) . '</option>';
         }
 
         return '<form class="openlmnb-history-custom" onsubmit="openLmnbApplyCustomHistoryRange(event)">'
-            . '<label><span>' . SymconVisualizationHelper::escapeHtml($this->Translate('From')) . '</span>'
+            . '<label><span>' . $this->escapeHtml($this->Translate('From')) . '</span>'
             . '<div class="openlmnb-history-custom-date"><input id="openlmnb-history-custom-start-date" type="date" value="'
-            . SymconVisualizationHelper::escapeHtml($selection['startDate']) . '" required>'
+            . $this->escapeHtml($selection['startDate']) . '" required>'
             . '<select id="openlmnb-history-custom-start-hour" aria-label="'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Start hour')) . '">' . implode('', $startHourOptions) . '</select></div></label>'
-            . '<label><span>' . SymconVisualizationHelper::escapeHtml($this->Translate('To')) . '</span>'
+            . $this->escapeHtml($this->Translate('Start hour')) . '">' . implode('', $startHourOptions) . '</select></div></label>'
+            . '<label><span>' . $this->escapeHtml($this->Translate('To')) . '</span>'
             . '<div class="openlmnb-history-custom-date"><input id="openlmnb-history-custom-end-date" type="date" value="'
-            . SymconVisualizationHelper::escapeHtml($selection['endDate']) . '" required>'
+            . $this->escapeHtml($selection['endDate']) . '" required>'
             . '<select id="openlmnb-history-custom-end-hour" aria-label="'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('End hour')) . '">' . implode('', $endHourOptions) . '</select></div></label>'
-            . '<label><span>' . SymconVisualizationHelper::escapeHtml($this->Translate('Aggregation')) . '</span>'
+            . $this->escapeHtml($this->Translate('End hour')) . '">' . implode('', $endHourOptions) . '</select></div></label>'
+            . '<label><span>' . $this->escapeHtml($this->Translate('Aggregation')) . '</span>'
             . '<select id="openlmnb-history-custom-period">' . implode('', $periodOptions) . '</select></label>'
             . '<button type="submit" class="openlmnb-history-custom-apply">'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Apply period')) . '</button>'
+            . $this->escapeHtml($this->Translate('Apply period')) . '</button>'
             . '<p class="openlmnb-history-custom-hint">'
-            . SymconVisualizationHelper::escapeHtml(sprintf(
+            . $this->escapeHtml(sprintf(
                 $this->Translate('For performance reasons, hourly values are limited to %d days per request.'),
                 self::HISTORY_CUSTOM_MAX_HOURLY_DAYS
             )) . '</p></form>';
@@ -1110,18 +1092,18 @@ trait OpenLMNBStationVisualization
     ): string {
         $stationName = $this->stringValue($station['name'] ?? null, $this->ReadPropertyString('StationCode'));
         $noticeHtml = $notice !== ''
-            ? '<div class="openlmnb-history-notice" role="status">' . SymconVisualizationHelper::escapeHtml($notice) . '</div>'
+            ? '<div class="openlmnb-history-notice" role="status">' . $this->escapeHtml($notice) . '</div>'
             : '';
 
         return '<main id="openlmnb-history-root" class="openlmnb-history">'
             . '<header class="openlmnb-history-header"><div><h1>'
-            . SymconVisualizationHelper::escapeHtml($this->Translate('Historical measurement trends'))
-            . '</h1><p>' . SymconVisualizationHelper::escapeHtml($stationName) . '</p></div>'
+            . $this->escapeHtml($this->Translate('Historical measurement trends'))
+            . '</h1><p>' . $this->escapeHtml($stationName) . '</p></div>'
             . $this->buildHistoryPeriodSelector($preset, $presetKey, $interactive)
             . '</header>'
             . $noticeHtml
             . '<section class="openlmnb-history-grid"><article class="openlmnb-history-card openlmnb-history-empty"><strong>'
-            . SymconVisualizationHelper::escapeHtml($message)
+            . $this->escapeHtml($message)
             . '</strong></article></section></main>';
     }
 
@@ -1203,50 +1185,6 @@ trait OpenLMNBStationVisualization
     }
 
     /**
-     * historyVisualizationScript
-     *
-     * Lädt das JavaScript der Verlaufsdarstellung.
-     *
-     * Liest die modulspezifische Interaktionslogik für Presets, freie Zeiträume, CSV-Export und Scrollverhalten ein.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function historyVisualizationScript(): string
-    {
-        return $this->visualizationAsset('history.js');
-    }
-
-    /**
-     * visualizationThemeScript
-     *
-     * Erzeugt das gemeinsame Theme-Skript.
-     *
-     * Bindet die zentrale Symcon-Theme-Erkennung mit dem für die Stationsinstanz konfigurierten Darstellungsmodus ein.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function visualizationThemeScript(): string
-    {
-        return SymconVisualizationHelper::script($this->visualizationThemeMode());
-    }
-
-    /**
-     * visualizationThemeMode
-     *
-     * Ermittelt den konfigurierten Theme-Modus.
-     *
-     * Liest die Theme-Eigenschaft der Station und normalisiert sie auf automatisch, hell oder dunkel.
-     *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
-     */
-    private function visualizationThemeMode(): string
-    {
-        return SymconVisualizationHelper::themeFromInteger(
-            $this->ReadPropertyInteger('VisualizationTheme')
-        );
-    }
-
-    /**
      * buildHistoryCard
      *
      * Erstellt eine Messwertkarte des historischen Verlaufs.
@@ -1268,8 +1206,8 @@ trait OpenLMNBStationVisualization
 
         if ($points === []) {
             return '<article class="openlmnb-history-card openlmnb-history-empty"><div class="openlmnb-history-card-head"><h2>'
-                . SymconVisualizationHelper::escapeHtml($caption) . '</h2><span>' . SymconVisualizationHelper::escapeHtml($unit) . '</span></div><p>'
-                . SymconVisualizationHelper::escapeHtml($this->Translate('No historical values are available for this component and period.'))
+                . $this->escapeHtml($caption) . '</h2><span>' . $this->escapeHtml($unit) . '</span></div><p>'
+                . $this->escapeHtml($this->Translate('No historical values are available for this component and period.'))
                 . '</p></article>';
         }
 
@@ -1282,9 +1220,9 @@ trait OpenLMNBStationVisualization
         $lastTimestamp = $points[array_key_last($points)]['timestamp'];
 
         return '<article class="openlmnb-history-card"><div class="openlmnb-history-card-head"><div><h2>'
-            . SymconVisualizationHelper::escapeHtml($caption) . '</h2><p>'
-            . SymconVisualizationHelper::escapeHtml($this->formatHistoryRange($firstTimestamp, $lastTimestamp, $period))
-            . '</p></div><span>' . SymconVisualizationHelper::escapeHtml($unit) . '</span></div>'
+            . $this->escapeHtml($caption) . '</h2><p>'
+            . $this->escapeHtml($this->formatHistoryRange($firstTimestamp, $lastTimestamp, $period))
+            . '</p></div><span>' . $this->escapeHtml($unit) . '</span></div>'
             . '<div class="openlmnb-history-stats">'
             . $this->historyStat($this->Translate('Latest'), $latest, $digits, $unit)
             . $this->historyStat($this->Translate('Minimum'), $minimum, $digits, $unit)
@@ -1293,7 +1231,7 @@ trait OpenLMNBStationVisualization
             . '</div>'
             . $this->buildHistorySvg($points, $digits, $period, $unit, $caption)
             . '<footer>' . sprintf(
-                SymconVisualizationHelper::escapeHtml($this->Translate('%d valid measuring points')),
+                $this->escapeHtml($this->Translate('%d valid measuring points')),
                 count($points)
             ) . '</footer></article>';
     }
@@ -1314,9 +1252,9 @@ trait OpenLMNBStationVisualization
      */
     private function historyStat(string $caption, float $value, int $digits, string $unit): string
     {
-        return '<div><span>' . SymconVisualizationHelper::escapeHtml($caption) . '</span><strong>'
-            . SymconVisualizationHelper::escapeHtml($this->formatHistoryNumber($value, $digits))
-            . ($unit !== '' ? '<small> ' . SymconVisualizationHelper::escapeHtml($unit) . '</small>' : '')
+        return '<div><span>' . $this->escapeHtml($caption) . '</span><strong>'
+            . $this->escapeHtml($this->formatHistoryNumber($value, $digits))
+            . ($unit !== '' ? '<small> ' . $this->escapeHtml($unit) . '</small>' : '')
             . '</strong></div>';
     }
 
@@ -1389,7 +1327,7 @@ trait OpenLMNBStationVisualization
                 . '" y2="' . $this->formatSvgNumber($y)
                 . '"/><text class="openlmnb-history-axis-label openlmnb-history-axis-y" style="fill:var(--muted) !important;font-size:12px !important;text-anchor:end" x="' . $this->formatSvgNumber($left - 9)
                 . '" y="' . $this->formatSvgNumber($y + 4)
-                . '">' . SymconVisualizationHelper::escapeHtml($this->formatHistoryNumber($value, $digits)) . '</text>';
+                . '">' . $this->escapeHtml($this->formatHistoryNumber($value, $digits)) . '</text>';
         }
 
         $xLabels = [];
@@ -1419,7 +1357,7 @@ trait OpenLMNBStationVisualization
                 . '" y2="' . $this->formatSvgNumber($height - $bottom)
                 . '"/><text class="openlmnb-history-axis-label openlmnb-history-axis-x' . $anchorClass . '" style="fill:var(--muted) !important;font-size:12px !important;text-anchor:middle" x="' . $this->formatSvgNumber($x)
                 . '" y="' . $this->formatSvgNumber($height - 14)
-                . '">' . SymconVisualizationHelper::escapeHtml($this->formatHistoryTimestamp($point['timestamp'], $period)) . '</text>';
+                . '">' . $this->escapeHtml($this->formatHistoryTimestamp($point['timestamp'], $period)) . '</text>';
         }
 
         $latestCoordinate = $coordinates[array_key_last($coordinates)];
@@ -1432,7 +1370,7 @@ trait OpenLMNBStationVisualization
         );
 
         return '<div class="openlmnb-history-chart"><svg class="openlmnb-history-svg" viewBox="0 0 800 270" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'
-            . SymconVisualizationHelper::escapeHtml($aria) . '">'
+            . $this->escapeHtml($aria) . '">'
             . implode('', $grid)
             . implode('', $xLabels)
             . '<polyline class="openlmnb-history-series-line" points="' . implode(' ', $polylinePoints)
@@ -1535,54 +1473,77 @@ trait OpenLMNBStationVisualization
      */
     private function buildHistoryWebContentDocument(string $content): string
     {
-        return strtr($this->visualizationAsset('history-web-content.html'), [
-            '{{THEME_SCRIPT}}'      => $this->visualizationThemeScript(),
-            '{{HISTORY_CSS}}'       => $this->historyCss(),
-            '{{HISTORY_SCRIPT}}'    => $this->historyVisualizationScript(),
-            '{{INITIAL_CONTENT}}'   => $content,
-            '{{HOOK_URL}}'          => $this->encodeJavascriptValue($this->historyHookUrl()),
-            '{{CSV_URL}}'           => $this->encodeJavascriptValue($this->historyCsvHookUrl()),
-            '{{REQUEST_ERROR}}'     => $this->encodeJavascriptValue(
-                $this->Translate('The history request could not be sent. Please reload the visualization and try again.')
-            )
+        return $this->RenderVisualizationHTMLPage(true, [
+            'templateAsset' => 'history.html',
+            'styleAsset'    => 'history.css',
+            'scriptAsset'   => 'history.js',
+            'language'      => 'de',
+            'classes'       => ['ipsview-mode', 'openlmnb-history-page', 'openlmnb-ipsview-page'],
+            'rootFontSize'  => $this->ipsViewRootFontSize(),
+            'title'         => $this->Translate('Historical measurement trends'),
+            'ipsViewStyle'  => $this->ipsViewStyleCss(),
+            'state'         => ['html' => $content],
+            'runtime'       => [
+                'hookUrl' => $this->historyHookUrl(),
+                'csvUrl'  => $this->historyCsvHookUrl()
+            ],
+            'translations' => [
+                'requestError' => $this->Translate('The history request could not be sent. Please reload the visualization and try again.')
+            ],
+            'replacements' => [
+                '{{HISTORY_CONTAINER_CLASS}}' => 'openlmnb-history-web-content',
+                '{{INITIAL_CONTENT}}'         => $content
+            ]
         ]);
     }
 
     /**
-     * encodeJavascriptValue
+     * renderStationInformationDocument
      *
-     * Kodiert einen Wert für JavaScript.
+     * Erzeugt das vollständige Dokument der eigenständigen Stationsinformationsseite.
      *
-     * Serialisiert den übergebenen Wert JSON-sicher zur direkten Einbettung in den generierten JavaScript-Code.
+     * Übergibt den modulspezifischen Inhalt, die Assets und den zentralen IPSView-Stil an den gemeinsamen
+     * HTML-Seitenvertrag.
      *
-     * @param string $value Zu verarbeitender Wert
+     * @param string $content Bereits sicher aufbereiteter Inhalt der Stationsinformation
      *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @return string Vollständig gerendertes HTML-Dokument
      */
-    private function encodeJavascriptValue(string $value): string
+    private function renderStationInformationDocument(string $content): string
     {
-        try {
-            return json_encode(
-                $value,
-                JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES
-            );
-        } catch (JsonException) {
-            return '""';
-        }
+        return $this->RenderVisualizationHTMLPage(true, [
+            'templateAsset' => 'station-info.html',
+            'styleAsset'    => 'station-info.css',
+            'scriptAsset'   => 'station-info.js',
+            'language'      => 'de',
+            'classes'       => ['ipsview-mode', 'openlmnb-station-info-page', 'openlmnb-ipsview-page'],
+            'rootFontSize'  => $this->ipsViewRootFontSize(),
+            'title'         => $this->Translate('Station information'),
+            'ipsViewStyle'  => $this->ipsViewStyleCss(),
+            'state'         => null,
+            'runtime'       => null,
+            'translations'  => [],
+            'options'       => [],
+            'replacements'  => [
+                '{{INITIAL_CONTENT}}' => $content
+            ]
+        ]);
     }
 
     /**
-     * historyCss
+     * refreshStandaloneVisualizationPages
      *
-     * Lädt das CSS der historischen Verlaufsdarstellung.
+     * Aktualisiert alle eigenständigen HTML-Seiten der Stationsinstanz.
      *
-     * Liest die modulspezifischen Styles für Kachel, Webinhalt, Diagramme und responsive Bedienelemente ein.
+     * Rendert Stationsinformationen und historischen Verlauf nach Änderungen an der gemeinsamen IPSView-Stilquelle
+     * erneut, ohne Messdaten neu von der API anzufordern.
      *
-     * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @return void Kein Rückgabewert
      */
-    private function historyCss(): string
+    private function refreshStandaloneVisualizationPages(): void
     {
-        return SymconVisualizationHelper::stylesheet() . "\n" . $this->visualizationAsset('history.css');
+        $this->refreshStationInformationHtml();
+        $this->refreshHistoryHtmlDocument();
     }
 
     /**

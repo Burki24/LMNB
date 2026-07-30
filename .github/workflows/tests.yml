@@ -41,7 +41,6 @@ jobs:
         run: |
           set -euo pipefail
           for test in \
-            tests/test_visualization_helper.php \
             tests/test_report_renderer.php \
             tests/test_report_aggregation.php \
             tests/test_csv_export.php \
@@ -56,8 +55,17 @@ jobs:
             php "$test"
           done
 
+      - name: Test shared visualization contract
+        run: python3 tests/test_visualization_contract.py
+
+      - name: Check visualization JavaScript syntax
+        shell: bash
+        run: |
+          node --check "OpenLMNB Station/visualization/history.js"
+          node --check "OpenLMNB Station/visualization/station-info.js"
+          node --check "OpenLMNB Uebersicht/visualization/app.js"
+
       - name: Run remaining regression tests
         run: |
-          node tests/test_theme_detection.js
           python3 tests/test_overview_parent_lifecycle.py
           python3 tests/test_update_library_metadata.py

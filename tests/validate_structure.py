@@ -68,24 +68,34 @@ MODULE_README_REQUIRED_MARKERS = [
 REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
     'OpenLMNB Station': {
         'module.php': [
+            "../libs/helper/ConfigurationFormHelper.php",
             "../libs/helper/VariableHelper.php",
             "../libs/helper/DateHelper.php",
             "../libs/helper/VariablePresentationHelper.php",
             "../libs/helper/VisualizationAssetHelper.php",
             "../libs/helper/HttpResponseHelper.php",
-            "../libs/visualization/SymconVisualization.php",
+            "../libs/helper/IPSViewHTMLPageHelper.php",
+            "../libs/helper/IPSViewStyleHelper.php",
+            "../libs/helper/VisualizationThemeHelper.php",
             "../libs/export/SymconCsvExport.php",
             "../libs/module/OpenLMNBModuleSupport.php",
             'use OpenLMNBConnectedApiClientSupport;',
             'use OpenLMNBWarningSupport;',
+            'use OpenLMNBVisualizationSupport;',
             'use OpenLMNBValueSupport;',
+            'use ConfigurationFormHelper;',
             'use VariableHelper;',
             'use DateHelper;',
             'use VariablePresentationHelper;',
             'use VisualizationAssetHelper;',
             'use HttpResponseHelper;',
+            'use IPSViewHTMLPageHelper;',
+            'use IPSViewStyleHelper;',
+            'use VisualizationThemeHelper;',
+            '$this->RegisterIPSViewStyleProperties();',
+            '$this->RegisterIPSViewStyleMediaMessages();',
+            'public function GetConfigurationForm(): string',
             "'StationInfoHtml'",
-            "'VisualizationTheme'",
             '$this->maintainVariables([]);',
             '$this->refreshHistoryHtmlDocument();',
             "case 'ApplyCustomHistoryRange':",
@@ -97,6 +107,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "($_GET['download'] ?? '') === 'csv'",
             'private function buildHistoryCsvExport(',
         ],
+        'form.json': [
+            'IPSViewSettings',
+            'Configure the shared IPSView style used by the standalone HTML page.',
+        ],
         'README.md': [
             '### 1. Funktionsumfang',
             '### 4. Einrichten der Instanzen in Symcon',
@@ -104,40 +118,47 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             '### 6. Visualisierung',
             'Stationsinformationskarte',
             'Historische Messwertverläufe',
+            'IPSView-Standardstil',
             'CSV',
             '### 7. PHP-Befehlsreferenz',
         ],
         'visualization/OpenLMNBStationVisualization.php': [
             'trait OpenLMNBStationVisualization',
-            'SymconVisualizationHelper::script(',
-            'SymconVisualizationHelper::stylesheet()',
-            'SymconVisualizationHelper::document(',
-            'SymconVisualizationHelper::themeFromInteger(',
-            'SymconVisualizationHelper::escapeHtml(',
-            'SymconVisualizationHelper::escapeHtml(',
-            "visualizationAsset('history.css')",
-            "visualizationAsset('history.js')",
-            "visualizationAsset('station-info.css')",
-            "visualizationAsset('history-web-content.html')",
+            '$this->RenderVisualizationHTMLPage(false, [',
+            '$this->RenderVisualizationHTMLPage(true, [',
+            "'templateAsset'      => 'history.html'",
+            "'templateAsset' => 'station-info.html'",
+            "'styleAsset'         => 'history.css'",
+            "'styleAsset'    => 'station-info.css'",
+            "'scriptAsset'        => 'history.js'",
+            "'scriptAsset'   => 'station-info.js'",
+            "'visualizationTheme' => $this->VisualizationThemeCSS()",
+            "'ipsViewStyle'  => $this->ipsViewStyleCss()",
             'private function refreshHistoryHtmlDocument(): void',
+            'private function refreshStandaloneVisualizationPages(): void',
         ],
-        'visualization/history-tile.html': [
-            '{{THEME_SCRIPT}}', '{{HISTORY_CSS}}', '{{HISTORY_SCRIPT}}', '{{INITIAL_MESSAGE}}', '{{CSV_URL}}'
+        'visualization/history.html': [
+            '{{HTML_LANGUAGE}}', '{{HTML_CLASSES}}', '{{VIEWPORT_CONTENT}}', '{{ROOT_FONT_SIZE}}',
+            '{{VISUALIZATION_THEME}}', '{{MODULE_STYLE}}', '{{IPSVIEW_STYLE}}', '{{BOOTSTRAP_JSON}}',
+            '{{MODULE_SCRIPT}}', '{{HISTORY_CONTAINER_CLASS}}', '{{INITIAL_CONTENT}}',
         ],
-        'visualization/history-web-content.html': [
-            '{{THEME_SCRIPT}}', '{{HOOK_URL}}', '{{CSV_URL}}', '{{REQUEST_ERROR}}', '{{INITIAL_CONTENT}}'
+        'visualization/station-info.html': [
+            '{{HTML_LANGUAGE}}', '{{HTML_CLASSES}}', '{{VIEWPORT_CONTENT}}', '{{ROOT_FONT_SIZE}}',
+            '{{VISUALIZATION_THEME}}', '{{MODULE_STYLE}}', '{{IPSVIEW_STYLE}}', '{{BOOTSTRAP_JSON}}',
+            '{{MODULE_SCRIPT}}', '{{INITIAL_CONTENT}}',
         ],
         'visualization/history.css': [
             '.openlmnb-history',
             '.openlmnb-history-scroll.openlmnb-width-compact',
             '.openlmnb-history-scroll.openlmnb-height-compact',
             'minmax(min(100%, 420px), 1fr)',
-            'var(--sv-page-background)',
-            'var(--sv-text)',
+            'var(--symc-background)',
+            'var(--ipsview-background)',
             'var(--sv-accent)',
-            ':root.sv-theme-dark',
+            'html.ipsview-mode',
         ],
         'visualization/history.js': [
+            'window.SYMC_VISUALIZATION',
             'function handleMessage',
             'function openLmnbUpdateHistoryResponsiveState(container)',
             "typeof ResizeObserver === 'function'",
@@ -145,37 +166,50 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'openLmnbDispatchHistoryAction',
             'function openLmnbResolveHistoryHookUrl(path)',
             'document.referrer',
-            'openLmnbResolveHistoryHookUrl(window.OPENLMNB_HISTORY_WEBHOOK)',
+            'openLmnbResolveHistoryHookUrl(openLmnbHistoryWebhook)',
             "'Content-Type': 'text/plain;charset=UTF-8'",
             "credentials: 'omit'",
-            'window.SymconVisualization.refresh',
             'function openLmnbDownloadHistoryCsv()',
-            'window.OPENLMNB_HISTORY_CSV_WEBHOOK',
+            'openLmnbHistoryCsvWebhook',
         ],
         'visualization/station-info.css': [
             '.openlmnb-station-info',
-            'var(--sv-page-background)',
+            'var(--symc-background)',
+            'var(--ipsview-background)',
             'var(--sv-text)',
-            'var(--sv-accent)',
             'var(--sv-success)',
+        ],
+        'visualization/station-info.js': [
+            'window.SYMC_VISUALIZATION',
+            'dataset.visualizationMode',
         ],
     },
     'OpenLMNB Uebersicht': {
         'module.php': [
+            "../libs/helper/ConfigurationFormHelper.php",
             "../libs/helper/VariablePresentationHelper.php",
             "../libs/helper/VisualizationAssetHelper.php",
             "../libs/helper/HttpResponseHelper.php",
-            "../libs/visualization/SymconVisualization.php",
+            "../libs/helper/IPSViewHTMLPageHelper.php",
+            "../libs/helper/IPSViewStyleHelper.php",
+            "../libs/helper/VisualizationThemeHelper.php",
             "../libs/export/SymconCsvExport.php",
             "../libs/module/OpenLMNBModuleSupport.php",
             'use OpenLMNBConnectedApiClientSupport;',
             'use OpenLMNBWarningSupport;',
+            'use OpenLMNBVisualizationSupport;',
             'use OpenLMNBValueSupport;',
+            'use ConfigurationFormHelper;',
             'use VariablePresentationHelper;',
             'use VisualizationAssetHelper;',
             'use HttpResponseHelper;',
+            'use IPSViewHTMLPageHelper;',
+            'use IPSViewStyleHelper;',
+            'use VisualizationThemeHelper;',
+            '$this->RegisterIPSViewStyleProperties();',
+            '$this->RegisterIPSViewStyleMediaMessages();',
+            'public function GetConfigurationForm(): string',
             'visualization/OpenLMNBOverviewVisualization.php',
-            "'VisualizationTheme'",
             "'ReportsEnabled'",
             "'DailyReportHtml'",
             "'MonthlyReportHtml'",
@@ -186,22 +220,22 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             '$this->RegisterMessage(0, IPS_KERNELSTARTED);',
             '$this->RegisterMessage($this->InstanceID, IM_CONNECT);',
             "throw new RuntimeException('The OpenLMNB API parent interface is not ready.');",
-            'SymconVisualizationHelper::VERSION',
+            'self::IPSVIEW_HTML_CONTRACT_VERSION',
             '$this->RegisterHook($this->reportHookAddress())',
             'private function buildReportCsvExport(',
             "'DailyReportData'",
             "'MonthlyReportData'",
         ],
         'form.json': [
-            'VisualizationSettings',
-            'VisualizationTheme',
-            'Automatic (Symcon)',
+            'IPSViewSettings',
+            'Configure the shared IPSView style used by the standalone HTML page.',
         ],
         'README.md': [
             '### 1. Funktionsumfang',
             '### 4. Einrichten der Instanzen in Symcon',
             '### 5. Statusvariablen und Profile',
             '### 6. Visualisierung',
+            'IPSView-Standardstil',
             'Tagesbericht',
             'Monatsbericht',
             'CSV',
@@ -209,18 +243,31 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
         ],
         'visualization/OpenLMNBOverviewVisualization.php': [
             'trait OpenLMNBOverviewVisualization',
-            'SymconVisualizationHelper::assets(',
-            'SymconVisualizationHelper::themeFromInteger(',
-            "visualizationAsset('web-content.css')",
+            '$this->RenderVisualizationHTMLPage(true, [',
+            "'templateAsset' => 'index.html'",
+            "'styleAsset'    => 'web-content.css'",
+            "'scriptAsset'   => 'app.js'",
+            "'ipsViewStyle'  => $this->ipsViewStyleCss()",
             'private function buildAirQualityReportHtml(',
             'private function buildReportLqiChart(',
             'openlmnb-report-lqi-line',
             'Download CSV',
             'reportCsvHookUrl',
+            'private function refreshOverviewVisualizationPages(): void',
+        ],
+        'visualization/index.html': [
+            '{{HTML_LANGUAGE}}', '{{HTML_CLASSES}}', '{{VIEWPORT_CONTENT}}', '{{ROOT_FONT_SIZE}}',
+            '{{VISUALIZATION_THEME}}', '{{MODULE_STYLE}}', '{{IPSVIEW_STYLE}}', '{{BOOTSTRAP_JSON}}',
+            '{{MODULE_SCRIPT}}', '{{CONTENT_HTML}}',
+        ],
+        'visualization/app.js': [
+            'window.SYMC_VISUALIZATION',
+            'dataset.visualizationMode',
         ],
         'visualization/web-content.css': [
             '.openlmnb-web',
-            'var(--sv-page-background)',
+            'var(--symc-background)',
+            'var(--ipsview-background)',
             'var(--sv-text)',
             'var(--sv-surface)',
             '.openlmnb-report-metrics',
@@ -239,6 +286,11 @@ LIBRARY_HELPER_MARKERS = {
         'trait OpenLMNBApiClientSupport',
         'trait OpenLMNBConnectedApiClientSupport',
         'trait OpenLMNBWarningSupport',
+        'trait OpenLMNBVisualizationSupport',
+        'private function escapeHtml(string $value): string',
+        'private function injectIPSViewStyleFormItems(array &$elements): void',
+        'private function ipsViewRootFontSize(): string',
+        'private function ipsViewStyleCss(): string',
         'use DataFlowHelper;',
         'use VariableHelper;',
         '$this->VariableExists(',
@@ -307,6 +359,33 @@ LIBRARY_HELPER_MARKERS = {
         "header('Cache-Control: no-store, max-age=0');",
         "header('X-Content-Type-Options: nosniff');",
     ],
+    'libs/helper/IPSViewHTMLPageHelper.php': [
+        'trait IPSViewHTMLPageHelper',
+        'protected function RenderVisualizationHTMLPage(',
+        'BuildVisualizationHTMLBootstrap',
+        'IPSVIEW_HTML_CONTRACT_VERSION',
+    ],
+    'libs/helper/IPSViewStyleHelper.php': [
+        'trait IPSViewStyleHelper',
+        'protected function RegisterIPSViewStyleProperties(): void',
+        'protected function IPSViewStyleFormItems(',
+        'protected function IPSViewStyleCSSVariables(',
+        "require_once __DIR__ . '/HelperTranslationHelper.php';",
+    ],
+    'libs/helper/HelperTranslationHelper.php': [
+        'trait HelperTranslationHelper',
+        'protected function TranslateHelperText(',
+    ],
+    'libs/helper/VisualizationThemeHelper.php': [
+        'trait VisualizationThemeHelper',
+        'protected function VisualizationThemeCSS(): string',
+        '--symc-background',
+        '--symc-accent',
+    ],
+    'libs/helper/translations/IPSViewStyleHelper.json': [
+        'Surface transparency',
+        'Flächentransparenz',
+    ],
     'libs/helper/README.md': [
         'Burki24/Symcon_ModuleHelper',
         'ConfigurationFormHelper.php',
@@ -317,56 +396,32 @@ LIBRARY_HELPER_MARKERS = {
         'DateHelper.php',
         'VisualizationAssetHelper.php',
         'HttpResponseHelper.php',
+        'IPSViewHTMLPageHelper.php',
+        'IPSViewStyleHelper.php',
+        'VisualizationThemeHelper.php',
+        'HelperTranslationHelper.php',
+        'translations/IPSViewStyleHelper.json',
     ],
     'libs/helper/manifest.json': [
         'Burki24/Symcon_ModuleHelper',
         'VariablePresentationHelper',
         'DataFlowHelper',
+        'IPSViewHTMLPageHelper',
+        'IPSViewStyleHelper',
+        'VisualizationThemeHelper',
+        'dependencies',
+        'assets',
         'sha256',
     ],
     '.helper-sync.json': [
         'Burki24/Symcon_ModuleHelper',
         'VariablePresentationHelper',
         'DataFlowHelper',
+        'IPSViewHTMLPageHelper',
+        'IPSViewStyleHelper',
+        'VisualizationThemeHelper',
         'libs/helper/VariablePresentationHelper.php',
         'libs/helper/DataFlowHelper.php',
-    ],
-    'libs/visualization/SymconVisualization.php': [
-        'final class SymconVisualizationHelper',
-        "public const VERSION = '1.1.0';",
-        'public static function themeFromInteger(',
-        'public static function assets(',
-        'public static function document(',
-        'public static function escapeHtml(',
-    ],
-    'libs/visualization/symcon-visualization.js': [
-        "const API_NAME = 'SymconVisualization'",
-        "getPropertyValue('--content-color')",
-        "probe.style.color = 'var(--content-color)'",
-        'const luminance = (299 *',
-        "source: 'symcon-content-color'",
-        "source: 'safe-fallback'",
-        "root.classList.toggle(DARK_CLASS",
-        'window.SYMC_VISUALIZATION_CONFIG',
-    ],
-    'libs/visualization/symcon-visualization.css': [
-        '--sv-page-background',
-        '--sv-surface',
-        '--sv-text',
-        '--sv-accent',
-        ':root.sv-theme-dark',
-        ':root.sv-theme-auto.sv-theme-light',
-        '--sv-page-background: #ffffff',
-        '--sv-page-background: #101317',
-        '.sv-card',
-        '.sv-button',
-    ],
-    'libs/visualization/README.md': [
-        '### 1. Funktionsumfang',
-        'libs/visualization',
-        'SymconVisualizationHelper::assets',
-        '--sv-page-background',
-        '### 6. Visualisierung',
     ],
     'libs/export/SymconCsvExport.php': [
         'final class SymconCsvExportHelper',
@@ -538,8 +593,9 @@ def main() -> None:
         if library.get(key) != value:
             fail(f'library.json field {key!r} must be {value!r}')
 
-    if library.get('version') != '3.0':
-        fail('The fully renamed OpenLMNB library must start at version 3.0')
+    version = library.get('version')
+    if not isinstance(version, str) or not version.startswith('3.'):
+        fail('The fully renamed OpenLMNB library must remain on major version 3')
 
     compatibility = library.get('compatibility')
     if not isinstance(compatibility, dict) or compatibility.get('version') != '9.0':
@@ -571,7 +627,7 @@ def main() -> None:
     ])
     validate_readme_sections(ROOT / 'README.md')
 
-    for helper_readme in [ROOT / 'libs/visualization/README.md', ROOT / 'libs/export/README.md', ROOT / 'libs/module/README.md']:
+    for helper_readme in [ROOT / 'libs/export/README.md', ROOT / 'libs/module/README.md']:
         validate_readme_sections(helper_readme)
 
     visible_directories = {
@@ -589,24 +645,15 @@ def main() -> None:
     for module_name in sorted(EXPECTED_MODULE_DIRECTORIES):
         validate_module_directory(ROOT / module_name, module_ids)
 
-    legacy_theme = ROOT / 'OpenLMNB Station/visualization/theme.js'
-    active_station_visualization_files = [
-        ROOT / 'OpenLMNB Station/module.php',
-        ROOT / 'OpenLMNB Station/visualization/OpenLMNBStationVisualization.php',
+    obsolete_visualization_paths = [
+        ROOT / 'libs/visualization',
+        ROOT / 'OpenLMNB Station/visualization/theme.js',
         ROOT / 'OpenLMNB Station/visualization/history-tile.html',
         ROOT / 'OpenLMNB Station/visualization/history-web-content.html',
-        ROOT / 'OpenLMNB Station/visualization/history.js',
     ]
-    for active_file in active_station_visualization_files:
-        if 'theme.js' in active_file.read_text(encoding='utf-8'):
-            fail(
-                f'{active_file.relative_to(ROOT)} still references the obsolete module-specific theme.js'
-            )
-    if legacy_theme.exists():
-        print(
-            'NOTICE: Unreferenced legacy OpenLMNB Station/visualization/theme.js is present. '
-            'It can be deleted, but does not invalidate an archive-based update.'
-        )
+    for obsolete_path in obsolete_visualization_paths:
+        if obsolete_path.exists():
+            fail(f'Obsolete visualization path is still present: {obsolete_path.relative_to(ROOT)}')
 
     for filename, markers in LIBRARY_HELPER_MARKERS.items():
         validate_markers(ROOT / filename, markers)
@@ -622,8 +669,10 @@ def main() -> None:
             'base_version=$(git show',
             'uses: shivammathur/setup-php@v2',
             'php-version: "8.5"',
-            'php tests/test_visualization_helper.php',
-            'node tests/test_theme_detection.js',
+            'python3 tests/test_visualization_contract.py',
+            'node --check "OpenLMNB Station/visualization/history.js"',
+            'node --check "OpenLMNB Station/visualization/station-info.js"',
+            'node --check "OpenLMNB Uebersicht/visualization/app.js"',
             'php tests/test_report_renderer.php',
             'php tests/test_report_aggregation.php',
             'php tests/test_csv_export.php',
@@ -638,16 +687,10 @@ def main() -> None:
             'python3 tests/test_update_library_metadata.py',
         ],
         '.github/scripts/update_library_metadata.py': ['"--base-version"', 'base_version = args.base_version'],
-        'tests/test_visualization_helper.php': [
-            'SymconVisualizationHelper::assets',
-            'Shared visualization helper regression test passed.',
-        ],
-        'tests/test_theme_detection.js': [
-            "dataset.symconThemeSource, 'symcon-content-color'",
-            "dataset.symconTheme, 'light'",
-            "dataset.symconTheme, 'dark'",
-            "dataset.symconThemeSource, 'safe-fallback'",
-            "configuredTheme: 'dark'",
+        'tests/test_visualization_contract.py': [
+            'Shared visualization HTML contract regression test passed.',
+            'window.SYMC_VISUALIZATION',
+            'RenderVisualizationHTMLPage',
         ],
         'tests/test_report_renderer.php': ['ReportRendererFixture', 'openlmnb-report-lqi-line', 'Report renderer regression test passed.'],
         'tests/test_report_aggregation.php': ['reportRequestParameters', 'buildReportPollutantRecords', 'Report aggregation regression test passed.'],
@@ -659,7 +702,7 @@ def main() -> None:
         ],
         'tests/test_shared_module_helpers.py': [
             'Shared module helper regression test passed.',
-            'reintroduced the centralized visualizationAsset helper.',
+            'reintroduced the centralized VisualizationAsset helper.',
         ],
         'tests/test_variable_helper.php': [
             'VariableHelperProbe',
@@ -688,8 +731,6 @@ def main() -> None:
 
     forbidden_fallbacks = ["matchMedia('(prefers-color-scheme", '@media (prefers-color-scheme', '@media(prefers-color-scheme']
     for relative in [
-        'libs/visualization/symcon-visualization.js',
-        'libs/visualization/symcon-visualization.css',
         'OpenLMNB Station/visualization/history.css',
         'OpenLMNB Station/visualization/station-info.css',
         'OpenLMNB Uebersicht/visualization/web-content.css',
@@ -697,11 +738,9 @@ def main() -> None:
         content = (ROOT / relative).read_text(encoding='utf-8')
         for forbidden in forbidden_fallbacks:
             if forbidden in content:
-                fail(f'{relative} must not derive the Symcon design from prefers-color-scheme')
-
-    visualization_css = (ROOT / 'libs/visualization/symcon-visualization.css').read_text(encoding='utf-8')
-    if '--sv-page-background: var(--card-color' in visualization_css:
-        fail('The shared helper must not derive the document background from an inconsistent --card-color')
+                fail(f'{relative} must not derive the design from prefers-color-scheme')
+        if '.sv-theme-' in content:
+            fail(f'{relative} still depends on the removed local visualization theme classes')
 
     print(f'Validated library {library_id}: {len(module_ids)} unique modules and library helpers')
 

@@ -263,12 +263,6 @@
             "Highest LQI at: %s": "Höchster LQI an: %s",
             "Daily and monthly reports are disabled.": "Die Tages- und Monatsberichte sind deaktiviert.",
             "No report type is enabled.": "Es ist keine Berichtsart aktiviert.",
-            "Visualization": "Visualisierung",
-            "All Web Content views use the shared Symcon visualization helper. Automatic theme detection evaluates the text color supplied by Symcon; fixed light and dark modes are available as a fallback.": "Alle Webinhalt-Darstellungen verwenden den gemeinsamen Symcon-Visualisierungshelper. Die automatische Theme-Erkennung wertet die von Symcon bereitgestellte Schriftfarbe aus; als Rückfall stehen feste helle und dunkle Modi zur Verfügung.",
-            "Visualization theme": "Visualisierungsdesign",
-            "Automatic (Symcon)": "Automatisch (Symcon)",
-            "Light": "Hell",
-            "Dark": "Dunkel",
             "Only GET requests are accepted for CSV downloads.": "Für CSV-Downloads werden nur GET-Anfragen akzeptiert.",
             "Invalid report type.": "Ungültiger Berichtstyp.",
             "The selected report is disabled.": "Der ausgewählte Bericht ist deaktiviert.",
@@ -286,7 +280,9 @@
             "Worst station": "Höchstbelastete Station",
             "Unavailable pollutants": "Nicht verfügbare Schadstoffe",
             "LQI": "LQI",
-            "LQI rating": "LQI-Bewertung"
+            "LQI rating": "LQI-Bewertung",
+            "All overview, comparison, catalog and report Web Content pages use the shared IPSView style.": "Alle Übersichts-, Vergleichs-, Katalog- und Berichtsseiten als Webinhalt verwenden den gemeinsamen IPSView-Stil.",
+            "In IPSView, use an HTML-Box with the client browser renderer so JavaScript and responsive layout are available.": "Verwenden Sie in IPSView eine HTML-Box mit dem Renderer „Browser des Clients“, damit JavaScript und das responsive Layout verfügbar sind."
         }
     }
 }

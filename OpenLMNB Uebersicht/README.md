@@ -46,7 +46,7 @@ __Konfigurationsseite__:
 Name | Beschreibung
 ---- | ------------
 Aktualisierungsintervall | Zyklus der berlinweiten Aktualisierung in Minuten
-Visualisierungsdesign | Automatisch anhand des Symcon-Themes, Hell oder Dunkel
+IPSView | Gemeinsame Stilquelle, Farben, Transparenz, Typografie, Rahmen und Effekte für eigenständige Webinhalt-Seiten
 Tages- und Monatsberichte | Aktivierung der Berichte und früheste Erzeugungsstunde
 Berlinweiter Schadstoffvergleich | Auswahl der zu vergleichenden Schadstoffe
 LQI-Warnungen | Aktivierung und auslösende LQI-Stufe
@@ -96,7 +96,7 @@ Die Übersicht stellt responsive Webinhalt-Darstellungen für Meldungen, Übersc
 
 Tages- und Monatsbericht zeigen unter anderem Maximum, Mittelwert, Minimum, höchsten Stationsmittelwert, beteiligte Stationen und Messpunkte sowie – sofern verfügbar – den historischen LQI-Verlauf. Beide Berichte können direkt als CSV heruntergeladen werden.
 
-Die Darstellung erkennt das helle oder dunkle Symcon-Design automatisch anhand der Symcon-Schriftfarbe. Hell oder Dunkel können alternativ fest vorgegeben werden.
+Alle eigenständigen Webinhalt-Seiten werden über denselben zentralen HTML-Seitenvertrag erzeugt. Im eigenen IPSView-Konfigurationsbereich stehen der IPSView-Standardstil, ein benutzerdefinierter Stil sowie helle und dunkle Vorgaben einschließlich Transparenz, Typografie, Rahmen und Effekten zur Verfügung. Kalender- beziehungsweise Messdatenfarben bleiben fachliche Inhaltsfarben; die allgemeine Oberfläche folgt vollständig dem gemeinsamen IPSView-Stilsystem.
 
 ### 7. PHP-Befehlsreferenz
 

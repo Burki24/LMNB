@@ -37,6 +37,24 @@ trait OpenLMNBValueSupport
         return is_string($value) ? trim($value) : $default;
     }
 
+
+    /**
+     * escapeHtml
+     *
+     * Maskiert einen dynamischen Wert für die sichere HTML-Ausgabe.
+     *
+     * Verwendet die zentrale Kodierung für alle Stations- und Übersichtsrenderer, damit dynamische Inhalte nicht
+     * ungefiltert in eigenständige HTML-Dokumente gelangen.
+     *
+     * @param string $value Zu maskierender Text
+     *
+     * @return string HTML-sicher kodierter Text
+     */
+    private function escapeHtml(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
     /**
      * encodeJson
      *
@@ -61,6 +79,89 @@ trait OpenLMNBValueSupport
             $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
             return $fallback;
         }
+    }
+}
+
+
+/**
+ * OpenLMNBVisualizationSupport
+ *
+ * Bündelt die gemeinsame Einbindung der zentralen IPSView- und HTML-Seiten-Helper.
+ */
+trait OpenLMNBVisualizationSupport
+{
+    /**
+     * injectIPSViewStyleFormItems
+     *
+     * Fügt die zentralen IPSView-Stileinstellungen in das Modulformular ein.
+     *
+     * Durchsucht verschachtelte Formularelemente nach dem gemeinsamen Einfügemarker und ersetzt ihn durch die vom
+     * IPSViewStyleHelper erzeugten, übersetzten Bedienelemente.
+     *
+     * @param array<int,array<string,mixed>> $elements Formularelemente des konkreten Moduls
+     *
+     * @return void Kein Rückgabewert
+     */
+    private function injectIPSViewStyleFormItems(array &$elements): void
+    {
+        foreach ($elements as &$element) {
+            if (
+                ($element['type'] ?? null) === 'ExpansionPanel'
+                && ($element['caption'] ?? null) === 'IPSView'
+                && isset($element['items'])
+                && is_array($element['items'])
+            ) {
+                foreach ($element['items'] as $index => $item) {
+                    if (($item['caption'] ?? null) !== 'Configure the shared IPSView style used by the standalone HTML page.') {
+                        continue;
+                    }
+
+                    array_splice($element['items'], $index, 1, $this->IPSViewStyleFormItems('220px'));
+
+                    return;
+                }
+            }
+
+            if (!isset($element['items']) || !is_array($element['items'])) {
+                continue;
+            }
+
+            $this->injectIPSViewStyleFormItems($element['items']);
+        }
+    }
+
+    /**
+     * ipsViewRootFontSize
+     *
+     * Ermittelt die konfigurierte Grundschriftgröße für eigenständige IPSView-Seiten.
+     *
+     * Verknüpft die vom Stil gelieferte Basisschriftgröße mit der eingestellten Skalierung und begrenzt das Ergebnis
+     * auf einen sicheren Bereich für responsive Webinhalt-Darstellungen.
+     *
+     * @return string CSS-kompatible Schriftgröße in Pixeln
+     */
+    private function ipsViewRootFontSize(): string
+    {
+        $style = $this->IPSViewResolvedStyle();
+        $scale = max(60, min(200, $this->ReadPropertyInteger('IPSViewStyleFontScale'))) / 100;
+        $fontSize = max(8, min(64, (int) round((float) $style['FontSize'] * $scale)));
+
+        return $fontSize . 'px';
+    }
+
+    /**
+     * ipsViewStyleCss
+     *
+     * Liefert die zentral aufgelösten IPSView-CSS-Variablen.
+     *
+     * Erzeugt die gemeinsame Stilbasis für Stationsinformationen, Historien und berlinweite Übersichtsseiten, ohne
+     * dass die einzelnen Module eigene Grundfarben oder Effekte festlegen.
+     *
+     * @return string Vollständiger CSS-Variablenblock für den Dokumentkopf
+     */
+    private function ipsViewStyleCss(): string
+    {
+        return $this->IPSViewStyleCSSVariables(':root');
     }
 }
 

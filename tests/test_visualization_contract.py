@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUIRED_TEMPLATE_MARKERS = [
+    '{{HTML_LANGUAGE}}',
+    '{{HTML_CLASSES}}',
+    '{{VIEWPORT_CONTENT}}',
+    '{{ROOT_FONT_SIZE}}',
+    '{{VISUALIZATION_THEME}}',
+    '{{MODULE_STYLE}}',
+    '{{IPSVIEW_STYLE}}',
+    '{{BOOTSTRAP_JSON}}',
+    '{{MODULE_SCRIPT}}',
+]
+
+
+def require(path: str, markers: list[str]) -> str:
+    file_path = ROOT / path
+    if not file_path.is_file():
+        raise SystemExit(f'Missing visualization contract file: {path}')
+    content = file_path.read_text(encoding='utf-8')
+    for marker in markers:
+        if marker not in content:
+            raise SystemExit(f'{path} is missing visualization contract marker: {marker}')
+    return content
+
+
+for module in ['OpenLMNB Station', 'OpenLMNB Uebersicht']:
+    source = require(f'{module}/module.php', [
+        'use IPSViewHTMLPageHelper;',
+        'use IPSViewStyleHelper;',
+        'use VisualizationThemeHelper;',
+        '$this->RegisterIPSViewStyleProperties();',
+        '$this->RegisterIPSViewStyleMediaMessages();',
+    ])
+    if "'VisualizationTheme'" in source:
+        raise SystemExit(f'{module}/module.php still registers the former module-specific theme property.')
+
+    form = json.loads((ROOT / module / 'form.json').read_text(encoding='utf-8'))
+    panels = [
+        element for element in form.get('elements', [])
+        if element.get('type') == 'ExpansionPanel' and element.get('caption') == 'IPSView'
+    ]
+    if len(panels) != 1:
+        raise SystemExit(f'{module}/form.json must contain exactly one IPSView expansion panel.')
+    captions = [item.get('caption') for item in panels[0].get('items', [])]
+    if 'Configure the shared IPSView style used by the standalone HTML page.' not in captions:
+        raise SystemExit(f'{module}/form.json is missing the shared style insertion marker.')
+
+for template in [
+    'OpenLMNB Station/visualization/history.html',
+    'OpenLMNB Station/visualization/station-info.html',
+    'OpenLMNB Uebersicht/visualization/index.html',
+]:
+    content = require(template, REQUIRED_TEMPLATE_MARKERS + ['window.SYMC_VISUALIZATION'])
+    if '<!DOCTYPE html>' not in content:
+        raise SystemExit(f'{template} is not a complete HTML document.')
+
+station_renderer = require('OpenLMNB Station/visualization/OpenLMNBStationVisualization.php', [
+    '$this->RenderVisualizationHTMLPage(false, [',
+    '$this->RenderVisualizationHTMLPage(true, [',
+    "'templateAsset'      => 'history.html'",
+    "'templateAsset' => 'station-info.html'",
+    "'visualizationTheme' => $this->VisualizationThemeCSS()",
+    "'ipsViewStyle'  => $this->ipsViewStyleCss()",
+])
+overview_renderer = require('OpenLMNB Uebersicht/visualization/OpenLMNBOverviewVisualization.php', [
+    '$this->RenderVisualizationHTMLPage(true, [',
+    "'templateAsset' => 'index.html'",
+    "'ipsViewStyle'  => $this->ipsViewStyleCss()",
+])
+
+for source, label in [(station_renderer, 'station'), (overview_renderer, 'overview')]:
+    for obsolete in [
+        'SymconVisualizationHelper::',
+        'history-web-content.html',
+        'history-tile.html',
+        'window.OPENLMNB_HISTORY_',
+    ]:
+        if obsolete in source:
+            raise SystemExit(f'The {label} renderer still contains obsolete visualization code: {obsolete}')
+
+history_script = require('OpenLMNB Station/visualization/history.js', [
+    'window.SYMC_VISUALIZATION',
+    'openLmnbVisualization.mode',
+    'openLmnbVisualization.runtime',
+    'openLmnbVisualization.translations',
+    'function handleMessage',
+])
+for obsolete in ['window.OPENLMNB_HISTORY_WEBHOOK', 'window.OPENLMNB_HISTORY_CSV_WEBHOOK']:
+    if obsolete in history_script:
+        raise SystemExit(f'History JavaScript still contains obsolete bootstrap global: {obsolete}')
+
+for path in [
+    'OpenLMNB Station/visualization/history.css',
+    'OpenLMNB Station/visualization/station-info.css',
+    'OpenLMNB Uebersicht/visualization/web-content.css',
+]:
+    css = require(path, ['var(--symc-background)', 'html.ipsview-mode', 'var(--ipsview-background)'])
+    if '.sv-theme-' in css:
+        raise SystemExit(f'{path} still depends on the removed local theme classes.')
+    if re.search(r'#[0-9A-Fa-f]{3,8}|rgba?\(', css):
+        raise SystemExit(f'{path} defines a module-local color instead of using shared semantic style tokens.')
+
+obsolete_paths = [
+    ROOT / 'libs/visualization',
+    ROOT / 'OpenLMNB Station/visualization/history-tile.html',
+    ROOT / 'OpenLMNB Station/visualization/history-web-content.html',
+]
+for path in obsolete_paths:
+    if path.exists():
+        raise SystemExit(f'Obsolete visualization asset is still present: {path.relative_to(ROOT)}')
+
+print('Shared visualization HTML contract regression test passed.')
