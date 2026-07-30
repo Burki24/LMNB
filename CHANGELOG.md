@@ -6,6 +6,15 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 
 
 
+## [3.2] - 2026-07-30
+
+### Einheitlicher IPSView-Rollenvertrag
+
+- Station und Übersicht verwenden die kanonischen `--ipsview-role-*`-Zuordnungen des zentralen `IPSViewStyleHelper`.
+- View-Hintergrund und innere Seitenfläche sind getrennt; Primär-, Aktiv-, Inaktiv-, Label-, Sekundär- und Faint-Schrift sowie neutrale Icons besitzen in allen Darstellungen dieselbe Bedeutung.
+- Die Übersicht leitet untergeordnete Texte nicht mehr per `currentColor` aus der Primärschrift ab. Beschreibungen, Metadaten, Beschriftungen und Diagrammachsen reagieren nun ausschließlich auf ihre jeweilige zentrale Farbeinstellung.
+- Regressionstests verhindern lokale Farbwerte und semantische Ableitungen aus der Primärschrift.
+
 ## [3.1] - 2026-07-30
 
 ### Gemeinsame Visualisierungsbasis
@@ -17,7 +26,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 - Struktur-, Renderer- und JavaScript-Regressionstests sichern den gemeinsamen HTML-Vertrag und verhindern die Rückkehr der veralteten Theme- und Bootstrap-Implementierung.
 - Die bisherige lokale `OpenLMNBVisualizationSupport`-Zwischenschicht wurde entfernt. Station und Übersicht verwenden die Formularinjektion, skalierte Root-Schriftgröße und CSS-Variablen nun direkt aus `IPSViewStyleHelper` 1.3.
 - Native Symcon-Webinhalte und IPSView-Ausgaben sind jetzt sauber getrennt: Die bisherigen acht HTML-Variablen folgen dem Symcon-Farbschema; bei aktivierter Option werden zwei zusätzliche IPSView-Variablen in der Station und sechs in der Übersicht angelegt.
-- Das Aktivieren oder Deaktivieren der IPSView-Ausgabe wird zentral über `IPSViewHTMLPageHelper` gepflegt. Beim Abschalten werden nur die zusätzlichen IPSView-Variablen entfernt; native Kacheln und Webinhalte bleiben unverändert.
+- Das Aktivieren oder Deaktivieren der IPSView-Ausgabe wird zentral über `IPSViewHTMLPageHelper` gepflegt. Beim Abschalten bleiben die zusätzlichen IPSView-Variablen erhalten und werden nicht mehr aktualisiert; eine Löschung erfolgt ausschließlich nach ausdrücklicher Benutzerbestätigung. Native Kacheln und Webinhalte bleiben unverändert.
 - Beide Darstellungsvarianten werden aus denselben bereits geladenen Daten erzeugt. Die zusätzliche IPSView-Ausgabe verursacht keine weiteren API-Abfragen.
 
 ## [3.0] - 2026-07-29

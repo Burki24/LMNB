@@ -1,9 +1,17 @@
 :root {
+    --sv-view-background: var(--symc-background);
     --sv-page-background: var(--symc-background);
     --sv-surface: var(--symc-surface);
     --sv-surface-strong: var(--symc-surface-raised);
+    --sv-surface-inactive: var(--symc-surface);
     --sv-text: var(--symc-text);
-    --sv-muted: var(--symc-muted);
+    --sv-text-active: var(--symc-text);
+    --sv-text-inactive: var(--symc-muted);
+    --sv-text-label: var(--symc-text);
+    --sv-text-secondary: var(--symc-muted);
+    --sv-text-faint: var(--symc-subtle);
+    --sv-icon: var(--symc-muted);
+    --sv-muted: var(--sv-text-secondary);
     --sv-border: var(--symc-border);
     --sv-grid: var(--symc-border);
     --sv-shadow: none;
@@ -21,37 +29,53 @@
     --sv-radius: var(--symc-radius-medium);
     --sv-radius-large: var(--symc-radius-large);
     --sv-font-family: var(--symc-font-family);
+    --sv-disabled-opacity: .62;
 }
 
 html.ipsview-mode {
-    --sv-page-background: var(--ipsview-background);
-    --sv-surface: var(--ipsview-control-background);
-    --sv-surface-strong: var(--ipsview-control-background-active);
-    --sv-text: var(--ipsview-text);
-    --sv-muted: var(--ipsview-text-secondary);
-    --sv-border: var(--ipsview-border);
-    --sv-grid: var(--ipsview-line);
-    --sv-shadow: var(--ipsview-shadow);
-    --sv-accent: var(--ipsview-accent);
-    --sv-accent-soft: var(--ipsview-accent-soft);
-    --sv-accent-contrast: var(--ipsview-accent-contrast);
-    --sv-info: var(--ipsview-information);
-    --sv-success: var(--ipsview-positive);
-    --sv-warning: var(--ipsview-warning);
-    --sv-danger: var(--ipsview-critical);
-    --sv-neutral: var(--ipsview-text-inactive);
-    --sv-notice-background: var(--ipsview-warning-soft);
-    --sv-notice-border: var(--ipsview-warning);
-    --sv-radius-small: calc(var(--ipsview-radius) * .66);
-    --sv-radius: var(--ipsview-radius);
-    --sv-radius-large: calc(var(--ipsview-radius) * 1.33);
-    --sv-font-family: var(--ipsview-font-family);
+    --sv-view-background: var(--ipsview-role-view-background);
+    --sv-page-background: var(--ipsview-role-page-background);
+    --sv-surface: var(--ipsview-role-control-background);
+    --sv-surface-strong: var(--ipsview-role-control-active-background);
+    --sv-surface-inactive: var(--ipsview-role-control-inactive-background);
+    --sv-text: var(--ipsview-role-text-primary);
+    --sv-text-active: var(--ipsview-role-text-active);
+    --sv-text-inactive: var(--ipsview-role-text-inactive);
+    --sv-text-label: var(--ipsview-role-text-label);
+    --sv-text-secondary: var(--ipsview-role-text-secondary);
+    --sv-text-faint: var(--ipsview-role-text-faint);
+    --sv-icon: var(--ipsview-role-icon);
+    --sv-muted: var(--sv-text-secondary);
+    --sv-border: var(--ipsview-role-border);
+    --sv-grid: var(--ipsview-role-line);
+    --sv-shadow: var(--ipsview-role-shadow);
+    --sv-accent: var(--ipsview-role-accent);
+    --sv-accent-soft: var(--ipsview-role-accent-soft);
+    --sv-accent-contrast: var(--ipsview-role-accent-contrast);
+    --sv-info: var(--ipsview-role-information);
+    --sv-success: var(--ipsview-role-positive);
+    --sv-warning: var(--ipsview-role-warning);
+    --sv-danger: var(--ipsview-role-critical);
+    --sv-neutral: var(--ipsview-role-text-inactive);
+    --sv-notice-background: var(--ipsview-role-warning-soft);
+    --sv-notice-border: var(--ipsview-role-warning);
+    --sv-radius-small: calc(var(--ipsview-role-radius) * .66);
+    --sv-radius: var(--ipsview-role-radius);
+    --sv-radius-large: calc(var(--ipsview-role-radius) * 1.33);
+    --sv-font-family: var(--ipsview-role-font-family);
+    --sv-disabled-opacity: var(--ipsview-role-disabled-opacity);
 }
 
 :root {
+    --view-background: var(--sv-view-background);
     --page-background: var(--sv-page-background);
     --text: var(--sv-text);
-    --muted: var(--sv-muted);
+    --text-active: var(--sv-text-active);
+    --text-inactive: var(--sv-text-inactive);
+    --text-label: var(--sv-text-label);
+    --muted: var(--sv-text-secondary);
+    --faint: var(--sv-text-faint);
+    --icon: var(--sv-icon);
     --border: var(--sv-border);
     --surface: var(--sv-surface);
     --accent: var(--sv-accent);
@@ -74,7 +98,7 @@ body {
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background: var(--page-background);
+    background: var(--view-background);
     color: var(--text);
     font-family: var(--sv-font-family);
     font-size: var(--openlmnb-root-font-size, 100%);
@@ -98,7 +122,9 @@ body {
     width: 100%;
     min-width: 0;
     max-width: 100%;
+    min-height: 100%;
     padding: clamp(8px, 1.2vw, 14px);
+    background: var(--page-background);
 }
 
 .openlmnb-history-tile > .openlmnb-history {
@@ -201,7 +227,7 @@ body {
 .openlmnb-history-period-button.active {
     border-color: var(--accent);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--text-active);
 }
 
 .openlmnb-history-period-button:disabled,
@@ -210,7 +236,8 @@ body {
 .openlmnb-history-custom select:disabled,
 .openlmnb-history-custom button:disabled {
     cursor: wait;
-    opacity: .62;
+    color: var(--text-inactive);
+    opacity: var(--sv-disabled-opacity);
 }
 
 .openlmnb-history-period-select {

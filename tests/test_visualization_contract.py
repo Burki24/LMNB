@@ -142,11 +142,33 @@ for path in [
     'OpenLMNB Station/visualization/station-info.css',
     'OpenLMNB Uebersicht/visualization/web-content.css',
 ]:
-    css = require(path, ['var(--symc-background)', 'html.ipsview-mode', 'var(--ipsview-background)'])
+    css = require(path, ['var(--symc-background)', 'html.ipsview-mode', 'var(--ipsview-role-view-background)', 'var(--ipsview-role-text-primary)'])
     if '.sv-theme-' in css:
         raise SystemExit(f'{path} still depends on the removed local theme classes.')
     if re.search(r'#[0-9A-Fa-f]{3,8}|rgba?\(', css):
         raise SystemExit(f'{path} defines a module-local color instead of using shared semantic style tokens.')
+    if re.search(r'color:\s*color-mix\([^;]*currentColor', css):
+        raise SystemExit(f'{path} derives semantic text colors from primary text instead of using the shared role contract.')
+
+for path in [
+    'OpenLMNB Station/visualization/history.css',
+    'OpenLMNB Station/visualization/station-info.css',
+    'OpenLMNB Uebersicht/visualization/web-content.css',
+]:
+    css = (ROOT / path).read_text(encoding='utf-8')
+    for marker in [
+        '--sv-view-background: var(--ipsview-role-view-background);',
+        '--sv-page-background: var(--ipsview-role-page-background);',
+        '--sv-text: var(--ipsview-role-text-primary);',
+        '--sv-text-active: var(--ipsview-role-text-active);',
+        '--sv-text-inactive: var(--ipsview-role-text-inactive);',
+        '--sv-text-label: var(--ipsview-role-text-label);',
+        '--sv-text-secondary: var(--ipsview-role-text-secondary);',
+        '--sv-text-faint: var(--ipsview-role-text-faint);',
+        '--sv-icon: var(--ipsview-role-icon);',
+    ]:
+        if marker not in css:
+            raise SystemExit(f'{path} is missing canonical IPSView role mapping: {marker}')
 
 obsolete_paths = [
     ROOT / 'libs/visualization',

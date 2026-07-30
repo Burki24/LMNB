@@ -98,7 +98,7 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
-Die Übersicht stellt responsive Webinhalt-Darstellungen für Meldungen, Überschreitungen, Schadstoffvergleich, Komponenten-/Schadstoffkatalog sowie Tages- und Monatsbericht bereit. Die vorhandenen Variablen sind für die native Symcon-Visualisierung vorgesehen und übernehmen automatisch deren Hell-/Dunkel- und Farbschema.
+Die Übersicht stellt responsive Webinhalt-Darstellungen für Meldungen, Überschreitungen, Schadstoffvergleich, Komponenten-/Schadstoffkatalog sowie Tages- und Monatsbericht bereit. Die vorhandenen Variablen sind für die native Symcon-Visualisierung vorgesehen und übernehmen automatisch deren Hell-/Dunkel- und Farbschema. Die optionalen IPSView-Ausgaben ordnen View- und Seitenhintergrund, Primär-, Aktiv-, Inaktiv-, Label-, Sekundär- und Faint-Schrift sowie neutrale Icons verbindlich den zentralen Rollen zu.
 
 Bei aktivierter Option „IPSView-HTML-Ausgabe bereitstellen“ werden sechs zusätzliche IPSView-Variablen für Meldungen, Überschreitungen, Schadstoffvergleich, Katalog sowie Tages- und Monatsbericht angelegt. Nur diese Ausgaben verwenden den konfigurierten IPSView-Standardstil, einen benutzerdefinierten Stil oder die hellen beziehungsweise dunklen Vorgaben. Beim Deaktivieren werden ausschließlich die zusätzlichen IPSView-Variablen entfernt.
 

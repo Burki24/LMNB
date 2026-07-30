@@ -159,7 +159,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             '.openlmnb-history-scroll.openlmnb-height-compact',
             'minmax(min(100%, 420px), 1fr)',
             'var(--symc-background)',
-            'var(--ipsview-background)',
+            'var(--ipsview-role-view-background)',
             'var(--sv-accent)',
             'html.ipsview-mode',
         ],
@@ -181,7 +181,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
         'visualization/station-info.css': [
             '.openlmnb-station-info',
             'var(--symc-background)',
-            'var(--ipsview-background)',
+            'var(--ipsview-role-view-background)',
             'var(--sv-text)',
             'var(--sv-success)',
         ],
@@ -284,7 +284,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
         'visualization/web-content.css': [
             '.openlmnb-web',
             'var(--symc-background)',
-            'var(--ipsview-background)',
+            'var(--ipsview-role-view-background)',
             'var(--sv-text)',
             'var(--sv-surface)',
             '.openlmnb-report-metrics',

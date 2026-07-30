@@ -91,7 +91,7 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
-Die Stationsinstanz stellt eine interaktive HTML-SDK-Kachel für historische Messwertverläufe bereit. Die vorhandenen Webinhalt-Variablen „Stationsinformationskarte“ und „Historische Messwertverläufe“ sind ebenfalls für die native Symcon-Visualisierung vorgesehen und übernehmen deren Hell-/Dunkel- und Farbschema.
+Die Stationsinstanz stellt eine interaktive HTML-SDK-Kachel für historische Messwertverläufe bereit. Die vorhandenen Webinhalt-Variablen „Stationsinformationskarte“ und „Historische Messwertverläufe“ sind ebenfalls für die native Symcon-Visualisierung vorgesehen und übernehmen deren Hell-/Dunkel- und Farbschema. Die optionalen IPSView-Ausgaben ordnen View- und Seitenhintergrund, Primär-, Aktiv-, Inaktiv-, Label-, Sekundär- und Faint-Schrift sowie neutrale Icons verbindlich den zentralen Rollen zu.
 
 Bei aktivierter Option „IPSView-HTML-Ausgabe bereitstellen“ werden zusätzlich die getrennten Variablen „IPSView-Stationsinformationen“ und „IPSView – Historische Messwertverläufe“ angelegt. Nur diese Ausgaben verwenden den konfigurierten IPSView-Standardstil, einen benutzerdefinierten Stil oder die hellen beziehungsweise dunklen Vorgaben. Beim Deaktivieren werden ausschließlich die zusätzlichen IPSView-Variablen entfernt; die nativen Symcon-Ausgaben bleiben erhalten.
 
