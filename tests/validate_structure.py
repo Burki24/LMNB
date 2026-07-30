@@ -400,7 +400,6 @@ LIBRARY_HELPER_MARKERS = {
         'IPSViewStyleHelper.php',
         'VisualizationThemeHelper.php',
         'HelperTranslationHelper.php',
-        'translations/IPSViewStyleHelper.json',
     ],
     'libs/helper/manifest.json': [
         'Burki24/Symcon_ModuleHelper',
