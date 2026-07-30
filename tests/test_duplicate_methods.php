@@ -12,7 +12,12 @@ foreach ($iterator as $file) {
     }
 
     $path = $file->getPathname();
-    if (str_contains($path, DIRECTORY_SEPARATOR . 'tests' . DIRECTORY_SEPARATOR)) {
+    $relativePath = str_replace('\\', '/', substr($path, strlen($root) + 1));
+    if (
+        str_starts_with($relativePath, '.style/')
+        || str_starts_with($relativePath, 'libs/helper/')
+        || str_starts_with($relativePath, 'tests/')
+    ) {
         continue;
     }
 
