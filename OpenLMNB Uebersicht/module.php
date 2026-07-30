@@ -2717,10 +2717,10 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         return [
             'componentCatalogHtml'        => $this->buildComponentCatalogHtml($catalog, false),
             'ipsViewComponentCatalogHtml' => $this->IsIPSViewHTMLPageEnabled() ? $this->buildComponentCatalogHtml($catalog, true) : '',
-            'componentCatalogDataTime'     => $catalog === [] ? 0 : time(),
-            'catalogCoreCount'             => count($catalog),
-            'catalogSeriesCount'           => $seriesCount,
-            'catalogPeriodCount'           => count($periods)
+            'componentCatalogDataTime'    => $catalog === [] ? 0 : time(),
+            'catalogCoreCount'            => count($catalog),
+            'catalogSeriesCount'          => $seriesCount,
+            'catalogPeriodCount'          => count($periods)
         ];
     }
 
