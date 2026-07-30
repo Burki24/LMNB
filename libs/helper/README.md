@@ -12,7 +12,7 @@ Die Dateien in diesem Verzeichnis stammen aus dem gemeinsamen Repository
 | `IPSViewHTMLPageHelper.php` | 1.2.1 | `ccd3cb992473e919538fda14aa96970176901437bd5060a005a6ffcb9a4a2a39` |
 | `HelperTranslationHelper.php` | 1.0.0 | `d3deee581eca9f8eb11e9adce060170227a2dc836ee898bd134f93d27604f639` |
 | `VisualizationAssetHelper.php` | 1.0.0 | `1693b2399bcf95d270a6d9a01df6534caad906497bd4ba9489916a951abaffcc` |
-| `IPSViewStyleHelper.php` | 1.4.0 | `b5b5f5052e15511a04705f0f7be8960b200429e4bad1da909be92bd6e0ee4310` |
+| `IPSViewStyleHelper.php` | 1.4.1 | `1e5d2c47180e9ca686661307ebd8b37ffac177a91d8889c593f3663d88e011e1` |
 | `ParentConnectionHelper.php` | 1.0.0 | `d4f01dee721aa32e64410979ca15b2795a0fcc59c0232c0ad69e4702d9ff573c` |
 | `VariableHelper.php` | 1.2.0 | `43b205a2ca87553a3a59a9e94f1c5c72fc4643cebedb080a9706139d98b30624` |
 | `VariablePresentationHelper.php` | 2.0.0 | `ce620078e72bcbffed1adfdd02e8f64baf5f2b2e8e1531e3bb1ae7b32b390fb8` |
