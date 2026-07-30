@@ -20,7 +20,11 @@
             "items": [
                 {
                     "type": "Label",
-                    "caption": "All overview, comparison, catalog and report Web Content pages use the shared IPSView style."
+                    "caption": "The existing overview, comparison, catalog and report Web Content variables use the native Symcon design. Optional IPSView variables are created separately and use the shared IPSView style."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Configure optional IPSView HTML output."
                 },
                 {
                     "type": "Label",

@@ -154,6 +154,7 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
 
         $this->RegisterPropertyInteger('UpdateInterval', 15);
+        $this->RegisterIPSViewHTMLPageProperties();
         $this->RegisterIPSViewStyleProperties();
         $this->RegisterPropertyBoolean('ReportsEnabled', true);
         $this->RegisterPropertyBoolean('DailyReportEnabled', true);
@@ -304,6 +305,7 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
         $this->SetSummary('Berlin');
         $this->maintainVariables();
+        $this->maintainIPSViewVariables();
         $this->synchronizeReportConfiguration();
         $this->refreshOverviewVisualizationPages();
 
@@ -342,6 +344,12 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         try {
             $form = $this->LoadConfigurationForm();
             if (isset($form['elements']) && is_array($form['elements'])) {
+                $this->InsertIPSViewHTMLPageFormItems(
+                    $form['elements'],
+                    description: $this->Translate(
+                        'When enabled, separate IPSView variables are created for notices, exceedances, pollutant comparisons, the component catalog and reports. The existing Web Content variables keep the native Symcon design.'
+                    )
+                );
                 $this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');
             }
 
@@ -1349,6 +1357,99 @@ class OpenLMNBUebersicht extends IPSModuleStrict
     }
 
     /**
+     * maintainIPSViewVariables
+     *
+     * Pflegt die optionalen, getrennten IPSView-Webinhalte der berlinweiten Übersicht.
+     *
+     * Die vorhandenen WebContent-Variablen bleiben native Symcon-Ausgaben. Bei aktivierter IPSView-Ausgabe werden
+     * zusätzliche Variablen mit identischem fachlichem Inhalt und dem gemeinsamen IPSView-Stil angelegt.
+     *
+     * @return void Kein Rückgabewert
+     */
+    private function maintainIPSViewVariables(): void
+    {
+        $enabled = $this->IsIPSViewHTMLPageEnabled();
+
+        $this->MaintainIPSViewHTMLVariable(
+            'IPSViewAlertHtml',
+            $this->Translate('IPSView notice overview'),
+            1000,
+            $enabled ? $this->buildAlertHtml([], true) : '',
+            true
+        );
+        $this->MaintainIPSViewHTMLVariable(
+            'IPSViewExceedanceHtml',
+            $this->Translate('IPSView exceedance overview'),
+            1010,
+            $enabled ? $this->buildExceedanceHtml([], 0, 0, 0, true) : '',
+            true
+        );
+        $this->MaintainIPSViewHTMLVariable(
+            'IPSViewPollutantComparisonHtml',
+            $this->Translate('IPSView Berlin-wide pollutant comparison'),
+            1020,
+            $enabled ? $this->buildPollutantComparisonHtml([], [], count($this->selectedComparisonComponents()), true) : '',
+            true
+        );
+        $this->MaintainIPSViewHTMLVariable(
+            'IPSViewComponentCatalogHtml',
+            $this->Translate('IPSView component and pollutant catalog'),
+            1030,
+            $enabled ? $this->buildComponentCatalogHtml([], true) : '',
+            true
+        );
+        $this->MaintainIPSViewHTMLVariable(
+            'IPSViewDailyReportHtml',
+            $this->Translate('IPSView daily air quality report'),
+            1040,
+            $enabled
+                ? $this->buildAirQualityReportHtml('daily', [
+                    'message' => $this->Translate('The daily report has not been generated yet.')
+                ], true)
+                : '',
+            true
+        );
+        $this->MaintainIPSViewHTMLVariable(
+            'IPSViewMonthlyReportHtml',
+            $this->Translate('IPSView monthly air quality report'),
+            1050,
+            $enabled
+                ? $this->buildAirQualityReportHtml('monthly', [
+                    'message' => $this->Translate('The monthly report has not been generated yet.')
+                ], true)
+                : '',
+            true
+        );
+    }
+
+    /**
+     * updateReportHtmlVariables
+     *
+     * Schreibt einen Bericht in die native Symcon-Variable und die optionale IPSView-Variable.
+     *
+     * Rendert den fachlichen Bericht ohne zusätzlichen API-Abruf für beide Zielsysteme und aktualisiert die
+     * IPSView-Variable nur bei aktivierter optionaler Ausgabe.
+     *
+     * @param string $reportType Typ des Luftqualitätsberichts
+     * @param array<string,mixed> $report Aufbereitete Berichtsdaten oder Platzhaltermeldung
+     *
+     * @return void Kein Rückgabewert
+     */
+    private function updateReportHtmlVariables(string $reportType, array $report): void
+    {
+        $nativeIdent = $reportType === 'monthly' ? 'MonthlyReportHtml' : 'DailyReportHtml';
+        $ipsViewIdent = $reportType === 'monthly' ? 'IPSViewMonthlyReportHtml' : 'IPSViewDailyReportHtml';
+
+        $this->SetValue($nativeIdent, $this->buildAirQualityReportHtml($reportType, $report, false));
+        if ($this->IsIPSViewHTMLPageEnabled()) {
+            $this->UpdateIPSViewHTMLVariable(
+                $ipsViewIdent,
+                $this->buildAirQualityReportHtml($reportType, $report, true)
+            );
+        }
+    }
+
+    /**
      * synchronizeReportConfiguration
      *
      * Synchronisiert die Berichtskonfiguration.
@@ -1380,10 +1481,10 @@ class OpenLMNBUebersicht extends IPSModuleStrict
 
         if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
             $message = $this->Translate('Daily and monthly reports are disabled in the instance configuration.');
-            $this->SetValue('DailyReportHtml', $this->buildAirQualityReportHtml('daily', ['message' => $message]));
+            $this->updateReportHtmlVariables('daily', ['message' => $message]);
             $this->SetValue('DailyReportPeriodStart', 0);
             $this->SetValue('DailyReportGeneratedAt', 0);
-            $this->SetValue('MonthlyReportHtml', $this->buildAirQualityReportHtml('monthly', ['message' => $message]));
+            $this->updateReportHtmlVariables('monthly', ['message' => $message]);
             $this->SetValue('MonthlyReportPeriodStart', 0);
             $this->SetValue('MonthlyReportGeneratedAt', 0);
             $this->WriteAttributeString('DailyReportKey', '');
@@ -1435,7 +1536,7 @@ class OpenLMNBUebersicht extends IPSModuleStrict
                 try {
                     $report = $this->buildAirQualityReportSummary('daily', $start, $end, $activeStations);
                     $this->writeReportData('daily', $report);
-                    $this->SetValue('DailyReportHtml', $this->buildAirQualityReportHtml('daily', $report));
+                    $this->updateReportHtmlVariables('daily', $report);
                     $this->SetValue('DailyReportPeriodStart', $start->getTimestamp());
                     $this->SetValue('DailyReportGeneratedAt', time());
                     $this->WriteAttributeString('DailyReportKey', $key);
@@ -1445,12 +1546,9 @@ class OpenLMNBUebersicht extends IPSModuleStrict
                 }
             }
         } else {
-            $this->SetValue(
-                'DailyReportHtml',
-                $this->buildAirQualityReportHtml('daily', [
-                    'message' => $this->Translate('The daily report is disabled in the instance configuration.')
-                ])
-            );
+            $this->updateReportHtmlVariables('daily', [
+                'message' => $this->Translate('The daily report is disabled in the instance configuration.')
+            ]);
             $this->SetValue('DailyReportPeriodStart', 0);
             $this->SetValue('DailyReportGeneratedAt', 0);
             $this->WriteAttributeString('DailyReportKey', '');
@@ -1466,7 +1564,7 @@ class OpenLMNBUebersicht extends IPSModuleStrict
                 try {
                     $report = $this->buildAirQualityReportSummary('monthly', $start, $end, $activeStations);
                     $this->writeReportData('monthly', $report);
-                    $this->SetValue('MonthlyReportHtml', $this->buildAirQualityReportHtml('monthly', $report));
+                    $this->updateReportHtmlVariables('monthly', $report);
                     $this->SetValue('MonthlyReportPeriodStart', $start->getTimestamp());
                     $this->SetValue('MonthlyReportGeneratedAt', time());
                     $this->WriteAttributeString('MonthlyReportKey', $key);
@@ -1476,12 +1574,9 @@ class OpenLMNBUebersicht extends IPSModuleStrict
                 }
             }
         } else {
-            $this->SetValue(
-                'MonthlyReportHtml',
-                $this->buildAirQualityReportHtml('monthly', [
-                    'message' => $this->Translate('The monthly report is disabled in the instance configuration.')
-                ])
-            );
+            $this->updateReportHtmlVariables('monthly', [
+                'message' => $this->Translate('The monthly report is disabled in the instance configuration.')
+            ]);
             $this->SetValue('MonthlyReportPeriodStart', 0);
             $this->SetValue('MonthlyReportGeneratedAt', 0);
             $this->WriteAttributeString('MonthlyReportKey', '');
@@ -1955,16 +2050,34 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         $this->SetValue('AlertCount', $summary['alertCount']);
         $this->SetValue('AlertDetails', $summary['alertDetails']);
         $this->SetValue('AlertHtml', $summary['alertHtml']);
+        if ($this->IsIPSViewHTMLPageEnabled()) {
+            $this->UpdateIPSViewHTMLVariable('IPSViewAlertHtml', $summary['ipsViewAlertHtml']);
+        }
         $this->SetValue('ExceedanceStations', $summary['exceedanceStations']);
         $this->SetValue('ExceedanceSeries', $summary['exceedanceSeries']);
         $this->SetValue('ExceededAllowedCounts', $summary['exceededAllowedCounts']);
         $this->SetValue('ExceedanceDetails', $summary['exceedanceDetails']);
         $this->SetValue('ExceededAllowedCountDetails', $summary['exceededAllowedCountDetails']);
         $this->SetValue('ExceedanceHtml', $summary['exceedanceHtml']);
+        if ($this->IsIPSViewHTMLPageEnabled()) {
+            $this->UpdateIPSViewHTMLVariable('IPSViewExceedanceHtml', $summary['ipsViewExceedanceHtml']);
+        }
         $this->SetValue('ExceedanceDataTime', $summary['exceedanceDataTime']);
         $this->SetValue('PollutantComparisonHtml', $summary['pollutantComparisonHtml']);
+        if ($this->IsIPSViewHTMLPageEnabled()) {
+            $this->UpdateIPSViewHTMLVariable(
+                'IPSViewPollutantComparisonHtml',
+                $summary['ipsViewPollutantComparisonHtml']
+            );
+        }
         $this->SetValue('PollutantComparisonDataTime', $summary['pollutantComparisonDataTime']);
         $this->SetValue('ComponentCatalogHtml', $summary['componentCatalogHtml']);
+        if ($this->IsIPSViewHTMLPageEnabled()) {
+            $this->UpdateIPSViewHTMLVariable(
+                'IPSViewComponentCatalogHtml',
+                $summary['ipsViewComponentCatalogHtml']
+            );
+        }
         $this->SetValue('ComponentCatalogDataTime', $summary['componentCatalogDataTime']);
     }
 
@@ -2268,11 +2381,12 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         }
 
         return [
-            'alertCount'   => count($details),
-            'alertDetails' => $details !== []
+            'alertCount'       => count($details),
+            'alertDetails'     => $details !== []
                 ? implode(PHP_EOL . PHP_EOL, $details)
                 : $this->Translate('No current notices.'),
-            'alertHtml'    => $this->buildAlertHtml($htmlAlerts)
+            'alertHtml'        => $this->buildAlertHtml($htmlAlerts, false),
+            'ipsViewAlertHtml' => $this->IsIPSViewHTMLPageEnabled() ? $this->buildAlertHtml($htmlAlerts, true) : ''
         ];
     }
 
@@ -2470,8 +2584,16 @@ class OpenLMNBUebersicht extends IPSModuleStrict
                 $records,
                 count($stationCodes),
                 count($details),
-                count($exceededDetails)
+                count($exceededDetails),
+                false
             ),
+            'ipsViewExceedanceHtml'       => $this->IsIPSViewHTMLPageEnabled() ? $this->buildExceedanceHtml(
+                $records,
+                count($stationCodes),
+                count($details),
+                count($exceededDetails),
+                true
+            ) : '',
             'exceedanceDataTime'          => $exceedanceDataTime,
             'exceedanceWarningRecords'    => $records
         ];
@@ -2550,8 +2672,15 @@ class OpenLMNBUebersicht extends IPSModuleStrict
             'pollutantComparisonHtml'        => $this->buildPollutantComparisonHtml(
                 $sections,
                 array_values(array_unique($unavailableComponents)),
-                count($selectedComponents)
+                count($selectedComponents),
+                false
             ),
+            'ipsViewPollutantComparisonHtml' => $this->IsIPSViewHTMLPageEnabled() ? $this->buildPollutantComparisonHtml(
+                $sections,
+                array_values(array_unique($unavailableComponents)),
+                count($selectedComponents),
+                true
+            ) : '',
             'pollutantComparisonDataTime'    => $latestTimestamp,
             'comparisonSelectedComponents'   => count($selectedComponents),
             'comparisonAvailableComponents'  => count($sections),
@@ -2586,11 +2715,12 @@ class OpenLMNBUebersicht extends IPSModuleStrict
         }
 
         return [
-            'componentCatalogHtml'     => $this->buildComponentCatalogHtml($catalog),
-            'componentCatalogDataTime' => $catalog === [] ? 0 : time(),
-            'catalogCoreCount'         => count($catalog),
-            'catalogSeriesCount'       => $seriesCount,
-            'catalogPeriodCount'       => count($periods)
+            'componentCatalogHtml'        => $this->buildComponentCatalogHtml($catalog, false),
+            'ipsViewComponentCatalogHtml' => $this->IsIPSViewHTMLPageEnabled() ? $this->buildComponentCatalogHtml($catalog, true) : '',
+            'componentCatalogDataTime'     => $catalog === [] ? 0 : time(),
+            'catalogCoreCount'             => count($catalog),
+            'catalogSeriesCount'           => $seriesCount,
+            'catalogPeriodCount'           => count($periods)
         ];
     }
 

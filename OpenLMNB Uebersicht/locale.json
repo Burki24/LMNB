@@ -281,8 +281,15 @@
             "Unavailable pollutants": "Nicht verfügbare Schadstoffe",
             "LQI": "LQI",
             "LQI rating": "LQI-Bewertung",
-            "All overview, comparison, catalog and report Web Content pages use the shared IPSView style.": "Alle Übersichts-, Vergleichs-, Katalog- und Berichtsseiten als Webinhalt verwenden den gemeinsamen IPSView-Stil.",
-            "In IPSView, use an HTML-Box with the client browser renderer so JavaScript and responsive layout are available.": "Verwenden Sie in IPSView eine HTML-Box mit dem Renderer „Browser des Clients“, damit JavaScript und das responsive Layout verfügbar sind."
+            "In IPSView, use an HTML-Box with the client browser renderer so JavaScript and responsive layout are available.": "Verwenden Sie in IPSView eine HTML-Box mit dem Renderer „Browser des Clients“, damit JavaScript und das responsive Layout verfügbar sind.",
+            "The existing overview, comparison, catalog and report Web Content variables use the native Symcon design. Optional IPSView variables are created separately and use the shared IPSView style.": "Die vorhandenen Webinhalt-Variablen für Übersicht, Vergleich, Katalog und Berichte verwenden das native Symcon-Design. Optionale IPSView-Variablen werden getrennt angelegt und verwenden den gemeinsamen IPSView-Stil.",
+            "When enabled, separate IPSView variables are created for notices, exceedances, pollutant comparisons, the component catalog and reports. The existing Web Content variables keep the native Symcon design.": "Bei Aktivierung werden getrennte IPSView-Variablen für Meldungen, Überschreitungen, Schadstoffvergleich, Komponentenkatalog und Berichte angelegt. Die vorhandenen Webinhalt-Variablen behalten das native Symcon-Design.",
+            "IPSView notice overview": "IPSView-Meldungsübersicht",
+            "IPSView exceedance overview": "IPSView-Überschreitungsübersicht",
+            "IPSView Berlin-wide pollutant comparison": "IPSView – Berlinweiter Schadstoffvergleich",
+            "IPSView component and pollutant catalog": "IPSView – Komponenten- und Schadstoffkatalog",
+            "IPSView daily air quality report": "IPSView – Tagesbericht Luftqualität",
+            "IPSView monthly air quality report": "IPSView – Monatsbericht Luftqualität"
         }
     }
 }

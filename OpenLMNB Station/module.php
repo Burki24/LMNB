@@ -277,6 +277,7 @@ class OpenLMNBStation extends IPSModuleStrict
         $this->RegisterPropertyString('HistoryPreset', 'lastweek');
         $this->RegisterPropertyInteger('HistoryUpdateInterval', 60);
         $this->RegisterPropertyString('HistoryComponents', '[]');
+        $this->RegisterIPSViewHTMLPageProperties();
         $this->RegisterIPSViewStyleProperties();
 
         $this->RegisterAttributeString('StationMetadata', '{}');
@@ -363,7 +364,7 @@ class OpenLMNBStation extends IPSModuleStrict
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
         if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
-            $this->refreshStandaloneVisualizationPages();
+            $this->refreshIPSViewVisualizationPages();
 
             return;
         }
@@ -429,6 +430,7 @@ class OpenLMNBStation extends IPSModuleStrict
         // before the deferred parent initialization may have completed.
         // Register the base variables immediately and show placeholders until
         // station metadata is available.
+        $this->maintainIPSViewVariables();
         $this->maintainVariables([]);
         $this->maintainHistoryVariables();
         $this->refreshHistoryHtmlDocument();
@@ -695,6 +697,12 @@ class OpenLMNBStation extends IPSModuleStrict
         }
 
         if (isset($form['elements']) && is_array($form['elements'])) {
+            $this->InsertIPSViewHTMLPageFormItems(
+                $form['elements'],
+                description: $this->Translate(
+                    'When enabled, separate IPSView variables are created for station information and historical measurement trends. The existing Web Content variables keep the native Symcon design.'
+                )
+            );
             $this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');
         }
 
@@ -1065,9 +1073,17 @@ class OpenLMNBStation extends IPSModuleStrict
 
             $rows = $this->normalizeHistoryRows($data);
             $series = $this->buildHistorySeries($rows, $historyComponents, $preset['period']);
-            $html = $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey);
 
-            $this->SetValue('HistoryHtml', $html);
+            $this->SetValue(
+                'HistoryHtml',
+                $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey, false)
+            );
+            if ($this->IsIPSViewHTMLPageEnabled()) {
+                $this->UpdateIPSViewHTMLVariable(
+                    'IPSViewHistoryHtml',
+                    $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey, true)
+                );
+            }
             $this->SetValue('HistoryLastUpdate', time());
             $this->writeHistoryVisualizationCache($presetKey, $preset, $historyComponents, $series);
             $this->pushHistoryVisualizationUpdate();
@@ -2437,8 +2453,11 @@ class OpenLMNBStation extends IPSModuleStrict
         if ($created) {
             $this->SetValue(
                 'StationInfoHtml',
-                $this->buildStationInformationPlaceholderHtml(
-                    $this->Translate('Station information has not been loaded yet.')
+                $this->renderStationInformationDocument(
+                    $this->buildStationInformationPlaceholderContent(
+                        $this->Translate('Station information has not been loaded yet.')
+                    ),
+                    false
                 )
             );
         }
@@ -2461,6 +2480,44 @@ class OpenLMNBStation extends IPSModuleStrict
         }
 
         $this->refreshStationInformationHtml();
+    }
+
+    /**
+     * maintainIPSViewVariables
+     *
+     * Pflegt die optionalen, getrennten IPSView-Webinhalte der Stationsinstanz.
+     *
+     * Die vorhandenen Variablen StationInfoHtml und HistoryHtml bleiben native Symcon-Ausgaben. Bei aktivierter
+     * IPSView-Ausgabe werden zusätzliche WebContent-Variablen mit eigenständig gerendertem IPSView-Stil angelegt.
+     *
+     * @return void Kein Rückgabewert
+     */
+    private function maintainIPSViewVariables(): void
+    {
+        $stationPlaceholder = $this->buildStationInformationPlaceholderContent(
+            $this->Translate('Station information has not been loaded yet.')
+        );
+
+        $enabled = $this->IsIPSViewHTMLPageEnabled();
+        $this->MaintainIPSViewHTMLVariable(
+            'IPSViewStationInfoHtml',
+            $this->Translate('IPSView station information'),
+            1000,
+            $enabled ? $this->renderStationInformationDocument($stationPlaceholder, true) : '',
+            true
+        );
+        $this->MaintainIPSViewHTMLVariable(
+            'IPSViewHistoryHtml',
+            $this->Translate('IPSView historical measurement trends'),
+            1010,
+            $enabled
+                ? $this->buildHistoryEmptyHtml(
+                    $this->Translate('Historical data has not been loaded yet.'),
+                    true
+                )
+                : '',
+            true
+        );
     }
 
     /**

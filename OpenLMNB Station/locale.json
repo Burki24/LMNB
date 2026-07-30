@@ -217,8 +217,11 @@
             "Measurement period": "Messperiode",
             "Value": "Messwert",
             "The CSV export could not be created.": "Der CSV-Export konnte nicht erstellt werden.",
-            "The station information and historical Web Content pages use the shared IPSView style. The native history tile follows the Symcon visualization automatically.": "Die Stationsinformationen und historischen Webinhalt-Seiten verwenden den gemeinsamen IPSView-Stil. Die native Historienkachel passt sich automatisch an die Symcon-Visualisierung an.",
-            "In IPSView, use an HTML-Box with the client browser renderer so JavaScript and responsive layout are available.": "Verwenden Sie in IPSView eine HTML-Box mit dem Renderer „Browser des Clients“, damit JavaScript und das responsive Layout verfügbar sind."
+            "In IPSView, use an HTML-Box with the client browser renderer so JavaScript and responsive layout are available.": "Verwenden Sie in IPSView eine HTML-Box mit dem Renderer „Browser des Clients“, damit JavaScript und das responsive Layout verfügbar sind.",
+            "The existing station information and history Web Content variables use the native Symcon design. Optional IPSView variables are created separately and use the shared IPSView style.": "Die vorhandenen Webinhalt-Variablen für Stationsinformationen und Historie verwenden das native Symcon-Design. Optionale IPSView-Variablen werden getrennt angelegt und verwenden den gemeinsamen IPSView-Stil.",
+            "When enabled, separate IPSView variables are created for station information and historical measurement trends. The existing Web Content variables keep the native Symcon design.": "Bei Aktivierung werden getrennte IPSView-Variablen für Stationsinformationen und historische Messwertverläufe angelegt. Die vorhandenen Webinhalt-Variablen behalten das native Symcon-Design.",
+            "IPSView station information": "IPSView-Stationsinformationen",
+            "IPSView historical measurement trends": "IPSView – Historische Messwertverläufe"
         }
     }
 }

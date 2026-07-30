@@ -36,7 +36,24 @@ final class ReportRendererFixture
      */
     public function render(array $report): string
     {
-        return $this->buildAirQualityReportHtml('daily', $report);
+        return $this->buildAirQualityReportHtml('daily', $report, true);
+    }
+
+    /**
+     * renderNative
+     *
+     * Rendert denselben Bericht mit dem nativen Symcon-Farbschema.
+     *
+     * Prüft damit, dass die produktive Dokumenterzeugung ohne IPSView-Stilvariablen einen eigenständigen nativen
+     * Webinhalt erzeugt.
+     *
+     * @param array $report Aufbereitete Berichtsdaten
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    public function renderNative(array $report): string
+    {
+        return $this->buildAirQualityReportHtml('daily', $report, false);
     }
 
     /**
@@ -107,6 +124,21 @@ final class ReportRendererFixture
     }
 
     /**
+     * VisualizationThemeCSS
+     *
+     * Liefert repräsentative native Symcon-Stilvariablen für den Regressionstest.
+     *
+     * Stellt den produktiven Theme-Helper im isolierten Renderer-Test nach, damit auch die native Ausgabe vollständig
+     * geprüft werden kann.
+     *
+     * @return string CSS-Variablenblock der nativen Testdarstellung
+     */
+    private function VisualizationThemeCSS(): string
+    {
+        return ':root{--symc-background:#fff;--symc-text:#202124;}';
+    }
+
+    /**
      * IPSViewStyleRootFontSize
      *
      * Liefert eine deterministische Schriftgröße für den isolierten Renderer-Test.
@@ -143,7 +175,7 @@ $fixture = new ReportRendererFixture();
 $start = (new DateTimeImmutable('2026-07-22 00:00:00', new DateTimeZone('Europe/Berlin')))->getTimestamp();
 $end = (new DateTimeImmutable('2026-07-22 23:59:59', new DateTimeZone('Europe/Berlin')))->getTimestamp();
 
-$html = $fixture->render([
+$report = [
     'start'                 => $start,
     'end'                   => $end,
     'generatedAt'           => $end + 3600,
@@ -176,7 +208,10 @@ $html = $fixture->render([
             ['timestamp' => $end - 3600, 'value' => 3]
         ]
     ]
-]);
+];
+
+$html = $fixture->render($report);
+$nativeHtml = $fixture->renderNative($report);
 
 $markers = [
     'Daily report',
@@ -198,6 +233,22 @@ foreach ($markers as $marker) {
         fwrite(STDERR, "Missing report renderer marker: {$marker}\n");
         exit(1);
     }
+}
+
+foreach ([
+    '"mode":"symcon"',
+    '--symc-background',
+    'openlmnb-symcon-page'
+] as $marker) {
+    if (!str_contains($nativeHtml, $marker)) {
+        fwrite(STDERR, "Missing native report renderer marker: {$marker}\n");
+        exit(1);
+    }
+}
+
+if (str_contains($nativeHtml, '--ipsview-background:#fff')) {
+    fwrite(STDERR, "Native report unexpectedly contains IPSView style variables.\n");
+    exit(1);
 }
 
 $placeholder = $fixture->render(['message' => 'No data']);

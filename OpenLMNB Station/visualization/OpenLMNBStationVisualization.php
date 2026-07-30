@@ -42,16 +42,16 @@ trait OpenLMNBStationVisualization
     /**
      * refreshStationInformationHtml
      *
-     * Aktualisiert die Stationsinformationskarte.
+     * Aktualisiert die native Stationsinformationskarte und die optionale IPSView-Seite.
      *
-     * Rendert die Karte aus den aktuell zwischengespeicherten Metadaten und Messzuständen und schreibt das Ergebnis in
-     * StationInfoHtml.
+     * Der fachliche Inhalt wird einmal aus dem aktuellen Cache erzeugt und anschließend mit dem nativen Symcon-Theme
+     * sowie – sofern aktiviert – mit dem gemeinsamen IPSView-Stil gerendert.
      *
      * @return void Kein Rückgabewert
      */
     private function refreshStationInformationHtml(): void
     {
-        if (!$this->VariableExists('StationInfoHtml')) {
+        if (!$this->VariableExists('StationInfoHtml') && !$this->VariableExists('IPSViewStationInfoHtml')) {
             return;
         }
 
@@ -64,23 +64,33 @@ trait OpenLMNBStationVisualization
             || !is_string($cachedStationCode)
             || strcasecmp($cachedStationCode, $configuredStationCode) !== 0
         ) {
-            $html = $this->buildStationInformationPlaceholderHtml(
+            $content = $this->buildStationInformationPlaceholderContent(
                 $this->Translate('Station information has not been loaded yet.')
             );
         } else {
-            $html = $this->buildStationInformationHtml(
+            $content = $this->buildStationInformationContent(
                 $station,
                 $this->readCachedComponentDefinitions()
             );
         }
 
-        if ($this->GetStringVariableValueByIdent('StationInfoHtml') !== $html) {
-            $this->SetValue('StationInfoHtml', $html);
+        if ($this->VariableExists('StationInfoHtml')) {
+            $html = $this->renderStationInformationDocument($content, false);
+            if ($this->GetStringVariableValueByIdent('StationInfoHtml') !== $html) {
+                $this->SetValue('StationInfoHtml', $html);
+            }
+        }
+
+        if ($this->IsIPSViewHTMLPageEnabled()) {
+            $this->UpdateIPSViewHTMLVariable(
+                'IPSViewStationInfoHtml',
+                $this->renderStationInformationDocument($content, true)
+            );
         }
     }
 
     /**
-     * buildStationInformationPlaceholderHtml
+     * buildStationInformationPlaceholderContent
      *
      * Erstellt den Platzhalter der Stationsinformationskarte.
      *
@@ -91,18 +101,18 @@ trait OpenLMNBStationVisualization
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
-    private function buildStationInformationPlaceholderHtml(string $message): string
+    private function buildStationInformationPlaceholderContent(string $message): string
     {
         $content = '<main class="openlmnb-station-info"><section class="openlmnb-info-card openlmnb-info-empty">'
             . '<h1>' . $this->escapeHtml($this->Translate('Station information')) . '</h1>'
             . '<p>' . $this->escapeHtml($message) . '</p>'
             . '</section></main>';
 
-        return $this->renderStationInformationDocument($content);
+        return $content;
     }
 
     /**
-     * buildStationInformationHtml
+     * buildStationInformationContent
      *
      * Erstellt die Stationsinformationskarte.
      *
@@ -113,7 +123,7 @@ trait OpenLMNBStationVisualization
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
-    private function buildStationInformationHtml(array $station, array $componentDefinitions): string
+    private function buildStationInformationContent(array $station, array $componentDefinitions): string
     {
         $stationName = $this->stringValue(
             $station['name'] ?? null,
@@ -234,7 +244,7 @@ trait OpenLMNBStationVisualization
             . '</p></div></div><div class="openlmnb-monitoring-grid">' . $selectedStatusCards . '</div></section>'
             . '</main>';
 
-        return $this->renderStationInformationDocument($content);
+        return $content;
     }
 
     /**
@@ -697,6 +707,7 @@ trait OpenLMNBStationVisualization
      * @param array<string, list<array{timestamp: int, value: float}>> $series Aufbereitete Messreihe beziehungsweise Liste von Messreihen
      * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset Definition des ausgewählten Zeitraums
      * @param string $presetKey Schlüssel des ausgewählten Zeitraums
+     * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
@@ -705,10 +716,12 @@ trait OpenLMNBStationVisualization
         array $components,
         array $series,
         array $preset,
-        string $presetKey
+        string $presetKey,
+        bool $ipsView = false
     ): string {
         return $this->buildHistoryWebContentDocument(
-            $this->buildHistoryContent($station, $components, $series, $preset, $presetKey, true)
+            $this->buildHistoryContent($station, $components, $series, $preset, $presetKey, true),
+            $ipsView
         );
     }
 
@@ -723,13 +736,23 @@ trait OpenLMNBStationVisualization
      */
     private function refreshHistoryHtmlDocument(): void
     {
-        if (!$this->VariableExists('HistoryHtml')) {
+        if (!$this->VariableExists('HistoryHtml') && !$this->VariableExists('IPSViewHistoryHtml')) {
             return;
         }
 
-        $html = $this->buildHistoryWebContentDocument($this->buildHistoryVisualizationContent());
-        if ($this->GetStringVariableValueByIdent('HistoryHtml') !== $html) {
-            $this->SetValue('HistoryHtml', $html);
+        $content = $this->buildHistoryVisualizationContent();
+        if ($this->VariableExists('HistoryHtml')) {
+            $html = $this->buildHistoryWebContentDocument($content, false);
+            if ($this->GetStringVariableValueByIdent('HistoryHtml') !== $html) {
+                $this->SetValue('HistoryHtml', $html);
+            }
+        }
+
+        if ($this->IsIPSViewHTMLPageEnabled()) {
+            $this->UpdateIPSViewHTMLVariable(
+                'IPSViewHistoryHtml',
+                $this->buildHistoryWebContentDocument($content, true)
+            );
         }
     }
 
@@ -1441,10 +1464,11 @@ trait OpenLMNBStationVisualization
      * sind.
      *
      * @param string $message Text der Meldung oder Fehlermeldung
+     * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
-    private function buildHistoryEmptyHtml(string $message): string
+    private function buildHistoryEmptyHtml(string $message, bool $ipsView = false): string
     {
         $presetKey = $this->selectedHistoryPresetKey();
         $preset = $this->historyPreset($presetKey);
@@ -1455,7 +1479,8 @@ trait OpenLMNBStationVisualization
                 $preset,
                 $presetKey,
                 $message
-            )
+            ),
+            $ipsView
         );
     }
 
@@ -1468,20 +1493,23 @@ trait OpenLMNBStationVisualization
      * Verlaufsinhalt zu einem eigenständigen Webinhalt.
      *
      * @param string $content Zu verarbeitender Inhalt
+     * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
-    private function buildHistoryWebContentDocument(string $content): string
+    private function buildHistoryWebContentDocument(string $content, bool $ipsView = false): string
     {
-        return $this->RenderVisualizationHTMLPage(true, [
+        $configuration = [
             'templateAsset' => 'history.html',
             'styleAsset'    => 'history.css',
             'scriptAsset'   => 'history.js',
             'language'      => 'de',
-            'classes'       => ['ipsview-mode', 'openlmnb-history-page', 'openlmnb-ipsview-page'],
-            'rootFontSize'  => $this->IPSViewStyleRootFontSize(),
+            'classes'       => [
+                $ipsView ? 'ipsview-mode' : 'symcon-mode',
+                'openlmnb-history-page',
+                $ipsView ? 'openlmnb-ipsview-page' : 'openlmnb-symcon-page'
+            ],
             'title'         => $this->Translate('Historical measurement trends'),
-            'ipsViewStyle'  => $this->IPSViewStyleCSSVariables(':root'),
             'state'         => ['html' => $content],
             'runtime'       => [
                 'hookUrl' => $this->historyHookUrl(),
@@ -1494,7 +1522,16 @@ trait OpenLMNBStationVisualization
                 '{{HISTORY_CONTAINER_CLASS}}' => 'openlmnb-history-web-content',
                 '{{INITIAL_CONTENT}}'         => $content
             ]
-        ]);
+        ];
+
+        if ($ipsView) {
+            $configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize();
+            $configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root');
+        } else {
+            $configuration['visualizationTheme'] = $this->VisualizationThemeCSS();
+        }
+
+        return $this->RenderVisualizationHTMLPage($ipsView, $configuration);
     }
 
     /**
@@ -1506,20 +1543,23 @@ trait OpenLMNBStationVisualization
      * HTML-Seitenvertrag.
      *
      * @param string $content Bereits sicher aufbereiteter Inhalt der Stationsinformation
+     * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
      *
      * @return string Vollständig gerendertes HTML-Dokument
      */
-    private function renderStationInformationDocument(string $content): string
+    private function renderStationInformationDocument(string $content, bool $ipsView = false): string
     {
-        return $this->RenderVisualizationHTMLPage(true, [
+        $configuration = [
             'templateAsset' => 'station-info.html',
             'styleAsset'    => 'station-info.css',
             'scriptAsset'   => 'station-info.js',
             'language'      => 'de',
-            'classes'       => ['ipsview-mode', 'openlmnb-station-info-page', 'openlmnb-ipsview-page'],
-            'rootFontSize'  => $this->IPSViewStyleRootFontSize(),
+            'classes'       => [
+                $ipsView ? 'ipsview-mode' : 'symcon-mode',
+                'openlmnb-station-info-page',
+                $ipsView ? 'openlmnb-ipsview-page' : 'openlmnb-symcon-page'
+            ],
             'title'         => $this->Translate('Station information'),
-            'ipsViewStyle'  => $this->IPSViewStyleCSSVariables(':root'),
             'state'         => null,
             'runtime'       => null,
             'translations'  => [],
@@ -1527,21 +1567,34 @@ trait OpenLMNBStationVisualization
             'replacements'  => [
                 '{{INITIAL_CONTENT}}' => $content
             ]
-        ]);
+        ];
+
+        if ($ipsView) {
+            $configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize();
+            $configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root');
+        } else {
+            $configuration['visualizationTheme'] = $this->VisualizationThemeCSS();
+        }
+
+        return $this->RenderVisualizationHTMLPage($ipsView, $configuration);
     }
 
     /**
-     * refreshStandaloneVisualizationPages
+     * refreshIPSViewVisualizationPages
      *
-     * Aktualisiert alle eigenständigen HTML-Seiten der Stationsinstanz.
+     * Aktualisiert die optionalen IPSView-Seiten der Stationsinstanz.
      *
      * Rendert Stationsinformationen und historischen Verlauf nach Änderungen an der gemeinsamen IPSView-Stilquelle
      * erneut, ohne Messdaten neu von der API anzufordern.
      *
      * @return void Kein Rückgabewert
      */
-    private function refreshStandaloneVisualizationPages(): void
+    private function refreshIPSViewVisualizationPages(): void
     {
+        if (!$this->IsIPSViewHTMLPageEnabled()) {
+            return;
+        }
+
         $this->refreshStationInformationHtml();
         $this->refreshHistoryHtmlDocument();
     }

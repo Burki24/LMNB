@@ -12,10 +12,11 @@ trait OpenLMNBOverviewVisualization
      * Rendert Katalogeinträge, Metadaten und Statusgruppen als responsive, Theme-fähige Webinhalt-Darstellung.
      *
      * @param array<string, array{ core: string, formula: string, name: string, description: string, units: array<string, true>, periods: array<string, true>, series: array<string, array{code: string, period: string, unit: string}>, activity: int }> $catalog Aufbereiteter Komponenten- und Schadstoffkatalog
+     * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
-    private function buildComponentCatalogHtml(array $catalog): string
+    private function buildComponentCatalogHtml(array $catalog, bool $ipsView = false): string
     {
         $seriesCount = 0;
         $periods = [];
@@ -110,7 +111,8 @@ trait OpenLMNBOverviewVisualization
             . $metrics
             . $content
             . '</section>',
-            $this->Translate('Component and pollutant catalog')
+            $this->Translate('Component and pollutant catalog'),
+            $ipsView
         );
     }
 
@@ -254,13 +256,15 @@ trait OpenLMNBOverviewVisualization
      * @param list<array{ core: string, caption: string, unit: string, digits: int, records: list<array{stationCode: string, station: string, value: float, timestamp: int}>, mean: float, maximum: float, minimum: float }> $sections Aufbereitete Abschnitte des Schadstoffvergleichs
      * @param list<string> $unavailableComponents Schadstoffe ohne verwertbare Vergleichsdaten
      * @param int $selectedComponentCount Anzahl der für den Vergleich ausgewählten Schadstoffe
+     * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     private function buildPollutantComparisonHtml(
         array $sections,
         array $unavailableComponents,
-        int $selectedComponentCount
+        int $selectedComponentCount,
+        bool $ipsView = false
     ): string {
         $explanation = sprintf(
             '<div class="openlmnb-explainer"><strong>%s</strong><p>%s</p><p class="openlmnb-muted">%s</p></div>',
@@ -380,7 +384,8 @@ trait OpenLMNBOverviewVisualization
             . $unavailable
             . $content
             . '</section>',
-            $this->Translate('Berlin-wide pollutant comparison')
+            $this->Translate('Berlin-wide pollutant comparison'),
+            $ipsView
         );
     }
 
@@ -536,10 +541,11 @@ trait OpenLMNBOverviewVisualization
      * Rendert veröffentlichte OpenLMNB-Hinweise mit Schweregrad, Titel und Beschreibung als responsive Karten.
      *
      * @param list<array{level: string, levelCaption: string, title: string, summary: string, body: string}> $alerts Aufbereitete Liste der aktuellen Meldungen
+     * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
-    private function buildAlertHtml(array $alerts): string
+    private function buildAlertHtml(array $alerts, bool $ipsView = false): string
     {
         $count = count($alerts);
         $content = '';
@@ -616,7 +622,8 @@ trait OpenLMNBOverviewVisualization
             . '</header>'
             . $content
             . '</section>',
-            $this->Translate('Notice overview')
+            $this->Translate('Notice overview'),
+            $ipsView
         );
     }
 
@@ -631,6 +638,7 @@ trait OpenLMNBOverviewVisualization
      * @param int $stationCount Anzahl der ausgewerteten Stationen
      * @param int $seriesCount Anzahl der ausgewerteten Messreihen
      * @param int $exceededCount Anzahl der bereits überschrittenen Grenzwertdefinitionen
+     * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
@@ -638,7 +646,8 @@ trait OpenLMNBOverviewVisualization
         array $records,
         int $stationCount,
         int $seriesCount,
-        int $exceededCount
+        int $exceededCount,
+        bool $ipsView = false
     ): string {
         $metrics = sprintf(
             '<div class="openlmnb-metrics">'
@@ -830,7 +839,8 @@ trait OpenLMNBOverviewVisualization
             . $metrics
             . $content
             . '</section>',
-            $this->Translate('Exceedance overview')
+            $this->Translate('Exceedance overview'),
+            $ipsView
         );
     }
 
@@ -871,10 +881,11 @@ trait OpenLMNBOverviewVisualization
      *
      * @param string $reportType Typ des Luftqualitätsberichts
      * @param array<string, mixed> $report Aufbereitete Berichtsdaten
+     * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
-    private function buildAirQualityReportHtml(string $reportType, array $report): string
+    private function buildAirQualityReportHtml(string $reportType, array $report, bool $ipsView = false): string
     {
         $isMonthly = $reportType === 'monthly';
         $title = $this->Translate($isMonthly ? 'Monthly report' : 'Daily report');
@@ -919,7 +930,8 @@ trait OpenLMNBOverviewVisualization
                 . $header
                 . $content
                 . '</section>',
-                $title
+                $title,
+                $ipsView
             );
         }
 
@@ -1045,7 +1057,8 @@ trait OpenLMNBOverviewVisualization
             . $componentsHtml
             . $footer
             . '</section>',
-            $title
+            $title,
+            $ipsView
         );
     }
 
@@ -1255,20 +1268,23 @@ trait OpenLMNBOverviewVisualization
      *
      * @param string $content Bereits sicher aufbereiteter Inhalt der jeweiligen Übersichtsseite
      * @param string $title Dokumenttitel der jeweiligen Übersichtsseite
+     * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
      *
      * @return string Vollständig gerendertes HTML-Dokument
      */
-    private function renderOverviewWebContentDocument(string $content, string $title): string
+    private function renderOverviewWebContentDocument(string $content, string $title, bool $ipsView = false): string
     {
-        return $this->RenderVisualizationHTMLPage(true, [
+        $configuration = [
             'templateAsset' => 'index.html',
             'styleAsset'    => 'web-content.css',
             'scriptAsset'   => 'app.js',
             'language'      => 'de',
-            'classes'       => ['ipsview-mode', 'openlmnb-overview-page', 'openlmnb-ipsview-page'],
-            'rootFontSize'  => $this->IPSViewStyleRootFontSize(),
+            'classes'       => [
+                $ipsView ? 'ipsview-mode' : 'symcon-mode',
+                'openlmnb-overview-page',
+                $ipsView ? 'openlmnb-ipsview-page' : 'openlmnb-symcon-page'
+            ],
             'title'         => $title,
-            'ipsViewStyle'  => $this->IPSViewStyleCSSVariables(':root'),
             'state'         => null,
             'runtime'       => null,
             'translations'  => [],
@@ -1276,44 +1292,62 @@ trait OpenLMNBOverviewVisualization
             'replacements'  => [
                 '{{CONTENT_HTML}}' => $content
             ]
-        ]);
+        ];
+
+        if ($ipsView) {
+            $configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize();
+            $configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root');
+        } else {
+            $configuration['visualizationTheme'] = $this->VisualizationThemeCSS();
+        }
+
+        return $this->RenderVisualizationHTMLPage($ipsView, $configuration);
     }
 
     /**
      * refreshOverviewVisualizationPages
      *
-     * Aktualisiert vorhandene Übersichtsseiten nach einer Stiländerung.
+     * Aktualisiert die nativen und optionalen Übersichtsseiten ohne neuen API-Abruf.
      *
-     * Extrahiert den fachlichen Inhalt aus aktuellen oder älteren Webinhalt-Dokumenten und bettet ihn ohne erneuten
-     * API-Abruf in den gemeinsamen HTML-Seitenvertrag ein.
+     * Extrahiert den fachlichen Inhalt aus aktuellen oder älteren Webinhalt-Dokumenten. Dadurch werden vorhandene
+     * Installationen beim Modulupdate unmittelbar auf das native Symcon-Theme umgestellt; aktivierte IPSView-Seiten
+     * erhalten parallel denselben Inhalt mit dem gemeinsamen IPSView-Stil.
      *
      * @return void Kein Rückgabewert
      */
     private function refreshOverviewVisualizationPages(): void
     {
         $pages = [
-            'AlertHtml'               => $this->Translate('Notice overview'),
-            'ExceedanceHtml'          => $this->Translate('Exceedance overview'),
-            'PollutantComparisonHtml' => $this->Translate('Berlin-wide pollutant comparison'),
-            'ComponentCatalogHtml'    => $this->Translate('Component and pollutant catalog'),
-            'DailyReportHtml'         => $this->Translate('Daily air quality report'),
-            'MonthlyReportHtml'       => $this->Translate('Monthly air quality report')
+            'AlertHtml'               => ['IPSViewAlertHtml', $this->Translate('Notice overview')],
+            'ExceedanceHtml'          => ['IPSViewExceedanceHtml', $this->Translate('Exceedance overview')],
+            'PollutantComparisonHtml' => ['IPSViewPollutantComparisonHtml', $this->Translate('Berlin-wide pollutant comparison')],
+            'ComponentCatalogHtml'    => ['IPSViewComponentCatalogHtml', $this->Translate('Component and pollutant catalog')],
+            'DailyReportHtml'         => ['IPSViewDailyReportHtml', $this->Translate('Daily air quality report')],
+            'MonthlyReportHtml'       => ['IPSViewMonthlyReportHtml', $this->Translate('Monthly air quality report')]
         ];
 
-        foreach ($pages as $ident => $title) {
-            if (!$this->VariableExists($ident)) {
+        foreach ($pages as $nativeIdent => [$ipsViewIdent, $title]) {
+            if (!$this->VariableExists($nativeIdent)) {
                 continue;
             }
 
-            $current = $this->GetStringVariableValueByIdent($ident);
-            $content = $this->extractOverviewVisualizationContent($current);
+            $content = $this->extractOverviewVisualizationContent(
+                $this->GetStringVariableValueByIdent($nativeIdent)
+            );
             if ($content === '') {
                 continue;
             }
 
-            $rendered = $this->renderOverviewWebContentDocument($content, $title);
-            if ($rendered !== $current) {
-                $this->SetValue($ident, $rendered);
+            $nativeHtml = $this->renderOverviewWebContentDocument($content, $title, false);
+            if ($this->GetStringVariableValueByIdent($nativeIdent) !== $nativeHtml) {
+                $this->SetValue($nativeIdent, $nativeHtml);
+            }
+
+            if ($this->IsIPSViewHTMLPageEnabled()) {
+                $this->UpdateIPSViewHTMLVariable(
+                    $ipsViewIdent,
+                    $this->renderOverviewWebContentDocument($content, $title, true)
+                );
             }
         }
     }

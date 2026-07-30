@@ -35,6 +35,7 @@ for module in ['OpenLMNB Station', 'OpenLMNB Uebersicht']:
         'use IPSViewHTMLPageHelper;',
         'use IPSViewStyleHelper;',
         'use VisualizationThemeHelper;',
+        '$this->RegisterIPSViewHTMLPageProperties();',
         '$this->RegisterIPSViewStyleProperties();',
         '$this->RegisterIPSViewStyleMediaMessages();',
     ])
@@ -49,8 +50,38 @@ for module in ['OpenLMNB Station', 'OpenLMNB Uebersicht']:
     if len(panels) != 1:
         raise SystemExit(f'{module}/form.json must contain exactly one IPSView expansion panel.')
     captions = [item.get('caption') for item in panels[0].get('items', [])]
-    if 'Configure the shared IPSView style used by the standalone HTML page.' not in captions:
-        raise SystemExit(f'{module}/form.json is missing the shared style insertion marker.')
+    for marker in [
+        'Configure optional IPSView HTML output.',
+        'Configure the shared IPSView style used by the standalone HTML page.',
+    ]:
+        if marker not in captions:
+            raise SystemExit(f'{module}/form.json is missing visualization form marker: {marker}')
+
+
+station_module = require('OpenLMNB Station/module.php', [
+    "'StationInfoHtml'",
+    "'HistoryHtml'",
+    "'IPSViewStationInfoHtml'",
+    "'IPSViewHistoryHtml'",
+    '$this->MaintainIPSViewHTMLVariable(',
+    '$this->UpdateIPSViewHTMLVariable(',
+])
+overview_module = require('OpenLMNB Uebersicht/module.php', [
+    "'AlertHtml'",
+    "'ExceedanceHtml'",
+    "'PollutantComparisonHtml'",
+    "'ComponentCatalogHtml'",
+    "'DailyReportHtml'",
+    "'MonthlyReportHtml'",
+    "'IPSViewAlertHtml'",
+    "'IPSViewExceedanceHtml'",
+    "'IPSViewPollutantComparisonHtml'",
+    "'IPSViewComponentCatalogHtml'",
+    "'IPSViewDailyReportHtml'",
+    "'IPSViewMonthlyReportHtml'",
+    '$this->MaintainIPSViewHTMLVariable(',
+    '$this->UpdateIPSViewHTMLVariable(',
+])
 
 for template in [
     'OpenLMNB Station/visualization/history.html',
@@ -63,18 +94,24 @@ for template in [
 
 station_renderer = require('OpenLMNB Station/visualization/OpenLMNBStationVisualization.php', [
     '$this->RenderVisualizationHTMLPage(false, [',
-    '$this->RenderVisualizationHTMLPage(true, [',
+    '$this->RenderVisualizationHTMLPage($ipsView, $configuration)',
     "'templateAsset'      => 'history.html'",
     "'templateAsset' => 'station-info.html'",
-    "'visualizationTheme' => $this->VisualizationThemeCSS()",
-    "'rootFontSize'  => $this->IPSViewStyleRootFontSize()",
-    "'ipsViewStyle'  => $this->IPSViewStyleCSSVariables(':root')",
+    "$configuration['visualizationTheme'] = $this->VisualizationThemeCSS()",
+    "$configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize()",
+    "$configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root')",
+    "'openlmnb-symcon-page'",
+    "'openlmnb-ipsview-page'",
 ])
 overview_renderer = require('OpenLMNB Uebersicht/visualization/OpenLMNBOverviewVisualization.php', [
-    '$this->RenderVisualizationHTMLPage(true, [',
+    '$this->RenderVisualizationHTMLPage($ipsView, $configuration)',
     "'templateAsset' => 'index.html'",
-    "'rootFontSize'  => $this->IPSViewStyleRootFontSize()",
-    "'ipsViewStyle'  => $this->IPSViewStyleCSSVariables(':root')",
+    "$configuration['visualizationTheme'] = $this->VisualizationThemeCSS()",
+    "$configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize()",
+    "$configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root')",
+    "'openlmnb-symcon-page'",
+    "'openlmnb-ipsview-page'",
+    '$this->SetValue($nativeIdent, $nativeHtml);',
 ])
 
 for source, label in [(station_renderer, 'station'), (overview_renderer, 'overview')]:

@@ -46,7 +46,7 @@ __Konfigurationsseite__:
 Name | Beschreibung
 ---- | ------------
 Aktualisierungsintervall | Zyklus der berlinweiten Aktualisierung in Minuten
-IPSView | Gemeinsame Stilquelle, Farben, Transparenz, Typografie, Rahmen und Effekte für eigenständige Webinhalt-Seiten
+IPSView | Optionale getrennte IPSView-Ausgabe sowie gemeinsame Stilquelle, Farben, Transparenz, Typografie, Rahmen und Effekte
 Tages- und Monatsberichte | Aktivierung der Berichte und früheste Erzeugungsstunde
 Berlinweiter Schadstoffvergleich | Auswahl der zu vergleichenden Schadstoffe
 LQI-Warnungen | Aktivierung und auslösende LQI-Stufe
@@ -71,13 +71,19 @@ Nicht bestimmbare Stationen | Integer | Stationen ohne abschließende LQI-Bewert
 Stationen LQI 1 bis 6 | Integer | Anzahl der Stationen je LQI-Stufe
 Letzte erfolgreiche Aktualisierung | Integer | Zeitpunkt der letzten erfolgreichen Gesamtaktualisierung
 Meldungen | Integer/String | Anzahl und Details aktueller Meldungen
-Meldungsübersicht | String | Responsive HTML-Übersicht der Meldungen
+Meldungsübersicht | String | Native HTML-Übersicht der Meldungen im Symcon-Farbschema
+IPSView-Meldungsübersicht | String | Optionale Meldungsübersicht mit IPSView-Stil
 Überschreitungen | Integer/String | Stations-, Reihen- und Detailinformationen zu Überschreitungen
-Überschreitungsübersicht | String | Responsive HTML-Auswertung der Überschreitungen
-Berlinweiter Schadstoffvergleich | String | Vergleich und Rangliste der ausgewählten Schadstoffe
-Komponenten- und Schadstoffkatalog | String | Erläuterungen, Einheiten und Messperioden
-Tagesbericht Luftqualität | String | HTML-Bericht des letzten abgeschlossenen Kalendertages
-Monatsbericht Luftqualität | String | HTML-Bericht des letzten abgeschlossenen Kalendermonats
+Überschreitungsübersicht | String | Native HTML-Auswertung der Überschreitungen im Symcon-Farbschema
+IPSView-Überschreitungsübersicht | String | Optionale Überschreitungsübersicht mit IPSView-Stil
+Berlinweiter Schadstoffvergleich | String | Nativer Vergleich und Rangliste der ausgewählten Schadstoffe
+IPSView – Berlinweiter Schadstoffvergleich | String | Optionale Vergleichsseite mit IPSView-Stil
+Komponenten- und Schadstoffkatalog | String | Native Erläuterungen, Einheiten und Messperioden
+IPSView – Komponenten- und Schadstoffkatalog | String | Optionaler Katalog mit IPSView-Stil
+Tagesbericht Luftqualität | String | Nativer HTML-Bericht des letzten abgeschlossenen Kalendertages
+IPSView – Tagesbericht Luftqualität | String | Optionaler Tagesbericht mit IPSView-Stil
+Monatsbericht Luftqualität | String | Nativer HTML-Bericht des letzten abgeschlossenen Kalendermonats
+IPSView – Monatsbericht Luftqualität | String | Optionaler Monatsbericht mit IPSView-Stil
 Berichtszeitraum/-erzeugung | Integer | Zeitstempel zu Tages- und Monatsbericht
 Warnung aktiv | Boolean | Mindestens ein LQI- oder Überschreitungswarnzustand ist aktiv
 Aktive Warnungen | Integer | Anzahl aktiver Warnzustände
@@ -92,11 +98,11 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
-Die Übersicht stellt responsive Webinhalt-Darstellungen für Meldungen, Überschreitungen, Schadstoffvergleich, Komponenten-/Schadstoffkatalog sowie Tages- und Monatsbericht bereit.
+Die Übersicht stellt responsive Webinhalt-Darstellungen für Meldungen, Überschreitungen, Schadstoffvergleich, Komponenten-/Schadstoffkatalog sowie Tages- und Monatsbericht bereit. Die vorhandenen Variablen sind für die native Symcon-Visualisierung vorgesehen und übernehmen automatisch deren Hell-/Dunkel- und Farbschema.
 
-Tages- und Monatsbericht zeigen unter anderem Maximum, Mittelwert, Minimum, höchsten Stationsmittelwert, beteiligte Stationen und Messpunkte sowie – sofern verfügbar – den historischen LQI-Verlauf. Beide Berichte können direkt als CSV heruntergeladen werden.
+Bei aktivierter Option „IPSView-HTML-Ausgabe bereitstellen“ werden sechs zusätzliche IPSView-Variablen für Meldungen, Überschreitungen, Schadstoffvergleich, Katalog sowie Tages- und Monatsbericht angelegt. Nur diese Ausgaben verwenden den konfigurierten IPSView-Standardstil, einen benutzerdefinierten Stil oder die hellen beziehungsweise dunklen Vorgaben. Beim Deaktivieren werden ausschließlich die zusätzlichen IPSView-Variablen entfernt.
 
-Alle eigenständigen Webinhalt-Seiten werden über denselben zentralen HTML-Seitenvertrag erzeugt. Im eigenen IPSView-Konfigurationsbereich stehen der IPSView-Standardstil, ein benutzerdefinierter Stil sowie helle und dunkle Vorgaben einschließlich Transparenz, Typografie, Rahmen und Effekten zur Verfügung. Kalender- beziehungsweise Messdatenfarben bleiben fachliche Inhaltsfarben; die allgemeine Oberfläche folgt vollständig dem gemeinsamen IPSView-Stilsystem.
+Tages- und Monatsbericht zeigen unter anderem Maximum, Mittelwert, Minimum, höchsten Stationsmittelwert, beteiligte Stationen und Messpunkte sowie – sofern verfügbar – den historischen LQI-Verlauf. Beide Berichte können direkt als CSV heruntergeladen werden. Native und IPSView-Ausgabe verwenden dieselben bereits geladenen Daten und lösen keine zusätzlichen API-Abfragen aus.
 
 ### 7. PHP-Befehlsreferenz
 

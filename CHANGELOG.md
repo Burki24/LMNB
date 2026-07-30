@@ -11,11 +11,14 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 ### Gemeinsame Visualisierungsbasis
 
 - `OpenLMNB Station` und `OpenLMNB Übersicht` verwenden jetzt den zentralen `IPSViewHTMLPageHelper` für vollständige HTML-Dokumente und denselben Bootstrap-Vertrag wie OpenHomeAlarm und OpenCalendar.
-- Die native Historienkachel folgt über `VisualizationThemeHelper` automatisch dem Symcon-Design. Eigenständige Stations-, Historien-, Übersichts-, Katalog- und Berichtsseiten verwenden den zentralen `IPSViewStyleHelper` einschließlich IPSView-Standardstil, Transparenz, Typografie, Rahmen und Effekten.
+- Die native Historienkachel und die bisherigen WebContent-Variablen folgen über `VisualizationThemeHelper` automatisch dem Symcon-Design. Nur die optional aktivierbaren IPSView-Variablen verwenden den zentralen `IPSViewStyleHelper` einschließlich IPSView-Standardstil, Transparenz, Typografie, Rahmen und Effekten.
 - Die bisherigen lokalen Theme-Assets und der monolithische `SymconVisualizationHelper` wurden entfernt. Modulspezifische HTML-Struktur, Messdatenfarben und Bedienlogik bleiben in OpenLMNB; Grundfarben und Dokumenterzeugung werden ausschließlich von den gemeinsamen Helpern bereitgestellt.
 - Helper-eigene Beschriftungen und Übersetzungen werden zusammen mit den zentralen Helpern synchronisiert. Die Modul-Lokalisierungen enthalten nur noch OpenLMNB-spezifische Hinweise.
 - Struktur-, Renderer- und JavaScript-Regressionstests sichern den gemeinsamen HTML-Vertrag und verhindern die Rückkehr der veralteten Theme- und Bootstrap-Implementierung.
 - Die bisherige lokale `OpenLMNBVisualizationSupport`-Zwischenschicht wurde entfernt. Station und Übersicht verwenden die Formularinjektion, skalierte Root-Schriftgröße und CSS-Variablen nun direkt aus `IPSViewStyleHelper` 1.3.
+- Native Symcon-Webinhalte und IPSView-Ausgaben sind jetzt sauber getrennt: Die bisherigen acht HTML-Variablen folgen dem Symcon-Farbschema; bei aktivierter Option werden zwei zusätzliche IPSView-Variablen in der Station und sechs in der Übersicht angelegt.
+- Das Aktivieren oder Deaktivieren der IPSView-Ausgabe wird zentral über `IPSViewHTMLPageHelper` gepflegt. Beim Abschalten werden nur die zusätzlichen IPSView-Variablen entfernt; native Kacheln und Webinhalte bleiben unverändert.
+- Beide Darstellungsvarianten werden aus denselben bereits geladenen Daten erzeugt. Die zusätzliche IPSView-Ausgabe verursacht keine weiteren API-Abfragen.
 
 ## [3.0] - 2026-07-29
 
