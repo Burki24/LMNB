@@ -11,7 +11,7 @@ namespace Burki24\SymconModuleHelper;
  * helper formats parseable date strings and preserves the original text when
  * PHP cannot interpret the supplied date.
  *
- * @version 1.0.0
+ * @version 1.0.1
  */
 trait DateHelper
 {
@@ -32,10 +32,11 @@ trait DateHelper
             return '';
         }
 
-        try {
-            return (new \DateTimeImmutable($value))->format($format);
-        } catch (\Exception) {
+        $date = date_create_immutable($value);
+        if ($date === false) {
             return $value;
         }
+
+        return $date->format($format);
     }
 }
