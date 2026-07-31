@@ -70,7 +70,6 @@ helper_markers = {
     'DateHelper': (DATE_HELPER, [
         'trait DateHelper',
         "protected function FormatDate(mixed $value, string $format = 'd.m.Y'): string",
-        'new \\DateTimeImmutable($value)',
     ]),
     'VisualizationAssetHelper': (VISUALIZATION_ASSET_HELPER, [
         'trait VisualizationAssetHelper',

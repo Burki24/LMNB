@@ -355,7 +355,6 @@ LIBRARY_HELPER_MARKERS = {
     'libs/helper/DateHelper.php': [
         'trait DateHelper',
         "protected function FormatDate(mixed $value, string $format = 'd.m.Y'): string",
-        'new \\DateTimeImmutable($value)',
     ],
     'libs/helper/VisualizationAssetHelper.php': [
         'trait VisualizationAssetHelper',

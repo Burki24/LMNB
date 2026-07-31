@@ -39,6 +39,9 @@ if ($probe->Format('2026-07-26', 'Y/m/d') !== '2026/07/26') {
 if ($probe->Format('not-a-date') !== 'not-a-date') {
     throw new RuntimeException('Unparseable date text must be preserved.');
 }
+if ($probe->Format('Europe/Definitely_Not_A_Timezone') !== 'Europe/Definitely_Not_A_Timezone') {
+    throw new RuntimeException('Malformed timezone-like text must be preserved.');
+}
 if ($probe->Format('') !== '') {
     throw new RuntimeException('Empty date text must remain empty.');
 }
