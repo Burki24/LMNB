@@ -13,9 +13,10 @@
             "path": "libs/helper/DataFlowHelper.php"
         },
         "DateHelper": {
-            "version": "1.0.0",
-            "sha256": "feee6f0260ac33bb87027ecb461e23007edfdc22aeff9c44369ca03e76f80fae",
-            "path": "libs/helper/DateHelper.php"
+            "version": "1.0.1",
+            "sha256": "eb3ad3e82a61cab9d9d1dcd23a5943d078a674fa07013eb7902664a880ddcc7a",
+            "path": "libs/helper/DateHelper.php",
+            "source_sha": "b918ec176bd7c10a21d1b65079bb6cb3aa9ab5ed"
         },
         "HttpResponseHelper": {
             "version": "1.1.0",
