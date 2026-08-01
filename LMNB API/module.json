@@ -3,6 +3,7 @@
     "name": "LMNB API",
     "type": 2,
     "vendor": "SenMVKU Berlin",
+    "aliases": [],
     "parentRequirements": [],
     "childRequirements": [
         "{ACE597E1-7978-4849-8E9C-7C4862D54E78}"

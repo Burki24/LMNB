@@ -14,7 +14,7 @@ Die Versionsnummer in `library.json` wird bei jedem Quell-Commit auf dem Branch 
 - PHP-Klassen, Traits, gemeinsame Modulunterstützung, Visualisierungsdateien und interne Methoden verwenden jetzt durchgängig die Bezeichnung `LMNB`.
 - Die öffentlichen Funktionspräfixe wurden auf `LMNBAPI`, `LMNBKF`, `LMNBST` und `LMNBU` vereinheitlicht.
 - WebHooks, CSV-Dateinamen sowie CSS-, HTML- und JavaScript-Bezeichner verwenden ausschließlich `lmnb` beziehungsweise `LMNB`.
-- Veraltete Modul-Aliase und sämtliche verbliebenen Bezeichnungen des früheren Namens wurden entfernt.
+- Veraltete Modul-Aliase und sämtliche verbliebenen Bezeichnungen des früheren Namens wurden entfernt. Das von Symcon erwartete Feld `aliases` bleibt in jeder `module.json` als leeres Array erhalten.
 - Repository-, Modul- und Installationslinks verweisen auf `https://github.com/Burki24/LMNB`.
 
 ### Technische Identität

@@ -3,6 +3,7 @@
     "name": "LMNB Station",
     "type": 3,
     "vendor": "SenMVKU Berlin",
+    "aliases": [],
     "parentRequirements": [
         "{557422BE-DD43-4EFC-B878-BD306B54760C}"
     ],
