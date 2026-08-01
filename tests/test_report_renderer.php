@@ -2,14 +2,15 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../libs/visualization/SymconVisualization.php';
-require_once __DIR__ . '/../libs/module/OpenLMNBModuleSupport.php';
-require_once __DIR__ . '/../OpenLMNB Uebersicht/visualization/OpenLMNBOverviewVisualization.php';
+require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
+require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
+require_once __DIR__ . '/../LMNB Uebersicht/visualization/LMNBOverviewVisualization.php';
 
 final class ReportRendererFixture
 {
-    use OpenLMNBOverviewVisualization;
-    use OpenLMNBValueSupport;
+    use \Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
+    use LMNBOverviewVisualization;
+    use LMNBValueSupport;
 
     private const REPORT_TIMEZONE = 'Europe/Berlin';
     private const LQI_CAPTIONS = [
@@ -35,7 +36,24 @@ final class ReportRendererFixture
      */
     public function render(array $report): string
     {
-        return $this->buildAirQualityReportHtml('daily', $report);
+        return $this->buildAirQualityReportHtml('daily', $report, true);
+    }
+
+    /**
+     * renderNative
+     *
+     * Rendert denselben Bericht mit dem nativen Symcon-Farbschema.
+     *
+     * Prüft damit, dass die produktive Dokumenterzeugung ohne IPSView-Stilvariablen einen eigenständigen nativen
+     * Webinhalt erzeugt.
+     *
+     * @param array $report Aufbereitete Berichtsdaten
+     *
+     * @return string Erzeugter beziehungsweise aufbereiteter String
+     */
+    public function renderNative(array $report): string
+    {
+        return $this->buildAirQualityReportHtml('daily', $report, false);
     }
 
     /**
@@ -72,19 +90,21 @@ final class ReportRendererFixture
     }
 
     /**
-     * ReadPropertyInteger
+     * VisualizationAsset
      *
-     * Liest eine simulierte Ganzzahleigenschaft.
+     * Lädt ein Visualisierungsasset der Übersichtsansicht für den Regressionstest.
      *
-     * Stellt die vom produktiven Renderer erwartete Theme-Eigenschaft in der isolierten Testumgebung bereit.
+     * Verwendet den produktiven Visualisierungsordner, damit der Renderer mit denselben CSS-Assets wie das Modul geprüft wird.
      *
-     * @param string $name Name des zu verarbeitenden Elements
+     * @param string $filename Dateiname innerhalb des Visualisierungsordners
      *
-     * @return int Ermittelter Ganzzahlwert
+     * @return string Inhalt des angeforderten Assets
      */
-    public function ReadPropertyInteger(string $name): int
+    protected function VisualizationAsset(string $filename): string
     {
-        return 0;
+        $content = file_get_contents(__DIR__ . '/../LMNB Uebersicht/visualization/' . $filename);
+
+        return is_string($content) ? $content : '';
     }
 
     /**
@@ -104,30 +124,58 @@ final class ReportRendererFixture
     }
 
     /**
-     * visualizationAsset
+     * VisualizationThemeCSS
      *
-     * Lädt ein Visualisierungsasset der Übersichtsansicht für den Regressionstest.
+     * Liefert repräsentative native Symcon-Stilvariablen für den Regressionstest.
      *
-     * Verwendet den produktiven Visualisierungsordner, damit der Renderer mit denselben CSS-Assets wie das Modul geprüft wird.
+     * Stellt den produktiven Theme-Helper im isolierten Renderer-Test nach, damit auch die native Ausgabe vollständig
+     * geprüft werden kann.
      *
-     * @param string $filename Dateiname innerhalb des Visualisierungsordners
-     *
-     * @return string Inhalt des angeforderten Assets
+     * @return string CSS-Variablenblock der nativen Testdarstellung
      */
-    private function visualizationAsset(string $filename): string
+    private function VisualizationThemeCSS(): string
     {
-        $content = file_get_contents(__DIR__ . '/../OpenLMNB Uebersicht/visualization/' . $filename);
-
-        return is_string($content) ? $content : '';
+        return ':root{--symc-background:#fff;--symc-text:#202124;}';
     }
 
+    /**
+     * IPSViewStyleRootFontSize
+     *
+     * Liefert eine deterministische Schriftgröße für den isolierten Renderer-Test.
+     *
+     * Verhindert, dass der Regressionstest von einer Symcon-Instanzkonfiguration abhängig ist.
+     *
+     * @return string CSS-kompatible Schriftgröße
+     */
+    private function IPSViewStyleRootFontSize(): string
+    {
+        return '16px';
+    }
+
+    /**
+     * IPSViewStyleCSSVariables
+     *
+     * Liefert repräsentative gemeinsame Stilvariablen für den isolierten Renderer-Test.
+     *
+     * Stellt einen minimalen, aber gültigen IPSView-Stil bereit, damit der gemeinsame Dokumentvertrag vollständig
+     * geprüft werden kann.
+     *
+     * @param string $selector CSS-Selektor für den Variablenblock
+     * @param string|null $document Im Test nicht benötigtes Quelldokument
+     *
+     * @return string CSS-Variablenblock der Testdarstellung
+     */
+    private function IPSViewStyleCSSVariables(string $selector = ':root', ?string $document = null): string
+    {
+        return $selector . '{--ipsview-background:#fff;--ipsview-text:#202124;}';
+    }
 }
 
 $fixture = new ReportRendererFixture();
 $start = (new DateTimeImmutable('2026-07-22 00:00:00', new DateTimeZone('Europe/Berlin')))->getTimestamp();
 $end = (new DateTimeImmutable('2026-07-22 23:59:59', new DateTimeZone('Europe/Berlin')))->getTimestamp();
 
-$html = $fixture->render([
+$report = [
     'start'                 => $start,
     'end'                   => $end,
     'generatedAt'           => $end + 3600,
@@ -160,14 +208,19 @@ $html = $fixture->render([
             ['timestamp' => $end - 3600, 'value' => 3]
         ]
     ]
-]);
+];
+
+$html = $fixture->render($report);
+$nativeHtml = $fixture->renderNative($report);
 
 $markers = [
     'Daily report',
     'Particulate matter PM10',
-    'openlmnb-report-lqi-line',
-    'openlmnb-report-metrics',
-    'window.SYMC_VISUALIZATION_CONFIG',
+    'lmnb-report-lqi-line',
+    'lmnb-report-metrics',
+    'window.SYMC_VISUALIZATION',
+    '"contractVersion":1',
+    '"mode":"ipsview"',
     '--sv-page-background',
     '042 Neukölln',
     '22.07.2026',
@@ -180,6 +233,22 @@ foreach ($markers as $marker) {
         fwrite(STDERR, "Missing report renderer marker: {$marker}\n");
         exit(1);
     }
+}
+
+foreach ([
+    '"mode":"symcon"',
+    '--symc-background',
+    'lmnb-symcon-page'
+] as $marker) {
+    if (!str_contains($nativeHtml, $marker)) {
+        fwrite(STDERR, "Missing native report renderer marker: {$marker}\n");
+        exit(1);
+    }
+}
+
+if (str_contains($nativeHtml, '--ipsview-background:#fff')) {
+    fwrite(STDERR, "Native report unexpectedly contains IPSView style variables.\n");
+    exit(1);
 }
 
 $placeholder = $fixture->render(['message' => 'No data']);

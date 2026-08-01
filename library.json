@@ -1,12 +1,12 @@
 {
     "id": "{1E7A03DC-E40A-4646-8D28-FBC9E73007C5}",
-    "name": "OpenLMNB",
+    "name": "LMNB",
     "author": "Burkhard Kneiseler",
-    "url": "https://github.com/Burki24/OpenLMNB",
+    "url": "https://github.com/Burki24/LMNB",
     "compatibility": {
         "version": "9.0"
     },
-    "version": "3.0",
-    "build": 0,
-    "date": 1785355560
+    "version": "3.26",
+    "build": 97899754,
+    "date": 1785587208
 }

@@ -14,7 +14,11 @@ foreach ($iterator as $file) {
     }
 
     $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
-    if (str_starts_with($relative, '.git/')) {
+    if (
+        str_starts_with($relative, '.git/')
+        || str_starts_with($relative, '.style/')
+        || str_starts_with($relative, 'libs/helper/')
+    ) {
         continue;
     }
     $files[$relative] = $file->getPathname();

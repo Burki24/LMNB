@@ -1,4 +1,4 @@
-# OpenLMNB
+# LMNB
 Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die Library stellt aktuelle und historische Stationsmesswerte, berlinweite Luftqualitätsauswertungen, Warnungen, Berichte und CSV-Exporte bereit.
 
 ### Inhaltsverzeichnis
@@ -34,11 +34,11 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 * Über den Module Store die Library installieren, sofern dort verfügbar.
 * Alternativ über die Modulverwaltung folgende URL hinzufügen:
 
-`https://github.com/Burki24/OpenLMNB`
+`https://github.com/Burki24/LMNB`
 
 * Wiederverwendbare interne PHP-, Visualisierungs- und Export-Helper liegen im von Symcon unterstützten Verzeichnis `libs`.
 * Entwicklungs- und Regressionstests liegen im Verzeichnis `tests`.
-* Die Symcon-StylePHP-Regeln werden für die Entwicklung als Git-Submodul `.style` eingebunden und in GitHub Actions mit `symcon/action-style@v3` geprüft.
+* Die Symcon-StylePHP-Regeln werden für die Entwicklung als Git-Submodul `.style` eingebunden. Tests und Style-Prüfung laufen über die gemeinsamen Actions aus `Burki24/Symcon_ModuleCI`; die Style-Action verwendet weiterhin die offizielle Symcon-Prüfung `symcon/action-style@v3`.
 
 ### 4. Einrichten der Instanzen in Symcon
 
@@ -49,10 +49,10 @@ __Konfigurationsseite__:
 
 Name | Beschreibung
 ---- | ------------
-OpenLMNB API | Zentraler API-Splitter für die Berliner Luftdaten-API
-OpenLMNB Konfigurator | Findet Messstationen und legt OpenLMNB-Station-Instanzen an
-OpenLMNB Station | Aktuelle und historische Werte einer einzelnen Messstation
-OpenLMNB Übersicht | Berlinweite Auswertungen, Warnungen und Berichte
+LMNB API | Zentraler API-Splitter für die Berliner Luftdaten-API
+LMNB Konfigurator | Findet Messstationen und legt LMNB-Station-Instanzen an
+LMNB Station | Aktuelle und historische Werte einer einzelnen Messstation
+LMNB Übersicht | Berlinweite Auswertungen, Warnungen und Berichte
 
 ### 5. Statusvariablen und Profile
 
@@ -62,8 +62,8 @@ Die Statusvariablen werden durch die jeweiligen Module automatisch angelegt. Das
 
 Name | Typ | Beschreibung
 ---- | --- | ------------
-OpenLMNB Station | verschiedene | Stationsstatus, Messwerte, Warnungen, Stationsinformationen und historische Verläufe
-OpenLMNB Übersicht | verschiedene | LQI, Meldungen, Überschreitungen, Vergleiche, Katalog, Warnungen und Berichte
+LMNB Station | verschiedene | Stationsstatus, Messwerte, Warnungen, Stationsinformationen und historische Verläufe
+LMNB Übersicht | verschiedene | LQI, Meldungen, Überschreitungen, Vergleiche, Katalog, Warnungen und Berichte
 
 #### Profile
 
@@ -73,13 +73,13 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
-Die Module verwenden native Symcon-Darstellungen sowie responsive HTML-Inhalte. Historische Verläufe, Stationsinformationen, Übersichten und Berichte passen sich an helle und dunkle Symcon-Kacheln an. CSV-Downloads stehen direkt in den entsprechenden Darstellungen zur Verfügung.
+Die Module verwenden native Symcon-Darstellungen sowie responsive, vollständige HTML-Dokumente. Die vorhandenen Webinhalt-Variablen übernehmen automatisch das Symcon-Design. In Station und Übersicht kann zusätzlich eine getrennte IPSView-Ausgabe aktiviert werden; erst dann werden eigene IPSView-Variablen mit gemeinsamem Stil, IPSView-Standardstil oder benutzerdefinierten Vorgaben angelegt. Native und IPSView-Ausgabe verwenden dieselben geladenen Daten und denselben zentralen HTML- und Bootstrap-Vertrag. CSV-Downloads stehen direkt in den entsprechenden Darstellungen zur Verfügung.
 
 ### 7. PHP-Befehlsreferenz
 
-Die öffentlichen PHP-Funktionen sind in den jeweiligen Modul-READMEs dokumentiert:
+Die öffentlichen PHP-Funktionen sind in den jeweiligen Modul-READMEs dokumentiert und verwenden einheitlich die Präfixe `LMNBAPI`, `LMNBKF`, `LMNBST` und `LMNBU`. Library- und Modul-GUIDs bleiben unverändert:
 
-* [OpenLMNB API](OpenLMNB%20API/README.md)
-* [OpenLMNB Konfigurator](OpenLMNB%20Konfigurator/README.md)
-* [OpenLMNB Station](OpenLMNB%20Station/README.md)
-* [OpenLMNB Übersicht](OpenLMNB%20Uebersicht/README.md)
+* [LMNB API](LMNB%20API/README.md)
+* [LMNB Konfigurator](LMNB%20Konfigurator/README.md)
+* [LMNB Station](LMNB%20Station/README.md)
+* [LMNB Übersicht](LMNB%20Uebersicht/README.md)
