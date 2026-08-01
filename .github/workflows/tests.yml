@@ -23,4 +23,4 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Run shared module tests
-        uses: Burki24/Symcon_ModuleCI/php-tests@dev
+        uses: Burki24/Symcon_ModuleCI/php-tests@v1.0.0
