@@ -531,8 +531,10 @@ def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> No
         if module.get(key) != value:
             fail(f'{directory.name}/module.json field {key!r} must be {value!r}')
 
-    if 'aliases' in module:
-        fail(f'{directory.name}/module.json must not retain legacy module aliases')
+    if module.get('aliases') != []:
+        fail(
+            f'{directory.name}/module.json must define the required aliases field as an empty array'
+        )
 
     expected_url = 'https://github.com/Burki24/LMNB/tree/dev/' + directory.name.replace(' ', '%20')
     if module.get('url') != expected_url:
