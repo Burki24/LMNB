@@ -41,74 +41,8 @@ jobs:
         run: |
           echo "user-id=$(gh api "/users/${{ steps.app-token.outputs.app-slug }}[bot]" --jq .id)" >> "$GITHUB_OUTPUT"
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.5"
-          coverage: none
-
-      - name: Verify vendored helper integrity
-        run: python3 tests/helper_integrity.py
-
-      - name: Validate Symcon module structure
-        run: python3 tests/validate_structure.py
-
-      - name: Test shared visualization contract
-        run: python3 tests/test_visualization_contract.py
-
-      - name: Check visualization JavaScript syntax
-        shell: bash
-        run: |
-          node --check "OpenLMNB Station/visualization/history.js"
-          node --check "OpenLMNB Station/visualization/station-info.js"
-          node --check "OpenLMNB Uebersicht/visualization/app.js"
-
-      - name: Test overview report renderer
-        run: php tests/test_report_renderer.php
-
-      - name: Test overview report aggregation
-        run: php tests/test_report_aggregation.php
-
-      - name: Test CSV exports
-        run: php tests/test_csv_export.php
-
-      - name: Test overview parent lifecycle
-        run: python3 tests/test_overview_parent_lifecycle.py
-
-      - name: Test shared module helpers
-        run: python3 tests/test_shared_module_helpers.py
-
-      - name: Test parent connection helper
-        run: php tests/test_parent_connection_helper.php
-
-      - name: Test data flow helper
-        run: php tests/test_data_flow_helper.php
-
-      - name: Test variable helper
-        run: php tests/test_variable_helper.php
-
-      - name: Test date helper
-        run: php tests/test_date_helper.php
-
-      - name: Test visualization asset helper
-        run: php tests/test_visualization_asset_helper.php
-
-      - name: Test HTTP response helper
-        run: php tests/test_http_response_helper.php
-
-      - name: Validate PHPDoc coverage
-        run: php tests/test_phpdoc.php
-
-      - name: Check duplicate method bodies
-        run: php tests/test_duplicate_methods.php
-
-      - name: Test metadata updater
-        run: python3 tests/test_update_library_metadata.py
+      - name: Run shared module tests
+        uses: Burki24/Symcon_ModuleCI/php-tests@dev
 
       - name: Determine source commit metadata
         id: source

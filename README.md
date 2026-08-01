@@ -38,7 +38,7 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 
 * Wiederverwendbare interne PHP-, Visualisierungs- und Export-Helper liegen im von Symcon unterstützten Verzeichnis `libs`.
 * Entwicklungs- und Regressionstests liegen im Verzeichnis `tests`.
-* Die Symcon-StylePHP-Regeln werden für die Entwicklung als Git-Submodul `.style` eingebunden und in GitHub Actions mit `symcon/action-style@v3` geprüft.
+* Die Symcon-StylePHP-Regeln werden für die Entwicklung als Git-Submodul `.style` eingebunden. Tests und Style-Prüfung laufen über die gemeinsamen Actions aus `Burki24/Symcon_ModuleCI`; die Style-Action verwendet weiterhin die offizielle Symcon-Prüfung `symcon/action-style@v3`.
 
 ### 4. Einrichten der Instanzen in Symcon
 

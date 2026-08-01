@@ -565,7 +565,7 @@ def validate_style_integration() -> None:
     ])
     validate_markers(ROOT / '.github/workflows/style.yml', [
         'name: Check Style',
-        'uses: symcon/action-style@v3',
+        'uses: Burki24/Symcon_ModuleCI/style@dev',
     ])
 
     git_dir = ROOT / '.git'
@@ -671,33 +671,56 @@ def main() -> None:
     for filename, markers in LIBRARY_HELPER_MARKERS.items():
         validate_markers(ROOT / filename, markers)
 
+    obsolete_shared_workflow = ROOT / '.github/workflows/shared-ci.yml'
+    if obsolete_shared_workflow.exists():
+        fail('Obsolete pilot workflow is still present: .github/workflows/shared-ci.yml')
+
     repository_markers = {
+        '.github/workflows/tests.yml': [
+            'name: Tests',
+            'tests:',
+            'name: tests',
+            'uses: actions/checkout@v6',
+            'uses: Burki24/Symcon_ModuleCI/php-tests@dev',
+        ],
         '.github/workflows/style.yml': [
             'name: Check Style',
+            'style:',
+            'name: style',
             'uses: actions/checkout@v6',
-            'uses: symcon/action-style@v3',
+            'uses: Burki24/Symcon_ModuleCI/style@dev',
         ],
         '.github/workflows/update-library-metadata.yml': [
+            'uses: actions/create-github-app-token@v3',
+            'permission-contents: write',
+            'uses: Burki24/Symcon_ModuleCI/php-tests@dev',
             '--base-version',
             'base_version=$(git show',
-            'uses: shivammathur/setup-php@v2',
-            'php-version: "8.5"',
-            'python3 tests/test_visualization_contract.py',
-            'node --check "OpenLMNB Station/visualization/history.js"',
-            'node --check "OpenLMNB Station/visualization/station-info.js"',
-            'node --check "OpenLMNB Uebersicht/visualization/app.js"',
-            'php tests/test_report_renderer.php',
-            'php tests/test_report_aggregation.php',
-            'php tests/test_csv_export.php',
-            'python3 tests/test_overview_parent_lifecycle.py',
-            'python3 tests/test_shared_module_helpers.py',
-            'php tests/test_variable_helper.php',
-            'php tests/test_date_helper.php',
-            'php tests/test_visualization_asset_helper.php',
-            'php tests/test_http_response_helper.php',
-            'php tests/test_phpdoc.php',
-        'php tests/test_duplicate_methods.php',
-            'python3 tests/test_update_library_metadata.py',
+            'git config user.name "${APP_SLUG}[bot]"',
+            'git push origin "HEAD:${GITHUB_REF_NAME}"',
+        ],
+        'tests/run.php': [
+            'tests/helper_integrity.py',
+            'tests/validate_structure.py',
+            'tests/test_shared_module_helpers.py',
+            'tests/test_report_renderer.php',
+            'tests/test_report_aggregation.php',
+            'tests/test_csv_export.php',
+            'tests/test_parent_connection_helper.php',
+            'tests/test_data_flow_helper.php',
+            'tests/test_variable_helper.php',
+            'tests/test_date_helper.php',
+            'tests/test_visualization_asset_helper.php',
+            'tests/test_http_response_helper.php',
+            'tests/test_phpdoc.php',
+            'tests/test_duplicate_methods.php',
+            'tests/test_visualization_contract.py',
+            'OpenLMNB Station/visualization/history.js',
+            'OpenLMNB Station/visualization/station-info.js',
+            'OpenLMNB Uebersicht/visualization/app.js',
+            'tests/test_overview_parent_lifecycle.py',
+            'tests/test_update_library_metadata.py',
+            'All OpenLMNB tests passed.',
         ],
         '.github/scripts/update_library_metadata.py': ['"--base-version"', 'base_version = args.base_version'],
         'tests/test_visualization_contract.py': [
