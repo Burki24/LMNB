@@ -1,0 +1,88 @@
+{
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "Select the Berlin air quality monitoring stations to be created."
+        },
+        {
+            "type": "CheckBox",
+            "name": "ShowInactiveStations",
+            "caption": "Show inactive/historical stations"
+        }
+    ],
+    "actions": [
+        {
+            "type": "Configurator",
+            "name": "Stations",
+            "caption": "Monitoring stations",
+            "delete": true,
+            "discoveryInterval": 60,
+            "sort": {
+                "column": "code",
+                "direction": "ascending"
+            },
+            "columns": [
+                {
+                    "name": "code",
+                    "caption": "Station",
+                    "width": "90px"
+                },
+                {
+                    "name": "name",
+                    "caption": "Name",
+                    "width": "auto"
+                },
+                {
+                    "name": "stationType",
+                    "caption": "Type",
+                    "width": "120px"
+                },
+                {
+                    "name": "activeState",
+                    "caption": "Status",
+                    "width": "90px"
+                },
+                {
+                    "name": "euCode",
+                    "caption": "EU code",
+                    "width": "100px"
+                },
+                {
+                    "name": "address",
+                    "caption": "Address",
+                    "width": "250px"
+                },
+                {
+                    "name": "activeComponents",
+                    "caption": "Components",
+                    "width": "100px",
+                    "quickFilter": false
+                },
+                {
+                    "name": "measuringStart",
+                    "caption": "Measuring since",
+                    "width": "120px",
+                    "quickFilter": false
+                }
+            ],
+            "values": []
+        }
+    ],
+    "status": [
+        {
+            "code": 200,
+            "icon": "error",
+            "caption": "API communication error"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Invalid API response"
+        },
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "LMNB API splitter not connected"
+        }
+    ]
+}

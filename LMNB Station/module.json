@@ -1,0 +1,15 @@
+{
+    "id": "{47CCEF47-7875-4D72-85B2-525F2E707065}",
+    "name": "LMNB Station",
+    "type": 3,
+    "vendor": "SenMVKU Berlin",
+    "parentRequirements": [
+        "{557422BE-DD43-4EFC-B878-BD306B54760C}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{ACE597E1-7978-4849-8E9C-7C4862D54E78}"
+    ],
+    "prefix": "LMNBST",
+    "url": "https://github.com/Burki24/LMNB/tree/dev/LMNB%20Station"
+}

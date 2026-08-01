@@ -48,10 +48,10 @@ final class HttpResponseHelperProbe
 $probe = new HttpResponseHelperProbe();
 
 ob_start();
-$probe->SendText(418, 'OpenLMNB HTTP response');
+$probe->SendText(418, 'LMNB HTTP response');
 $output = ob_get_clean();
 
-if ($output !== 'OpenLMNB HTTP response') {
+if ($output !== 'LMNB HTTP response') {
     throw new RuntimeException('Plain-text response body was not emitted correctly.');
 }
 
@@ -59,7 +59,7 @@ if (http_response_code() !== 418) {
     throw new RuntimeException('Plain-text HTTP response status was not set correctly.');
 }
 
-$htmlMessage = '<strong title="OpenLMNB">Berlin & München\'s</strong>';
+$htmlMessage = '<strong title="LMNB">Berlin & München\'s</strong>';
 ob_start();
 $probe->SendHtmlText(400, $htmlMessage);
 $htmlOutput = ob_get_clean();

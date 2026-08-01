@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
-require_once __DIR__ . '/../libs/module/OpenLMNBModuleSupport.php';
-require_once __DIR__ . '/../OpenLMNB Uebersicht/visualization/OpenLMNBOverviewVisualization.php';
+require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
+require_once __DIR__ . '/../LMNB Uebersicht/visualization/LMNBOverviewVisualization.php';
 
 final class ReportRendererFixture
 {
     use \Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
-    use OpenLMNBOverviewVisualization;
-    use OpenLMNBValueSupport;
+    use LMNBOverviewVisualization;
+    use LMNBValueSupport;
 
     private const REPORT_TIMEZONE = 'Europe/Berlin';
     private const LQI_CAPTIONS = [
@@ -102,7 +102,7 @@ final class ReportRendererFixture
      */
     protected function VisualizationAsset(string $filename): string
     {
-        $content = file_get_contents(__DIR__ . '/../OpenLMNB Uebersicht/visualization/' . $filename);
+        $content = file_get_contents(__DIR__ . '/../LMNB Uebersicht/visualization/' . $filename);
 
         return is_string($content) ? $content : '';
     }
@@ -216,8 +216,8 @@ $nativeHtml = $fixture->renderNative($report);
 $markers = [
     'Daily report',
     'Particulate matter PM10',
-    'openlmnb-report-lqi-line',
-    'openlmnb-report-metrics',
+    'lmnb-report-lqi-line',
+    'lmnb-report-metrics',
     'window.SYMC_VISUALIZATION',
     '"contractVersion":1',
     '"mode":"ipsview"',
@@ -238,7 +238,7 @@ foreach ($markers as $marker) {
 foreach ([
     '"mode":"symcon"',
     '--symc-background',
-    'openlmnb-symcon-page'
+    'lmnb-symcon-page'
 ] as $marker) {
     if (!str_contains($nativeHtml, $marker)) {
         fwrite(STDERR, "Missing native report renderer marker: {$marker}\n");

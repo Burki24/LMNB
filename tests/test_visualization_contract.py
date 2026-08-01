@@ -30,7 +30,7 @@ def require(path: str, markers: list[str]) -> str:
     return content
 
 
-for module in ['OpenLMNB Station', 'OpenLMNB Uebersicht']:
+for module in ['LMNB Station', 'LMNB Uebersicht']:
     source = require(f'{module}/module.php', [
         'use IPSViewHTMLPageHelper;',
         'use IPSViewStyleHelper;',
@@ -58,7 +58,7 @@ for module in ['OpenLMNB Station', 'OpenLMNB Uebersicht']:
             raise SystemExit(f'{module}/form.json is missing visualization form marker: {marker}')
 
 
-station_module = require('OpenLMNB Station/module.php', [
+station_module = require('LMNB Station/module.php', [
     "'StationInfoHtml'",
     "'HistoryHtml'",
     "'IPSViewStationInfoHtml'",
@@ -66,7 +66,7 @@ station_module = require('OpenLMNB Station/module.php', [
     '$this->MaintainIPSViewHTMLVariable(',
     '$this->UpdateIPSViewHTMLVariable(',
 ])
-overview_module = require('OpenLMNB Uebersicht/module.php', [
+overview_module = require('LMNB Uebersicht/module.php', [
     "'AlertHtml'",
     "'ExceedanceHtml'",
     "'PollutantComparisonHtml'",
@@ -84,15 +84,15 @@ overview_module = require('OpenLMNB Uebersicht/module.php', [
 ])
 
 for template in [
-    'OpenLMNB Station/visualization/history.html',
-    'OpenLMNB Station/visualization/station-info.html',
-    'OpenLMNB Uebersicht/visualization/index.html',
+    'LMNB Station/visualization/history.html',
+    'LMNB Station/visualization/station-info.html',
+    'LMNB Uebersicht/visualization/index.html',
 ]:
     content = require(template, REQUIRED_TEMPLATE_MARKERS + ['window.SYMC_VISUALIZATION'])
     if '<!DOCTYPE html>' not in content:
         raise SystemExit(f'{template} is not a complete HTML document.')
 
-station_renderer = require('OpenLMNB Station/visualization/OpenLMNBStationVisualization.php', [
+station_renderer = require('LMNB Station/visualization/LMNBStationVisualization.php', [
     '$this->RenderVisualizationHTMLPage(false, [',
     '$this->RenderVisualizationHTMLPage($ipsView, $configuration)',
     "'templateAsset'      => 'history.html'",
@@ -100,17 +100,17 @@ station_renderer = require('OpenLMNB Station/visualization/OpenLMNBStationVisual
     "$configuration['visualizationTheme'] = $this->VisualizationThemeCSS()",
     "$configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize()",
     "$configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root')",
-    "'openlmnb-symcon-page'",
-    "'openlmnb-ipsview-page'",
+    "'lmnb-symcon-page'",
+    "'lmnb-ipsview-page'",
 ])
-overview_renderer = require('OpenLMNB Uebersicht/visualization/OpenLMNBOverviewVisualization.php', [
+overview_renderer = require('LMNB Uebersicht/visualization/LMNBOverviewVisualization.php', [
     '$this->RenderVisualizationHTMLPage($ipsView, $configuration)',
     "'templateAsset' => 'index.html'",
     "$configuration['visualizationTheme'] = $this->VisualizationThemeCSS()",
     "$configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize()",
     "$configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root')",
-    "'openlmnb-symcon-page'",
-    "'openlmnb-ipsview-page'",
+    "'lmnb-symcon-page'",
+    "'lmnb-ipsview-page'",
     '$this->SetValue($nativeIdent, $nativeHtml);',
 ])
 
@@ -119,28 +119,28 @@ for source, label in [(station_renderer, 'station'), (overview_renderer, 'overvi
         'SymconVisualizationHelper::',
         'history-web-content.html',
         'history-tile.html',
-        'window.OPENLMNB_HISTORY_',
+        'window.LMNB_HISTORY_',
         'ipsViewRootFontSize',
         'ipsViewStyleCss',
     ]:
         if obsolete in source:
             raise SystemExit(f'The {label} renderer still contains obsolete visualization code: {obsolete}')
 
-history_script = require('OpenLMNB Station/visualization/history.js', [
+history_script = require('LMNB Station/visualization/history.js', [
     'window.SYMC_VISUALIZATION',
-    'openLmnbVisualization.mode',
-    'openLmnbVisualization.runtime',
-    'openLmnbVisualization.translations',
+    'lmnbVisualization.mode',
+    'lmnbVisualization.runtime',
+    'lmnbVisualization.translations',
     'function handleMessage',
 ])
-for obsolete in ['window.OPENLMNB_HISTORY_WEBHOOK', 'window.OPENLMNB_HISTORY_CSV_WEBHOOK']:
+for obsolete in ['window.LMNB_HISTORY_WEBHOOK', 'window.LMNB_HISTORY_CSV_WEBHOOK']:
     if obsolete in history_script:
         raise SystemExit(f'History JavaScript still contains obsolete bootstrap global: {obsolete}')
 
 for path in [
-    'OpenLMNB Station/visualization/history.css',
-    'OpenLMNB Station/visualization/station-info.css',
-    'OpenLMNB Uebersicht/visualization/web-content.css',
+    'LMNB Station/visualization/history.css',
+    'LMNB Station/visualization/station-info.css',
+    'LMNB Uebersicht/visualization/web-content.css',
 ]:
     css = require(path, ['var(--symc-background)', 'html.ipsview-mode', 'var(--ipsview-role-view-background)', 'var(--ipsview-role-text-primary)'])
     if '.sv-theme-' in css:
@@ -151,9 +151,9 @@ for path in [
         raise SystemExit(f'{path} derives semantic text colors from primary text instead of using the shared role contract.')
 
 for path in [
-    'OpenLMNB Station/visualization/history.css',
-    'OpenLMNB Station/visualization/station-info.css',
-    'OpenLMNB Uebersicht/visualization/web-content.css',
+    'LMNB Station/visualization/history.css',
+    'LMNB Station/visualization/station-info.css',
+    'LMNB Uebersicht/visualization/web-content.css',
 ]:
     css = (ROOT / path).read_text(encoding='utf-8')
     for marker in [
@@ -171,18 +171,18 @@ for path in [
             raise SystemExit(f'{path} is missing canonical IPSView role mapping: {marker}')
 
 canvas_contracts = {
-    'OpenLMNB Station/visualization/history.css': (
-        '.openlmnb-history',
+    'LMNB Station/visualization/history.css': (
+        '.lmnb-history',
         'background: var(--view-background);',
         'background: var(--page-background);',
     ),
-    'OpenLMNB Station/visualization/station-info.css': (
-        '.openlmnb-station-info',
-        'background:var(--openlmnb-view-background)',
-        'background:var(--openlmnb-page-background)',
+    'LMNB Station/visualization/station-info.css': (
+        '.lmnb-station-info',
+        'background:var(--lmnb-view-background)',
+        'background:var(--lmnb-page-background)',
     ),
-    'OpenLMNB Uebersicht/visualization/web-content.css': (
-        '.openlmnb-web',
+    'LMNB Uebersicht/visualization/web-content.css': (
+        '.lmnb-web',
         'background: var(--sv-view-background);',
         'background: var(--sv-page-background);',
     ),
@@ -196,8 +196,8 @@ for path, (selector, view_background, page_background) in canvas_contracts.items
 
 obsolete_paths = [
     ROOT / 'libs/visualization',
-    ROOT / 'OpenLMNB Station/visualization/history-tile.html',
-    ROOT / 'OpenLMNB Station/visualization/history-web-content.html',
+    ROOT / 'LMNB Station/visualization/history-tile.html',
+    ROOT / 'LMNB Station/visualization/history-web-content.html',
 ]
 for path in obsolete_paths:
     if path.exists():

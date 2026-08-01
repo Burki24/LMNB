@@ -10,29 +10,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_LIBRARY = {
     'id': '{1E7A03DC-E40A-4646-8D28-FBC9E73007C5}',
-    'name': 'OpenLMNB',
-    'url': 'https://github.com/Burki24/OpenLMNB',
+    'name': 'LMNB',
+    'url': 'https://github.com/Burki24/LMNB',
 }
 EXPECTED_MODULE_METADATA = {
-    'OpenLMNB API': {
+    'LMNB API': {
         'id': '{A2F92398-74FD-4796-888A-64C2837EC5BE}',
-        'name': 'OpenLMNB API',
-        'prefix': 'OPENLMNBAPI',
+        'name': 'LMNB API',
+        'prefix': 'LMNBAPI',
     },
-    'OpenLMNB Konfigurator': {
+    'LMNB Konfigurator': {
         'id': '{2703F71A-A1B4-4A77-A961-D3C35BF05001}',
-        'name': 'OpenLMNB Konfigurator',
-        'prefix': 'OPENLMNBKF',
+        'name': 'LMNB Konfigurator',
+        'prefix': 'LMNBKF',
     },
-    'OpenLMNB Station': {
+    'LMNB Station': {
         'id': '{47CCEF47-7875-4D72-85B2-525F2E707065}',
-        'name': 'OpenLMNB Station',
-        'prefix': 'OPENLMNBST',
+        'name': 'LMNB Station',
+        'prefix': 'LMNBST',
     },
-    'OpenLMNB Uebersicht': {
+    'LMNB Uebersicht': {
         'id': '{F2EAAF3B-1D55-4282-A588-7DB584DC5661}',
-        'name': 'OpenLMNB Uebersicht',
-        'prefix': 'OPENLMNBU',
+        'name': 'LMNB Uebersicht',
+        'prefix': 'LMNBU',
     },
 }
 EXPECTED_DATA_INTERFACES = {
@@ -40,10 +40,10 @@ EXPECTED_DATA_INTERFACES = {
     'child': '{ACE597E1-7978-4849-8E9C-7C4862D54E78}',
 }
 EXPECTED_MODULE_DIRECTORIES = {
-    'OpenLMNB API',
-    'OpenLMNB Konfigurator',
-    'OpenLMNB Station',
-    'OpenLMNB Uebersicht',
+    'LMNB API',
+    'LMNB Konfigurator',
+    'LMNB Station',
+    'LMNB Uebersicht',
 }
 ALLOWED_LIBRARY_DIRECTORIES = {'actions', 'docs', 'imgs', 'libs', 'tests'}
 FORBIDDEN_MODULE_CHILDREN = {
@@ -66,7 +66,7 @@ MODULE_README_REQUIRED_MARKERS = [
 
 
 REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
-    'OpenLMNB Station': {
+    'LMNB Station': {
         'module.php': [
             "../libs/helper/ConfigurationFormHelper.php",
             "../libs/helper/VariableHelper.php",
@@ -78,10 +78,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "../libs/helper/IPSViewStyleHelper.php",
             "../libs/helper/VisualizationThemeHelper.php",
             "../libs/export/SymconCsvExport.php",
-            "../libs/module/OpenLMNBModuleSupport.php",
-            'use OpenLMNBConnectedApiClientSupport;',
-            'use OpenLMNBWarningSupport;',
-            'use OpenLMNBValueSupport;',
+            "../libs/module/LMNBModuleSupport.php",
+            'use LMNBConnectedApiClientSupport;',
+            'use LMNBWarningSupport;',
+            'use LMNBValueSupport;',
             'use ConfigurationFormHelper;',
             'use VariableHelper;',
             'use DateHelper;',
@@ -127,8 +127,8 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'CSV',
             '### 7. PHP-Befehlsreferenz',
         ],
-        'visualization/OpenLMNBStationVisualization.php': [
-            'trait OpenLMNBStationVisualization',
+        'visualization/LMNBStationVisualization.php': [
+            'trait LMNBStationVisualization',
             '$this->RenderVisualizationHTMLPage(false, [',
             '$this->RenderVisualizationHTMLPage($ipsView, $configuration)',
             "'templateAsset'      => 'history.html'",
@@ -154,9 +154,9 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             '{{MODULE_SCRIPT}}', '{{INITIAL_CONTENT}}',
         ],
         'visualization/history.css': [
-            '.openlmnb-history',
-            '.openlmnb-history-scroll.openlmnb-width-compact',
-            '.openlmnb-history-scroll.openlmnb-height-compact',
+            '.lmnb-history',
+            '.lmnb-history-scroll.lmnb-width-compact',
+            '.lmnb-history-scroll.lmnb-height-compact',
             'minmax(min(100%, 420px), 1fr)',
             'var(--symc-background)',
             'var(--ipsview-role-view-background)',
@@ -166,20 +166,20 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
         'visualization/history.js': [
             'window.SYMC_VISUALIZATION',
             'function handleMessage',
-            'function openLmnbUpdateHistoryResponsiveState(container)',
+            'function lmnbUpdateHistoryResponsiveState(container)',
             "typeof ResizeObserver === 'function'",
-            "container.classList.toggle('openlmnb-width-compact'",
-            'openLmnbDispatchHistoryAction',
-            'function openLmnbResolveHistoryHookUrl(path)',
+            "container.classList.toggle('lmnb-width-compact'",
+            'lmnbDispatchHistoryAction',
+            'function lmnbResolveHistoryHookUrl(path)',
             'document.referrer',
-            'openLmnbResolveHistoryHookUrl(openLmnbHistoryWebhook)',
+            'lmnbResolveHistoryHookUrl(lmnbHistoryWebhook)',
             "'Content-Type': 'text/plain;charset=UTF-8'",
             "credentials: 'omit'",
-            'function openLmnbDownloadHistoryCsv()',
-            'openLmnbHistoryCsvWebhook',
+            'function lmnbDownloadHistoryCsv()',
+            'lmnbHistoryCsvWebhook',
         ],
         'visualization/station-info.css': [
-            '.openlmnb-station-info',
+            '.lmnb-station-info',
             'var(--symc-background)',
             'var(--ipsview-role-view-background)',
             'var(--sv-text)',
@@ -190,7 +190,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'dataset.visualizationMode',
         ],
     },
-    'OpenLMNB Uebersicht': {
+    'LMNB Uebersicht': {
         'module.php': [
             "../libs/helper/ConfigurationFormHelper.php",
             "../libs/helper/VariablePresentationHelper.php",
@@ -200,10 +200,10 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "../libs/helper/IPSViewStyleHelper.php",
             "../libs/helper/VisualizationThemeHelper.php",
             "../libs/export/SymconCsvExport.php",
-            "../libs/module/OpenLMNBModuleSupport.php",
-            'use OpenLMNBConnectedApiClientSupport;',
-            'use OpenLMNBWarningSupport;',
-            'use OpenLMNBValueSupport;',
+            "../libs/module/LMNBModuleSupport.php",
+            'use LMNBConnectedApiClientSupport;',
+            'use LMNBWarningSupport;',
+            'use LMNBValueSupport;',
             'use ConfigurationFormHelper;',
             'use VariablePresentationHelper;',
             'use VisualizationAssetHelper;',
@@ -217,7 +217,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'public function GetConfigurationForm(): string',
             '$this->InsertIPSViewHTMLPageFormItems(',
             "$this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');",
-            'visualization/OpenLMNBOverviewVisualization.php',
+            'visualization/LMNBOverviewVisualization.php',
             "'ReportsEnabled'",
             "'DailyReportHtml'",
             "'IPSViewAlertHtml'",
@@ -233,7 +233,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "'timespan' => 'custom'",
             '$this->RegisterMessage(0, IPS_KERNELSTARTED);',
             '$this->RegisterMessage($this->InstanceID, IM_CONNECT);',
-            "throw new RuntimeException('The OpenLMNB API parent interface is not ready.');",
+            "throw new RuntimeException('The LMNB API parent interface is not ready.');",
             'self::IPSVIEW_HTML_CONTRACT_VERSION',
             '$this->RegisterHook($this->reportHookAddress())',
             'private function buildReportCsvExport(',
@@ -256,8 +256,8 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'CSV',
             '### 7. PHP-Befehlsreferenz',
         ],
-        'visualization/OpenLMNBOverviewVisualization.php': [
-            'trait OpenLMNBOverviewVisualization',
+        'visualization/LMNBOverviewVisualization.php': [
+            'trait LMNBOverviewVisualization',
             '$this->RenderVisualizationHTMLPage($ipsView, $configuration)',
             "'templateAsset' => 'index.html'",
             "'styleAsset'    => 'web-content.css'",
@@ -267,7 +267,7 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             "$configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root')",
             'private function buildAirQualityReportHtml(',
             'private function buildReportLqiChart(',
-            'openlmnb-report-lqi-line',
+            'lmnb-report-lqi-line',
             'Download CSV',
             'reportCsvHookUrl',
             'private function refreshOverviewVisualizationPages(): void',
@@ -282,32 +282,32 @@ REQUIRED_FEATURE_MARKERS: dict[str, dict[str, list[str]]] = {
             'dataset.visualizationMode',
         ],
         'visualization/web-content.css': [
-            '.openlmnb-web',
+            '.lmnb-web',
             'var(--symc-background)',
             'var(--ipsview-role-view-background)',
             'var(--sv-text)',
             'var(--sv-surface)',
-            '.openlmnb-report-metrics',
-            '.openlmnb-report-grid',
-            '.openlmnb-report-lqi-line',
-            '.openlmnb-report-download',
+            '.lmnb-report-metrics',
+            '.lmnb-report-grid',
+            '.lmnb-report-lqi-line',
+            '.lmnb-report-download',
         ],
     },
 }
 
 LIBRARY_HELPER_MARKERS = {
-    'libs/module/OpenLMNBModuleSupport.php': [
-        'trait OpenLMNBValueSupport',
+    'libs/module/LMNBModuleSupport.php': [
+        'trait LMNBValueSupport',
         "private function stringValue(mixed $value, string $default = ''): string",
         'private function encodeJson(mixed $value, string $fallback): string',
-        'trait OpenLMNBApiClientSupport',
-        'trait OpenLMNBConnectedApiClientSupport',
-        'trait OpenLMNBWarningSupport',
+        'trait LMNBApiClientSupport',
+        'trait LMNBConnectedApiClientSupport',
+        'trait LMNBWarningSupport',
         'private function escapeHtml(string $value): string',
         'use DataFlowHelper;',
         'use VariableHelper;',
         '$this->VariableExists(',
-        'private function requestOpenLmnbApi(',
+        'private function requestLmnbApi(',
         'private function isParentReadyForRequests(): bool',
         'private function scheduleParentConnectionCheck(): void',
         'private function postWarningNotification(',
@@ -315,7 +315,7 @@ LIBRARY_HELPER_MARKERS = {
     'libs/module/README.md': [
         '### 1. Funktionsumfang',
         'libs/module',
-        'OpenLMNBApiClientSupport',
+        'LMNBApiClientSupport',
         'VisualizationAssetHelper',
         'VariableHelper',
         'DataFlowHelper',
@@ -531,20 +531,23 @@ def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> No
         if module.get(key) != value:
             fail(f'{directory.name}/module.json field {key!r} must be {value!r}')
 
-    expected_url = 'https://github.com/Burki24/OpenLMNB/tree/dev/' + directory.name.replace(' ', '%20')
+    if 'aliases' in module:
+        fail(f'{directory.name}/module.json must not retain legacy module aliases')
+
+    expected_url = 'https://github.com/Burki24/LMNB/tree/dev/' + directory.name.replace(' ', '%20')
     if module.get('url') != expected_url:
         fail(f'{directory.name}/module.json contains an unexpected repository URL')
 
-    if directory.name == 'OpenLMNB API':
+    if directory.name == 'LMNB API':
         if module.get('implemented') != [EXPECTED_DATA_INTERFACES['parent']]:
-            fail('OpenLMNB API must implement the new parent data interface')
+            fail('LMNB API must implement the new parent data interface')
         if module.get('childRequirements') != [EXPECTED_DATA_INTERFACES['child']]:
-            fail('OpenLMNB API must expose the new child data interface')
+            fail('LMNB API must expose the new child data interface')
     else:
         if module.get('parentRequirements') != [EXPECTED_DATA_INTERFACES['parent']]:
-            fail(f'{directory.name} must require the new OpenLMNB parent data interface')
+            fail(f'{directory.name} must require the new LMNB parent data interface')
         if module.get('implemented') != [EXPECTED_DATA_INTERFACES['child']]:
-            fail(f'{directory.name} must implement the new OpenLMNB child data interface')
+            fail(f'{directory.name} must implement the new LMNB child data interface')
 
     validate_markers(directory / 'README.md', MODULE_README_REQUIRED_MARKERS)
     validate_readme_sections(directory / 'README.md')
@@ -554,6 +557,36 @@ def validate_module_directory(directory: Path, module_ids: dict[str, str]) -> No
 
     module_ids[module_id] = directory.name
 
+
+
+def validate_no_legacy_name() -> None:
+    """Reject obsolete legacy identifiers in project-owned files."""
+    excluded_roots = {'.git', '.style'}
+    legacy_pattern = re.compile('open' + 'lmnb', re.IGNORECASE)
+
+    for path in ROOT.rglob('*'):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(ROOT)
+        if any(part in excluded_roots for part in relative.parts):
+            continue
+        if relative.parts[:2] == ('tests', 'stubs'):
+            continue
+        try:
+            content = path.read_text(encoding='utf-8')
+        except UnicodeDecodeError:
+            continue
+        if legacy_pattern.search(content):
+            fail(f'{relative} contains an obsolete legacy identifier')
+
+    legacy_paths = [
+        ROOT / ('libs/module/' + 'Open' + 'LMNBModuleSupport.php'),
+        ROOT / ('LMNB Station/visualization/' + 'Open' + 'LMNBStationVisualization.php'),
+        ROOT / ('LMNB Uebersicht/visualization/' + 'Open' + 'LMNBOverviewVisualization.php'),
+    ]
+    for path in legacy_paths:
+        if path.exists():
+            fail(f'Obsolete legacy path still exists: {path.relative_to(ROOT)}')
 
 
 def validate_style_integration() -> None:
@@ -608,12 +641,13 @@ def main() -> None:
 
     version = library.get('version')
     if not isinstance(version, str) or not version.startswith('3.'):
-        fail('The fully renamed OpenLMNB library must remain on major version 3')
+        fail('The fully renamed LMNB library must remain on major version 3')
 
     compatibility = library.get('compatibility')
     if not isinstance(compatibility, dict) or compatibility.get('version') != '9.0':
         fail('library.json must require Symcon 9.0')
 
+    validate_no_legacy_name()
     validate_style_integration()
 
     for filename in ['module.php', 'module.json', 'form.json', 'locale.json']:
@@ -633,10 +667,10 @@ def main() -> None:
         '### 5. Statusvariablen und Profile',
         '### 6. Visualisierung',
         '### 7. PHP-Befehlsreferenz',
-        'OpenLMNB%20API/README.md',
-        'OpenLMNB%20Konfigurator/README.md',
-        'OpenLMNB%20Station/README.md',
-        'OpenLMNB%20Uebersicht/README.md',
+        'LMNB%20API/README.md',
+        'LMNB%20Konfigurator/README.md',
+        'LMNB%20Station/README.md',
+        'LMNB%20Uebersicht/README.md',
     ])
     validate_readme_sections(ROOT / 'README.md')
 
@@ -660,9 +694,9 @@ def main() -> None:
 
     obsolete_visualization_paths = [
         ROOT / 'libs/visualization',
-        ROOT / 'OpenLMNB Station/visualization/theme.js',
-        ROOT / 'OpenLMNB Station/visualization/history-tile.html',
-        ROOT / 'OpenLMNB Station/visualization/history-web-content.html',
+        ROOT / 'LMNB Station/visualization/theme.js',
+        ROOT / 'LMNB Station/visualization/history-tile.html',
+        ROOT / 'LMNB Station/visualization/history-web-content.html',
     ]
     for obsolete_path in obsolete_visualization_paths:
         if obsolete_path.exists():
@@ -715,12 +749,12 @@ def main() -> None:
             'tests/test_phpdoc.php',
             'tests/test_duplicate_methods.php',
             'tests/test_visualization_contract.py',
-            'OpenLMNB Station/visualization/history.js',
-            'OpenLMNB Station/visualization/station-info.js',
-            'OpenLMNB Uebersicht/visualization/app.js',
+            'LMNB Station/visualization/history.js',
+            'LMNB Station/visualization/station-info.js',
+            'LMNB Uebersicht/visualization/app.js',
             'tests/test_overview_parent_lifecycle.py',
             'tests/test_update_library_metadata.py',
-            'All OpenLMNB tests passed.',
+            'All LMNB tests passed.',
         ],
         '.github/scripts/update_library_metadata.py': ['"--base-version"', 'base_version = args.base_version'],
         'tests/test_visualization_contract.py': [
@@ -728,7 +762,7 @@ def main() -> None:
             'window.SYMC_VISUALIZATION',
             'RenderVisualizationHTMLPage',
         ],
-        'tests/test_report_renderer.php': ['ReportRendererFixture', 'openlmnb-report-lqi-line', 'Report renderer regression test passed.'],
+        'tests/test_report_renderer.php': ['ReportRendererFixture', 'lmnb-report-lqi-line', 'Report renderer regression test passed.'],
         'tests/test_report_aggregation.php': ['reportRequestParameters', 'buildReportPollutantRecords', 'Report aggregation regression test passed.'],
         'tests/test_csv_export.php': ['buildHistoryCsvExport', 'buildReportCsvExport', 'CSV export regression test passed.'],
         'tests/test_overview_parent_lifecycle.py': [
@@ -767,9 +801,9 @@ def main() -> None:
 
     forbidden_fallbacks = ["matchMedia('(prefers-color-scheme", '@media (prefers-color-scheme', '@media(prefers-color-scheme']
     for relative in [
-        'OpenLMNB Station/visualization/history.css',
-        'OpenLMNB Station/visualization/station-info.css',
-        'OpenLMNB Uebersicht/visualization/web-content.css',
+        'LMNB Station/visualization/history.css',
+        'LMNB Station/visualization/station-info.css',
+        'LMNB Uebersicht/visualization/web-content.css',
     ]:
         content = (ROOT / relative).read_text(encoding='utf-8')
         for forbidden in forbidden_fallbacks:

@@ -59,12 +59,12 @@ if (!is_dir($visualizationDirectory) && !mkdir($visualizationDirectory) && !is_d
     throw new RuntimeException('Visualization test directory could not be created.');
 }
 
-file_put_contents($assetPath, 'OpenLMNB visualization asset');
+file_put_contents($assetPath, 'LMNB visualization asset');
 
 try {
     $probe = new VisualizationAssetHelperProbe();
 
-    if ($probe->LoadAsset('helper-asset.txt') !== 'OpenLMNB visualization asset') {
+    if ($probe->LoadAsset('helper-asset.txt') !== 'LMNB visualization asset') {
         throw new RuntimeException('Visualization asset was not loaded from the concrete module directory.');
     }
 

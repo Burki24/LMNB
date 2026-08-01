@@ -1,5 +1,5 @@
 # Gemeinsame Modul-Helper
-Interne PHP-Traits für gemeinsam genutzte OpenLMNB-Modulfunktionen.
+Interne PHP-Traits für gemeinsam genutzte LMNB-Modulfunktionen.
 
 ### Inhaltsverzeichnis
 
@@ -13,8 +13,8 @@ Interne PHP-Traits für gemeinsam genutzte OpenLMNB-Modulfunktionen.
 
 ### 1. Funktionsumfang
 
-* OpenLMNB-interne String- und JSON-Konvertierungen über `OpenLMNBValueSupport`; Datumsformatierung erfolgt über den gemeinsamen `DateHelper` aus `libs/helper`.
-* Gemeinsame OpenLMNB-API-Kommunikation für die Kindmodule.
+* LMNB-interne String- und JSON-Konvertierungen über `LMNBValueSupport`; Datumsformatierung erfolgt über den gemeinsamen `DateHelper` aus `libs/helper`.
+* Gemeinsame LMNB-API-Kommunikation für die Kindmodule.
 * Gemeinsame technische Verwaltung von Warnzuständen und Push-Benachrichtigungen.
 * Gemeinsame Parent-Initialisierung; sichere Klartextantworten für Modul-WebHooks werden über den gemeinsamen `HttpResponseHelper` aus `libs/helper` bereitgestellt.
 
@@ -29,7 +29,7 @@ Interne PHP-Traits für gemeinsam genutzte OpenLMNB-Modulfunktionen.
 
 ### 4. Einrichten der Instanzen in Symcon
 
-Keine eigene Instanz erforderlich. Die Traits werden von den OpenLMNB-Modulen per `require_once` eingebunden.
+Keine eigene Instanz erforderlich. Die Traits werden von den LMNB-Modulen per `require_once` eingebunden.
 
 __Konfigurationsseite__:
 
@@ -59,4 +59,4 @@ Die Modul-Helper erzeugen keine fachliche Visualisierung. Station und Übersicht
 
 ### 7. PHP-Befehlsreferenz
 
-Die Traits unter `libs/module` sind ausschließlich OpenLMNB-interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. `OpenLMNBValueSupport` bündelt die innerhalb von Station und Übersicht benötigten String- und JSON-Konvertierungen. Für Parent-Verbindungen verwendet `OpenLMNBApiClientSupport` den gemeinsamen `ParentConnectionHelper` aus `libs/helper`. Datenfluss-Nachrichten werden über den gemeinsamen `DataFlowHelper` kodiert und validiert. Instanzvariablen werden über den gemeinsamen `VariableHelper` aus `libs/helper` aufgelöst und geprüft. Datumswerte werden über den gemeinsamen `DateHelper` aus `libs/helper` formatiert. Für die gemeinsame API-Kommunikation wird `OpenLMNBApiClientSupport`, für verbundene Kindmodule `OpenLMNBConnectedApiClientSupport` verwendet. Sichere WebHook-Klartextantworten stellt der gemeinsame `HttpResponseHelper` aus `libs/helper` bereit. Modulbezogene Visualisierungsassets werden über den gemeinsamen `VisualizationAssetHelper` aus `libs/helper` geladen. Stations- und Übersichtsmodul binden `IPSViewStyleHelper`, `IPSViewHTMLPageHelper` und `VisualizationThemeHelper` unmittelbar ein.
+Die Traits unter `libs/module` sind ausschließlich LMNB-interne Bibliotheksbausteine und stellen keine globalen PHP-Befehle bereit. `LMNBValueSupport` bündelt die innerhalb von Station und Übersicht benötigten String- und JSON-Konvertierungen. Für Parent-Verbindungen verwendet `LMNBApiClientSupport` den gemeinsamen `ParentConnectionHelper` aus `libs/helper`. Datenfluss-Nachrichten werden über den gemeinsamen `DataFlowHelper` kodiert und validiert. Instanzvariablen werden über den gemeinsamen `VariableHelper` aus `libs/helper` aufgelöst und geprüft. Datumswerte werden über den gemeinsamen `DateHelper` aus `libs/helper` formatiert. Für die gemeinsame API-Kommunikation wird `LMNBApiClientSupport`, für verbundene Kindmodule `LMNBConnectedApiClientSupport` verwendet. Sichere WebHook-Klartextantworten stellt der gemeinsame `HttpResponseHelper` aus `libs/helper` bereit. Modulbezogene Visualisierungsassets werden über den gemeinsamen `VisualizationAssetHelper` aus `libs/helper` geladen. Stations- und Übersichtsmodul binden `IPSViewStyleHelper`, `IPSViewHTMLPageHelper` und `VisualizationThemeHelper` unmittelbar ein.

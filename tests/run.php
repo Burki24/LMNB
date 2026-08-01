@@ -49,9 +49,9 @@ $commands = [
     ['Test PHPDoc', $php . ' tests/test_phpdoc.php'],
     ['Test duplicate methods', $php . ' tests/test_duplicate_methods.php'],
     ['Test shared visualization contract', 'python3 tests/test_visualization_contract.py'],
-    ['Check station history JavaScript syntax', 'node --check ' . escapeshellarg('OpenLMNB Station/visualization/history.js')],
-    ['Check station info JavaScript syntax', 'node --check ' . escapeshellarg('OpenLMNB Station/visualization/station-info.js')],
-    ['Check overview JavaScript syntax', 'node --check ' . escapeshellarg('OpenLMNB Uebersicht/visualization/app.js')],
+    ['Check station history JavaScript syntax', 'node --check ' . escapeshellarg('LMNB Station/visualization/history.js')],
+    ['Check station info JavaScript syntax', 'node --check ' . escapeshellarg('LMNB Station/visualization/station-info.js')],
+    ['Check overview JavaScript syntax', 'node --check ' . escapeshellarg('LMNB Uebersicht/visualization/app.js')],
     ['Test overview parent lifecycle', 'python3 tests/test_overview_parent_lifecycle.py'],
     ['Test library metadata update', 'python3 tests/test_update_library_metadata.py']
 ];
@@ -60,4 +60,4 @@ foreach ($commands as [$label, $command]) {
     runTestCommand($label, $command);
 }
 
-echo "All OpenLMNB tests passed.\n";
+echo "All LMNB tests passed.\n";
