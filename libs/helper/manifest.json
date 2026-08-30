@@ -52,14 +52,14 @@
             ]
         },
         "IPSViewStyleHelper": {
-            "version": "1.6.0",
-            "sha256": "72ea12d4da11ce1900ac5f73c34f1c30162749c733663ee7f65c65aa58a72ef3",
+            "version": "1.6.1",
+            "sha256": "51e934b89f60866589e2ae4bc231c9cebd4fdc4499630079fa53faae4cb03119",
             "path": "libs/helper/IPSViewStyleHelper.php",
-            "source_sha": "1ed20f42ff233d6b31c0dd65107c9391e2ea9fef",
+            "source_sha": "134afa4f9baf0dca61d77676796f770f9a7d7a0e",
             "assets": [
                 {
                     "path": "libs/helper/translations/IPSViewStyleHelper.json",
-                    "sha256": "dc349224e886851df72af6a85ef8b763c3fb1cd077023293b016a2fd65e76de6"
+                    "sha256": "1ec725d2823e347479f972766fcd94c2b6e1a44725d7c4d12fa90a56373fbceb"
                 }
             ],
             "dependencies": [
@@ -68,21 +68,28 @@
                     "version": "1.0.0",
                     "sha256": "d3deee581eca9f8eb11e9adce060170227a2dc836ee898bd134f93d27604f639",
                     "path": "libs/helper/HelperTranslationHelper.php",
-                    "source_sha": "1ed20f42ff233d6b31c0dd65107c9391e2ea9fef"
+                    "source_sha": "134afa4f9baf0dca61d77676796f770f9a7d7a0e"
                 },
                 {
                     "name": "IPSViewFontCatalogHelper",
                     "version": "1.0.0",
                     "sha256": "8f352af086f4ac98b57e5768d15f538301c54cb41e5f8d1d41c62330592bc660",
                     "path": "libs/helper/IPSViewFontCatalogHelper.php",
-                    "source_sha": "1ed20f42ff233d6b31c0dd65107c9391e2ea9fef"
+                    "source_sha": "134afa4f9baf0dca61d77676796f770f9a7d7a0e"
+                },
+                {
+                    "name": "IPSViewStylePresetHelper",
+                    "version": "1.0.1",
+                    "sha256": "770bfc48051a908b55e931f6d4eba6e8984ba73b4aa78cd987470006c7b3a9e7",
+                    "path": "libs/helper/IPSViewStylePresetHelper.php",
+                    "source_sha": "134afa4f9baf0dca61d77676796f770f9a7d7a0e"
                 },
                 {
                     "name": "IPSViewStyleProfileHelper",
-                    "version": "1.0.0",
-                    "sha256": "306cf55073acffe90c4f3340ca7614203523912dac4690dc82e1440355764a35",
+                    "version": "1.0.1",
+                    "sha256": "eca6aa486d60b0db11cc7db0b486dc5b1723c49e26c23fe72465a33cf73f453d",
                     "path": "libs/helper/IPSViewStyleProfileHelper.php",
-                    "source_sha": "1ed20f42ff233d6b31c0dd65107c9391e2ea9fef"
+                    "source_sha": "134afa4f9baf0dca61d77676796f770f9a7d7a0e"
                 }
             ]
         },
