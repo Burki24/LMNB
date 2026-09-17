@@ -112,7 +112,7 @@
             "version": "2.0.0",
             "sha256": "ce620078e72bcbffed1adfdd02e8f64baf5f2b2e8e1531e3bb1ae7b32b390fb8",
             "path": "libs/helper/VariablePresentationHelper.php",
-            "source_sha": "f9672f8d3645786a64eb04b6579c979bc3f05611"
+            "source_sha": "99d5f6fc9a1618a1c584e0910a3e13957f26f9d7"
         },
         "VisualizationAssetHelper": {
             "version": "1.0.0",
