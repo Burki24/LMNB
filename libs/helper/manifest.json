@@ -18,7 +18,7 @@
             "version": "1.0.1",
             "sha256": "eb3ad3e82a61cab9d9d1dcd23a5943d078a674fa07013eb7902664a880ddcc7a",
             "path": "libs/helper/DateHelper.php",
-            "source_sha": "82a13d236b430c0ffbcb714aed56d9e52c344ff2"
+            "source_sha": "19ce63ec77843ed3cf845b82b346e21f10412d1a"
         },
         "HttpResponseHelper": {
             "version": "1.1.0",
