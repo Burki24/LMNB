@@ -11,32 +11,44 @@ trait LMNBStationVisualization
      *
      * Erzeugt das HTML-SDK-Dokument der Stationshistorie mit den aktuellen Daten, Assets und Aktionsparametern.
      *
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
     public function GetVisualizationTile(): string
     {
-        $content = $this->buildHistoryVisualizationContent();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            $content = $this->buildHistoryVisualizationContent();
 
-        return $this->RenderVisualizationHTMLPage(false, [
-            'templateAsset'      => 'history.html',
-            'styleAsset'         => 'history.css',
-            'scriptAsset'        => 'history.js',
-            'language'           => 'de',
-            'classes'            => ['symcon-mode', 'lmnb-history-page', 'lmnb-symcon-page'],
-            'title'              => $this->Translate('Historical measurement trends'),
-            'visualizationTheme' => $this->VisualizationThemeCSS(),
-            'state'              => ['html' => $content],
-            'runtime'            => [
-                'csvUrl' => $this->historyCsvHookUrl()
-            ],
-            'translations' => [
-                'requestError' => $this->Translate('The history request could not be sent. Please reload the visualization and try again.')
-            ],
-            'replacements' => [
-                '{{HISTORY_CONTAINER_CLASS}}' => 'lmnb-history-tile',
-                '{{INITIAL_CONTENT}}'         => $content
-            ]
-        ]);
+            return $debugFlowResult = $this->RenderVisualizationHTMLPage(false, [
+                'templateAsset'      => 'history.html',
+                'styleAsset'         => 'history.css',
+                'scriptAsset'        => 'history.js',
+                'language'           => 'de',
+                'classes'            => ['symcon-mode', 'lmnb-history-page', 'lmnb-symcon-page'],
+                'title'              => $this->Translate('Historical measurement trends'),
+                'visualizationTheme' => $this->VisualizationThemeCSS(),
+                'state'              => ['html' => $content],
+                'runtime'            => [
+                    'csvUrl' => $this->historyCsvHookUrl()
+                ],
+                'translations' => [
+                    'requestError' => $this->Translate('The history request could not be sent. Please reload the visualization and try again.')
+                ],
+                'replacements' => [
+                    '{{HISTORY_CONTAINER_CLASS}}' => 'lmnb-history-tile',
+                    '{{INITIAL_CONTENT}}'         => $content
+                ]
+            ]);
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
+        }
     }
 
     /**

@@ -2,12 +2,17 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/DebugFlowHelper.php';
+require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
+
 use Burki24\SymconModuleHelper\DataFlowHelper;
 
 require_once __DIR__ . '/../libs/helper/DataFlowHelper.php';
 
 class LMNBApi extends IPSModuleStrict
 {
+    use LMNBDebugSupport;
+
     use DataFlowHelper;
 
     private const API_BASE_URL = 'https://luftdaten.berlin.de/api';
@@ -46,12 +51,24 @@ class LMNBApi extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::Create()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function Create(): void
     {
-        parent::Create();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            parent::Create();
 
-        $this->RegisterPropertyInteger('Timeout', 15);
+            $this->RegisterPropertyInteger('Timeout', 15);
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
+        }
     }
 
     /**
@@ -64,12 +81,24 @@ class LMNBApi extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::ApplyChanges()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function ApplyChanges(): void
     {
-        parent::ApplyChanges();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            parent::ApplyChanges();
 
-        $this->SetStatus(IS_ACTIVE);
+            $this->SetStatus(IS_ACTIVE);
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
+        }
     }
 
     /**
@@ -82,57 +111,69 @@ class LMNBApi extends IPSModuleStrict
      * @param string $JSONString JSON-Nutzdaten der Symcon-Schnittstelle
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function ForwardData(string $JSONString): string
     {
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $request = $this->DecodeDataFlowMessage($JSONString, self::DATA_ID_REQUEST);
+            try {
+                $request = $this->DecodeDataFlowMessage($JSONString, self::DATA_ID_REQUEST);
 
-            $command = $request['Command'] ?? null;
-            if (!is_string($command) || $command === '') {
-                return $this->encodeResponse($this->errorResponse(
-                    'MISSING_COMMAND',
-                    'Im Datenpaket fehlt ein gültiger Befehl.'
+                $command = $request['Command'] ?? null;
+                if (!is_string($command) || $command === '') {
+                    return $debugFlowResult = $this->encodeResponse($this->errorResponse(
+                        'MISSING_COMMAND',
+                        'Im Datenpaket fehlt ein gültiger Befehl.'
+                    ));
+                }
+
+                $endpoint = $this->resolveEndpoint($command, $request['Code'] ?? null);
+                $parameters = $this->normalizeParameters($request['Parameters'] ?? []);
+
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'EMPFANG', 'Gültige Kindanfrage an die Berliner Luftdaten-API weitergeleitet.', ['Befehl' => $command]);
+
+                $response = $this->requestApi($endpoint, $parameters);
+                $response['Command'] = $command;
+
+                return $debugFlowResult = $this->encodeResponse($response);
+            } catch (JsonException $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+
+                return $debugFlowResult = $this->encodeResponse($this->errorResponse(
+                    'INVALID_JSON',
+                    'Das empfangene Datenpaket enthält ungültiges JSON.'
+                ));
+            } catch (UnexpectedValueException $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+
+                return $debugFlowResult = $this->encodeResponse($this->errorResponse(
+                    'INVALID_DATA_ID',
+                    'Das Datenpaket verwendet eine unbekannte DataID.'
+                ));
+            } catch (InvalidArgumentException $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+
+                return $debugFlowResult = $this->encodeResponse($this->errorResponse(
+                    'INVALID_REQUEST',
+                    $exception->getMessage()
+                ));
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+
+                return $debugFlowResult = $this->encodeResponse($this->errorResponse(
+                    'INTERNAL_ERROR',
+                    'Bei der Verarbeitung der API-Anfrage ist ein interner Fehler aufgetreten.'
                 ));
             }
-
-            $endpoint = $this->resolveEndpoint($command, $request['Code'] ?? null);
-            $parameters = $this->normalizeParameters($request['Parameters'] ?? []);
-
-            $this->SendDebug(__FUNCTION__, sprintf('Command: %s, Endpoint: %s', $command, $endpoint), 0);
-
-            $response = $this->requestApi($endpoint, $parameters);
-            $response['Command'] = $command;
-
-            return $this->encodeResponse($response);
-        } catch (JsonException $exception) {
-            $this->SendDebug(__FUNCTION__, 'Ungültiges JSON: ' . $exception->getMessage(), 0);
-
-            return $this->encodeResponse($this->errorResponse(
-                'INVALID_JSON',
-                'Das empfangene Datenpaket enthält ungültiges JSON.'
-            ));
-        } catch (UnexpectedValueException $exception) {
-            $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
-
-            return $this->encodeResponse($this->errorResponse(
-                'INVALID_DATA_ID',
-                'Das Datenpaket verwendet eine unbekannte DataID.'
-            ));
-        } catch (InvalidArgumentException $exception) {
-            $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
-
-            return $this->encodeResponse($this->errorResponse(
-                'INVALID_REQUEST',
-                $exception->getMessage()
-            ));
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-
-            return $this->encodeResponse($this->errorResponse(
-                'INTERNAL_ERROR',
-                'Bei der Verarbeitung der API-Anfrage ist ein interner Fehler aufgetreten.'
-            ));
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
     }
 
@@ -144,24 +185,36 @@ class LMNBApi extends IPSModuleStrict
      * Führt einen kleinen API-Abruf aus und liefert eine für die Konfigurationsoberfläche geeignete Statusmeldung zurück.
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function TestConnection(): string
     {
-        $response = $this->requestApi('/stations', []);
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            $response = $this->requestApi('/stations', []);
 
-        if ($response['Success'] !== true) {
-            return sprintf(
-                $this->Translate('The air data API is not reachable: %s'),
-                (string) ($response['Error'] ?? $this->Translate('Unknown error'))
+            if ($response['Success'] !== true) {
+                return $debugFlowResult = sprintf(
+                    $this->Translate('The air data API is not reachable: %s'),
+                    (string) ($response['Error'] ?? $this->Translate('Unknown error'))
+                );
+            }
+
+            $stationCount = is_array($response['Data']) ? count($response['Data']) : 0;
+
+            return $debugFlowResult = sprintf(
+                $this->Translate('The air data API is reachable. Loaded stations: %d'),
+                $stationCount
             );
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
-
-        $stationCount = is_array($response['Data']) ? count($response['Data']) : 0;
-
-        return sprintf(
-            $this->Translate('The air data API is reachable. Loaded stations: %d'),
-            $stationCount
-        );
     }
 
     /**
@@ -279,97 +332,100 @@ class LMNBApi extends IPSModuleStrict
      * @param array<string, mixed> $parameters Zusätzliche Parameter für die Verarbeitung
      *
      * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     private function requestApi(string $endpoint, array $parameters): array
     {
-        $query = http_build_query($parameters, '', '&', PHP_QUERY_RFC3986);
-        $url = self::API_BASE_URL . $endpoint . ($query !== '' ? '?' . $query : '');
-        $timeout = max(1, min(60, $this->ReadPropertyInteger('Timeout')));
-
-        $curl = curl_init($url);
-        if ($curl === false) {
-            $this->SetStatus(self::STATUS_API_ERROR);
-
-            return $this->errorResponse('CURL_INIT_FAILED', 'Die HTTP-Anfrage konnte nicht initialisiert werden.');
-        }
-
-        curl_setopt_array($curl, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPGET        => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS      => 3,
-            CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
-            CURLOPT_TIMEOUT        => $timeout,
-            CURLOPT_ENCODING       => '',
-            CURLOPT_HTTPHEADER     => [
-                'Accept: application/json',
-                'User-Agent: LMNB/3.0'
-            ],
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2
-        ]);
-
-        $startedAt = microtime(true);
-        $body = curl_exec($curl);
-        $duration = microtime(true) - $startedAt;
-        $httpStatus = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
-        $curlErrorNumber = curl_errno($curl);
-        $curlError = curl_error($curl);
-        curl_close($curl);
-
-        $this->SendDebug(
-            __FUNCTION__,
-            sprintf(
-                'GET %s -> HTTP %d, %.0f ms, %d Bytes',
-                $url,
-                $httpStatus,
-                $duration * 1000,
-                is_string($body) ? strlen($body) : 0
-            ),
-            0
-        );
-
-        if ($body === false || $curlErrorNumber !== 0) {
-            $this->SetStatus(self::STATUS_API_ERROR);
-
-            return $this->errorResponse(
-                'CURL_ERROR',
-                $curlError !== '' ? $curlError : 'Die API-Anfrage ist fehlgeschlagen.',
-                $httpStatus
-            );
-        }
-
-        if ($httpStatus < 200 || $httpStatus >= 300) {
-            $this->SetStatus(self::STATUS_API_ERROR);
-            $this->SendDebug('HTTPError', substr($body, 0, 1000), 0);
-
-            return $this->errorResponse(
-                'HTTP_ERROR',
-                sprintf('Die Luftdaten-API antwortete mit HTTP-Status %d.', $httpStatus),
-                $httpStatus
-            );
-        }
-
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            $this->SetStatus(self::STATUS_API_ERROR);
-            $this->SendDebug(__FUNCTION__, 'Antwort enthält ungültiges JSON: ' . $exception->getMessage(), 0);
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'SENDEN', 'HTTP-Abfrage an die öffentliche Berliner Luftdaten-API wird ausgeführt.', ['Schnittstelle' => 'Berliner Luftdaten-API', 'Parameteranzahl' => count($parameters)]);
+            $query = http_build_query($parameters, '', '&', PHP_QUERY_RFC3986);
+            $url = self::API_BASE_URL . $endpoint . ($query !== '' ? '?' . $query : '');
+            $timeout = max(1, min(60, $this->ReadPropertyInteger('Timeout')));
 
-            return $this->errorResponse(
-                'INVALID_API_RESPONSE',
-                'Die Luftdaten-API lieferte keine gültige JSON-Antwort.',
-                $httpStatus
-            );
+            $curl = curl_init($url);
+            if ($curl === false) {
+                $this->SetStatus(self::STATUS_API_ERROR);
+
+                return $debugFlowResult = $this->errorResponse('CURL_INIT_FAILED', 'Die HTTP-Anfrage konnte nicht initialisiert werden.');
+            }
+
+            curl_setopt_array($curl, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPGET        => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS      => 3,
+                CURLOPT_CONNECTTIMEOUT => min(5, $timeout),
+                CURLOPT_TIMEOUT        => $timeout,
+                CURLOPT_ENCODING       => '',
+                CURLOPT_HTTPHEADER     => [
+                    'Accept: application/json',
+                    'User-Agent: LMNB/3.0'
+                ],
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2
+            ]);
+
+            $startedAt = microtime(true);
+            $body = curl_exec($curl);
+            $duration = microtime(true) - $startedAt;
+            $httpStatus = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $curlErrorNumber = curl_errno($curl);
+            $curlError = curl_error($curl);
+            curl_close($curl);
+
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'EMPFANG', 'HTTP-Antwort der Berliner Luftdaten-API empfangen.', ['HTTPStatus' => $httpStatus, 'DauerMillisekunden' => (int) round($duration * 1000), 'Bytes' => is_string($body) ? strlen($body) : 0, 'Transportfehlernummer' => $curlErrorNumber]);
+
+            if ($body === false || $curlErrorNumber !== 0) {
+                $this->SetStatus(self::STATUS_API_ERROR);
+
+                return $debugFlowResult = $this->errorResponse(
+                    'CURL_ERROR',
+                    $curlError !== '' ? $curlError : 'Die API-Anfrage ist fehlgeschlagen.',
+                    $httpStatus
+                );
+            }
+
+            if ($httpStatus < 200 || $httpStatus >= 300) {
+                $this->SetStatus(self::STATUS_API_ERROR);
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'FEHLER', 'Die Luftdaten-API hat die Anfrage mit einem HTTP-Fehler beantwortet; Antwortinhalt bleibt geschützt.', ['HTTPStatus' => $httpStatus]);
+
+                return $debugFlowResult = $this->errorResponse(
+                    'HTTP_ERROR',
+                    sprintf('Die Luftdaten-API antwortete mit HTTP-Status %d.', $httpStatus),
+                    $httpStatus
+                );
+            }
+
+            try {
+                $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException $exception) {
+                $this->SetStatus(self::STATUS_API_ERROR);
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+
+                return $debugFlowResult = $this->errorResponse(
+                    'INVALID_API_RESPONSE',
+                    'Die Luftdaten-API lieferte keine gültige JSON-Antwort.',
+                    $httpStatus
+                );
+            }
+
+            $this->SetStatus(IS_ACTIVE);
+
+            return $debugFlowResult = [
+                'Success'    => true,
+                'StatusCode' => $httpStatus,
+                'Data'       => $data
+            ];
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
-
-        $this->SetStatus(IS_ACTIVE);
-
-        return [
-            'Success'    => true,
-            'StatusCode' => $httpStatus,
-            'Data'       => $data
-        ];
     }
 
     /**
@@ -387,6 +443,7 @@ class LMNBApi extends IPSModuleStrict
      */
     private function errorResponse(string $errorCode, string $message, int $httpStatus = 0): array
     {
+        $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'FEHLER', 'API-Anfrage fehlgeschlagen; strukturierte Fehlerantwort wird zurückgegeben.', ['Fehlerkennung' => $errorCode, 'HTTPStatus' => $httpStatus]);
         return [
             'Success'    => false,
             'StatusCode' => $httpStatus,
@@ -416,9 +473,10 @@ class LMNBApi extends IPSModuleStrict
                 JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
             );
         } catch (JsonException $exception) {
-            $this->SendDebug(__FUNCTION__, 'Antwort konnte nicht kodiert werden: ' . $exception->getMessage(), 0);
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
 
             return '{"Success":false,"StatusCode":0,"ErrorCode":"JSON_ENCODING_ERROR","Error":"Die Modulantwort konnte nicht als JSON kodiert werden.","Data":null}';
         }
     }
+
 }

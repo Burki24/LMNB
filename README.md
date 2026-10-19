@@ -83,3 +83,9 @@ Die öffentlichen PHP-Funktionen sind in den jeweiligen Modul-READMEs dokumentie
 * [LMNB Konfigurator](LMNB%20Konfigurator/README.md)
 * [LMNB Station](LMNB%20Station/README.md)
 * [LMNB Übersicht](LMNB%20Uebersicht/README.md)
+
+## Debug-Ausgaben
+
+Der native Symcon-Debug zeigt deutsche Meldungen mit Funktion, Zeile, Vorgang
+und Ergebnis sowie Aktionen und Schnittstellenübergaben. Private Inhalte und
+Zugangsdaten bleiben geschützt. Details und Abnahme: [Debug-Aufbau](docs/DEBUG_OUTPUT.md).

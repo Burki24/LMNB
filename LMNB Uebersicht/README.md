@@ -120,3 +120,9 @@ Erzeugt die Berichte neu und liefert eine Rückmeldung.
 
 `string LMNBU_SendTestWarning(integer $InstanzID);`
 Sendet eine Testbenachrichtigung.
+
+## Debug-Ausgaben
+
+Der native Symcon-Debug zeigt deutsche Meldungen mit Funktion, Zeile, Vorgang
+und Ergebnis sowie Aktionen und Schnittstellenübergaben. Private Inhalte und
+Zugangsdaten bleiben geschützt. Details und Abnahme: [Debug-Aufbau](../docs/DEBUG_OUTPUT.md).

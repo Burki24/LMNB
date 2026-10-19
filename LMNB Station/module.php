@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/DebugFlowHelper.php';
+
 use Burki24\SymconModuleHelper\ConfigurationFormHelper;
 use Burki24\SymconModuleHelper\DateHelper;
 use Burki24\SymconModuleHelper\HttpResponseHelper;
@@ -27,6 +29,8 @@ require_once __DIR__ . '/visualization/LMNBStationVisualization.php';
 
 class LMNBStation extends IPSModuleStrict
 {
+    use LMNBDebugSupport;
+
     use LMNBStationVisualization;
     use LMNBConnectedApiClientSupport;
     use LMNBWarningSupport;
@@ -249,78 +253,90 @@ class LMNBStation extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::Create()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function Create(): void
     {
-        parent::Create();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            parent::Create();
 
-        $this->RegisterMessage(0, IPS_KERNELSTARTED);
-        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
-        $this->RegisterMessage($this->InstanceID, IM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
+            $this->RegisterMessage(0, IPS_KERNELSTARTED);
+            $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+            $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+            $this->RegisterMessage($this->InstanceID, IM_CONNECT);
+            $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
 
-        $this->RegisterPropertyString('StationCode', '');
-        $this->RegisterPropertyInteger('UpdateInterval', 15);
-        $this->RegisterPropertyInteger('StaleAfterMinutes', 180);
-        $this->RegisterPropertyString('Components', '[]');
-        $this->RegisterPropertyBoolean('WarningsEnabled', false);
-        $this->RegisterPropertyInteger('WarningVisualizationID', 0);
-        $this->RegisterPropertyInteger('WarningTargetID', 0);
-        $this->RegisterPropertyBoolean('WarnOnDelayedData', true);
-        $this->RegisterPropertyBoolean('WarnOnMissingData', true);
-        $this->RegisterPropertyBoolean('WarnOnApiError', true);
-        $this->RegisterPropertyBoolean('NotifyAllClear', true);
-        $this->RegisterPropertyInteger('WarningReminderInterval', 0);
-        $this->RegisterPropertyString('WarningThresholds', '[]');
-        $this->RegisterPropertyBoolean('HistoryEnabled', false);
-        $this->RegisterPropertyString('HistoryPreset', 'lastweek');
-        $this->RegisterPropertyInteger('HistoryUpdateInterval', 60);
-        $this->RegisterPropertyString('HistoryComponents', '[]');
-        $this->RegisterIPSViewHTMLPageProperties();
-        $this->RegisterIPSViewStyleProperties();
+            $this->RegisterPropertyString('StationCode', '');
+            $this->RegisterPropertyInteger('UpdateInterval', 15);
+            $this->RegisterPropertyInteger('StaleAfterMinutes', 180);
+            $this->RegisterPropertyString('Components', '[]');
+            $this->RegisterPropertyBoolean('WarningsEnabled', false);
+            $this->RegisterPropertyInteger('WarningVisualizationID', 0);
+            $this->RegisterPropertyInteger('WarningTargetID', 0);
+            $this->RegisterPropertyBoolean('WarnOnDelayedData', true);
+            $this->RegisterPropertyBoolean('WarnOnMissingData', true);
+            $this->RegisterPropertyBoolean('WarnOnApiError', true);
+            $this->RegisterPropertyBoolean('NotifyAllClear', true);
+            $this->RegisterPropertyInteger('WarningReminderInterval', 0);
+            $this->RegisterPropertyString('WarningThresholds', '[]');
+            $this->RegisterPropertyBoolean('HistoryEnabled', false);
+            $this->RegisterPropertyString('HistoryPreset', 'lastweek');
+            $this->RegisterPropertyInteger('HistoryUpdateInterval', 60);
+            $this->RegisterPropertyString('HistoryComponents', '[]');
+            $this->RegisterIPSViewHTMLPageProperties();
+            $this->RegisterIPSViewStyleProperties();
 
-        $this->RegisterAttributeString('StationMetadata', '{}');
-        $this->RegisterAttributeString('ComponentMetadata', '[]');
-        $this->RegisterAttributeString('ComponentMeasurementStates', '{}');
-        $this->RegisterAttributeString('WarningStates', '{}');
-        $this->RegisterAttributeInteger('LastWarningNotification', 0);
-        $this->RegisterAttributeString('SelectedHistoryPreset', '');
-        $this->RegisterAttributeString('LastConfiguredHistoryPreset', '');
-        $this->RegisterAttributeString('HistoryCustomStartDate', '');
-        $this->RegisterAttributeInteger('HistoryCustomStartHour', -1);
-        $this->RegisterAttributeString('HistoryCustomEndDate', '');
-        $this->RegisterAttributeInteger('HistoryCustomEndHour', -1);
-        $this->RegisterAttributeString('HistoryCustomPeriod', '1h');
-        $this->RegisterAttributeString('HistoryVisualizationCache', '{}');
-        $this->RegisterAttributeString('HistoryHookToken', '');
+            $this->RegisterAttributeString('StationMetadata', '{}');
+            $this->RegisterAttributeString('ComponentMetadata', '[]');
+            $this->RegisterAttributeString('ComponentMeasurementStates', '{}');
+            $this->RegisterAttributeString('WarningStates', '{}');
+            $this->RegisterAttributeInteger('LastWarningNotification', 0);
+            $this->RegisterAttributeString('SelectedHistoryPreset', '');
+            $this->RegisterAttributeString('LastConfiguredHistoryPreset', '');
+            $this->RegisterAttributeString('HistoryCustomStartDate', '');
+            $this->RegisterAttributeInteger('HistoryCustomStartHour', -1);
+            $this->RegisterAttributeString('HistoryCustomEndDate', '');
+            $this->RegisterAttributeInteger('HistoryCustomEndHour', -1);
+            $this->RegisterAttributeString('HistoryCustomPeriod', '1h');
+            $this->RegisterAttributeString('HistoryVisualizationCache', '{}');
+            $this->RegisterAttributeString('HistoryHookToken', '');
 
-        $this->SetVisualizationType(1);
-        $this->registerHistoryHook();
+            $this->SetVisualizationType(1);
+            $this->registerHistoryHook();
 
-        $this->RegisterTimer(
-            self::TIMER_UPDATE,
-            0,
-            'LMNBST_UpdateValues($_IPS["TARGET"]);'
-        );
+            $this->RegisterTimer(
+                self::TIMER_UPDATE,
+                0,
+                'LMNBST_UpdateValues($_IPS["TARGET"]);'
+            );
 
-        $this->RegisterTimer(
-            self::TIMER_HISTORY,
-            0,
-            'LMNBST_UpdateHistory($_IPS["TARGET"]);'
-        );
+            $this->RegisterTimer(
+                self::TIMER_HISTORY,
+                0,
+                'LMNBST_UpdateHistory($_IPS["TARGET"]);'
+            );
 
-        $this->RegisterTimer(
-            self::TIMER_PARENT_CONNECTION,
-            0,
-            'LMNBST_Initialize($_IPS["TARGET"]);'
-        );
+            $this->RegisterTimer(
+                self::TIMER_PARENT_CONNECTION,
+                0,
+                'LMNBST_Initialize($_IPS["TARGET"]);'
+            );
 
-        $this->RegisterTimer(
-            self::TIMER_FRESHNESS,
-            0,
-            'LMNBST_UpdateDataStatus($_IPS["TARGET"]);'
-        );
+            $this->RegisterTimer(
+                self::TIMER_FRESHNESS,
+                0,
+                'LMNBST_UpdateDataStatus($_IPS["TARGET"]);'
+            );
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
+        }
     }
 
     /**
@@ -336,12 +352,25 @@ class LMNBStation extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::RequestAction()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function RequestAction(string $Ident, mixed $Value): void
     {
-        $notice = $this->executeHistoryAction($Ident, $Value);
-        if ($notice !== '') {
-            $this->pushHistoryVisualizationUpdate($notice);
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__, ['Aktion' => $Ident]);
+        try {
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Bedienaktion angefordert; übergebene Nutzdaten bleiben geschützt.', ['Aktion' => $Ident]);
+            $notice = $this->executeHistoryAction($Ident, $Value);
+            if ($notice !== '') {
+                $this->pushHistoryVisualizationUpdate($notice);
+            }
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
         }
     }
 
@@ -360,37 +389,49 @@ class LMNBStation extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::MessageSink()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
-        if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
-            $this->refreshIPSViewVisualizationPages();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__, ['Quelle' => $SenderID, 'Nachricht' => $Message]);
+        try {
+            if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
+                $this->refreshIPSViewVisualizationPages();
 
-            return;
-        }
+                return;
+            }
 
-        switch ($Message) {
-            case IPS_KERNELSTARTED:
-                $this->SendDebug(__FUNCTION__, 'Symcon kernel is ready.', 0);
-                $this->scheduleParentConnectionCheck();
-                break;
+            switch ($Message) {
+                case IPS_KERNELSTARTED:
+                    $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Symcon ist betriebsbereit.', []);
+                    $this->scheduleParentConnectionCheck();
+                    break;
 
-            case FM_CONNECT:
-            case IM_CONNECT:
-                $this->SendDebug(__FUNCTION__, 'LMNB data-flow interface is available.', 0);
-                $this->scheduleParentConnectionCheck();
-                break;
+                case FM_CONNECT:
+                case IM_CONNECT:
+                    $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'LMNB-Datenschnittstelle ist verfügbar.', []);
+                    $this->scheduleParentConnectionCheck();
+                    break;
 
-            case FM_DISCONNECT:
-            case IM_DISCONNECT:
-                $this->SendDebug(__FUNCTION__, 'LMNB API parent disconnected.', 0);
-                $this->SetTimerInterval(self::TIMER_UPDATE, 0);
-                $this->SetTimerInterval(self::TIMER_HISTORY, 0);
-                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
-                $this->markDataRetrievalFailure();
-                $this->setFreshnessTimer();
-                $this->SetStatus(self::STATUS_PARENT_MISSING);
-                break;
+                case FM_DISCONNECT:
+                case IM_DISCONNECT:
+                    $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Verbindung zum LMNB-API-Parent getrennt; Abrufe werden ausgesetzt.', []);
+                    $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+                    $this->SetTimerInterval(self::TIMER_HISTORY, 0);
+                    $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+                    $this->markDataRetrievalFailure();
+                    $this->setFreshnessTimer();
+                    $this->SetStatus(self::STATUS_PARENT_MISSING);
+                    break;
+            }
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
         }
     }
 
@@ -404,84 +445,96 @@ class LMNBStation extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::ApplyChanges()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function ApplyChanges(): void
     {
-        parent::ApplyChanges();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            parent::ApplyChanges();
 
-        $this->RegisterIPSViewStyleMediaMessages();
-        $this->SetVisualizationType(1);
-        $this->registerHistoryHook();
-        $this->synchronizeHistoryPresetSelection();
+            $this->RegisterIPSViewStyleMediaMessages();
+            $this->SetVisualizationType(1);
+            $this->registerHistoryHook();
+            $this->synchronizeHistoryPresetSelection();
 
-        $this->RegisterMessage(0, IPS_KERNELSTARTED);
-        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
-        $this->RegisterMessage($this->InstanceID, IM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
+            $this->RegisterMessage(0, IPS_KERNELSTARTED);
+            $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+            $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+            $this->RegisterMessage($this->InstanceID, IM_CONNECT);
+            $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
 
-        $this->SetTimerInterval(self::TIMER_UPDATE, 0);
-        $this->SetTimerInterval(self::TIMER_HISTORY, 0);
-        $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
-        $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
+            $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+            $this->SetTimerInterval(self::TIMER_HISTORY, 0);
+            $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+            $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
 
-        // Fixed status and visualization variables must not depend on an
-        // already populated API cache. Repository updates call ApplyChanges()
-        // before the deferred parent initialization may have completed.
-        // Register the base variables immediately and show placeholders until
-        // station metadata is available.
-        $this->maintainIPSViewVariables();
-        $this->maintainVariables([]);
-        $this->maintainHistoryVariables();
-        $this->refreshHistoryHtmlDocument();
+            // Fixed status and visualization variables must not depend on an
+            // already populated API cache. Repository updates call ApplyChanges()
+            // before the deferred parent initialization may have completed.
+            // Register the base variables immediately and show placeholders until
+            // station metadata is available.
+            $this->maintainIPSViewVariables();
+            $this->maintainVariables([]);
+            $this->maintainHistoryVariables();
+            $this->refreshHistoryHtmlDocument();
 
-        $stationCode = trim($this->ReadPropertyString('StationCode'));
-        if (!$this->isValidCode($stationCode)) {
-            $this->SetSummary('');
-            $this->setMeasurementStatusUnknown();
-            $this->evaluateWarnings(false);
-            $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
-            return;
-        }
-
-        $this->SetSummary($stationCode);
-
-        $station = $this->readCachedStation();
-        $componentDefinitions = $this->readCachedComponentDefinitions();
-        $cachedStationCode = $station['code'] ?? null;
-
-        if (!is_string($cachedStationCode) || strcasecmp($cachedStationCode, $stationCode) !== 0) {
-            $station = [];
-            $componentDefinitions = [];
-        }
-
-        if ($station !== []) {
-            $this->applyStationContext($station, $componentDefinitions);
-            $stationActive = ($station['active'] ?? false) === true;
-            $this->setStationActive($stationActive);
-            if ($stationActive) {
-                $this->setFreshnessTimer();
-                $this->refreshDataStatus(false);
-            } else {
+            $stationCode = trim($this->ReadPropertyString('StationCode'));
+            if (!$this->isValidCode($stationCode)) {
+                $this->SetSummary('');
                 $this->setMeasurementStatusUnknown();
                 $this->evaluateWarnings(false);
+                $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
+                return;
             }
-        }
 
-        // During kernel start and repository/module updates the parent interface can
-        // temporarily be unavailable although the connection ID already exists.
-        // Never communicate with the parent from ApplyChanges itself. Initialization
-        // is deferred until KR_READY and after the interface has had time to reconnect.
-        if (IPS_GetKernelRunlevel() !== KR_READY) {
-            return;
-        }
+            $this->SetSummary($stationCode);
 
-        if (!$this->HasParent()) {
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-            return;
-        }
+            $station = $this->readCachedStation();
+            $componentDefinitions = $this->readCachedComponentDefinitions();
+            $cachedStationCode = $station['code'] ?? null;
 
-        $this->scheduleParentConnectionCheck();
+            if (!is_string($cachedStationCode) || strcasecmp($cachedStationCode, $stationCode) !== 0) {
+                $station = [];
+                $componentDefinitions = [];
+            }
+
+            if ($station !== []) {
+                $this->applyStationContext($station, $componentDefinitions);
+                $stationActive = ($station['active'] ?? false) === true;
+                $this->setStationActive($stationActive);
+                if ($stationActive) {
+                    $this->setFreshnessTimer();
+                    $this->refreshDataStatus(false);
+                } else {
+                    $this->setMeasurementStatusUnknown();
+                    $this->evaluateWarnings(false);
+                }
+            }
+
+            // During kernel start and repository/module updates the parent interface can
+            // temporarily be unavailable although the connection ID already exists.
+            // Never communicate with the parent from ApplyChanges itself. Initialization
+            // is deferred until KR_READY and after the interface has had time to reconnect.
+            if (IPS_GetKernelRunlevel() !== KR_READY) {
+                return;
+            }
+
+            if (!$this->HasParent()) {
+                $this->SetStatus(self::STATUS_PARENT_MISSING);
+                return;
+            }
+
+            $this->scheduleParentConnectionCheck();
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
+        }
     }
 
     /**
@@ -494,230 +547,242 @@ class LMNBStation extends IPSModuleStrict
      * @return string Erzeugter beziehungsweise aufbereiteter String
      *
      * @see \IPSModule::GetConfigurationForm()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function GetConfigurationForm(): string
     {
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $form = $this->LoadConfigurationForm();
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            try {
+                $form = $this->LoadConfigurationForm();
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
 
-            return $this->EncodeConfigurationForm(
-                [
-                    'elements' => [
-                        [
-                            'type'    => 'Label',
-                            'caption' => 'Invalid API response'
-                        ]
-                    ],
-                    'actions' => [],
-                    'status'  => []
-                ]
+                return $debugFlowResult = $this->EncodeConfigurationForm(
+                    [
+                        'elements' => [
+                            [
+                                'type'    => 'Label',
+                                'caption' => 'Invalid API response'
+                            ]
+                        ],
+                        'actions' => [],
+                        'status'  => []
+                    ]
+                );
+            }
+
+            $stationCode = trim($this->ReadPropertyString('StationCode'));
+            $station = $this->readCachedStation();
+            $componentDefinitions = $this->readCachedComponentDefinitions();
+            $errorMessage = '';
+
+            $cachedStationCode = $station['code'] ?? null;
+            if (!is_string($cachedStationCode) || strcasecmp($cachedStationCode, $stationCode) !== 0) {
+                $station = [];
+            }
+
+            if (!$this->isValidCode($stationCode)) {
+                $errorMessage = $this->Translate('The station code is missing or invalid.');
+            } elseif (!$this->HasParent()) {
+                $errorMessage = $this->Translate('No LMNB API splitter is connected. Please select or create an LMNB API parent instance.');
+            } elseif ($station === [] || $componentDefinitions === []) {
+                $errorMessage = sprintf(
+                    $this->Translate('The station information could not be loaded: %s'),
+                    $this->Translate('Initialization is still pending. The form will be reloaded automatically.')
+                );
+            }
+
+            $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
+            $componentRows = $this->buildComponentRows($availableComponents);
+            $historyComponentRows = $this->buildHistoryComponentRows($availableComponents);
+            $retainedVariableRows = $this->buildRetainedVariableRows($availableComponents);
+            $warningThresholdRows = $this->buildWarningThresholdRows(
+                $this->resolveSelectedComponents($availableComponents)
             );
-        }
+            $warningsEnabled = $this->ReadPropertyBoolean('WarningsEnabled');
+            $historyEnabled = $this->ReadPropertyBoolean('HistoryEnabled');
 
-        $stationCode = trim($this->ReadPropertyString('StationCode'));
-        $station = $this->readCachedStation();
-        $componentDefinitions = $this->readCachedComponentDefinitions();
-        $errorMessage = '';
+            try {
+                $this->setElementProperties(
+                    $form,
+                    'StationInformation',
+                    [
+                        'visible' => $station !== [],
+                        'items'   => $station !== [] ? $this->buildStationInformationElements($station) : []
+                    ]
+                );
 
-        $cachedStationCode = $station['code'] ?? null;
-        if (!is_string($cachedStationCode) || strcasecmp($cachedStationCode, $stationCode) !== 0) {
-            $station = [];
-        }
+                $this->setElementProperties(
+                    $form,
+                    'FormMessage',
+                    [
+                        'visible' => $errorMessage !== '',
+                        'caption' => $errorMessage
+                    ]
+                );
 
-        if (!$this->isValidCode($stationCode)) {
-            $errorMessage = $this->Translate('The station code is missing or invalid.');
-        } elseif (!$this->HasParent()) {
-            $errorMessage = $this->Translate('No LMNB API splitter is connected. Please select or create an LMNB API parent instance.');
-        } elseif ($station === [] || $componentDefinitions === []) {
-            $errorMessage = sprintf(
-                $this->Translate('The station information could not be loaded: %s'),
-                $this->Translate('Initialization is still pending. The form will be reloaded automatically.')
-            );
-        }
+                $this->setElementProperties(
+                    $form,
+                    'NoComponents',
+                    [
+                        'visible' => $componentRows === []
+                    ]
+                );
 
-        $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
-        $componentRows = $this->buildComponentRows($availableComponents);
-        $historyComponentRows = $this->buildHistoryComponentRows($availableComponents);
-        $retainedVariableRows = $this->buildRetainedVariableRows($availableComponents);
-        $warningThresholdRows = $this->buildWarningThresholdRows(
-            $this->resolveSelectedComponents($availableComponents)
-        );
-        $warningsEnabled = $this->ReadPropertyBoolean('WarningsEnabled');
-        $historyEnabled = $this->ReadPropertyBoolean('HistoryEnabled');
+                $this->setElementProperties(
+                    $form,
+                    'Components',
+                    [
+                        'visible'  => $componentRows !== [],
+                        'rowCount' => min(12, max(4, count($componentRows))),
+                        'values'   => $componentRows
+                    ]
+                );
 
-        try {
-            $this->setElementProperties(
-                $form,
-                'StationInformation',
-                [
-                    'visible' => $station !== [],
-                    'items'   => $station !== [] ? $this->buildStationInformationElements($station) : []
-                ]
-            );
+                $this->setElementProperties(
+                    $form,
+                    'NoWarningComponents',
+                    [
+                        'visible' => $warningThresholdRows === []
+                    ]
+                );
 
-            $this->setElementProperties(
-                $form,
-                'FormMessage',
-                [
-                    'visible' => $errorMessage !== '',
-                    'caption' => $errorMessage
-                ]
-            );
+                $this->setElementProperties(
+                    $form,
+                    'WarningThresholds',
+                    [
+                        'visible'  => $warningThresholdRows !== [],
+                        'rowCount' => min(12, max(4, count($warningThresholdRows))),
+                        'values'   => $warningThresholdRows
+                    ]
+                );
 
-            $this->setElementProperties(
-                $form,
-                'NoComponents',
-                [
-                    'visible' => $componentRows === []
-                ]
-            );
+                $this->setElementProperties(
+                    $form,
+                    'HistoryPreset',
+                    [
+                        'enabled' => $historyEnabled
+                    ]
+                );
 
-            $this->setElementProperties(
-                $form,
-                'Components',
-                [
-                    'visible'  => $componentRows !== [],
-                    'rowCount' => min(12, max(4, count($componentRows))),
-                    'values'   => $componentRows
-                ]
-            );
+                $this->setElementProperties(
+                    $form,
+                    'HistoryUpdateInterval',
+                    [
+                        'enabled' => $historyEnabled
+                    ]
+                );
 
-            $this->setElementProperties(
-                $form,
-                'NoWarningComponents',
-                [
-                    'visible' => $warningThresholdRows === []
-                ]
-            );
+                $this->setElementProperties(
+                    $form,
+                    'NoHistoryComponents',
+                    [
+                        'visible' => $historyComponentRows === []
+                    ]
+                );
 
-            $this->setElementProperties(
-                $form,
-                'WarningThresholds',
-                [
-                    'visible'  => $warningThresholdRows !== [],
-                    'rowCount' => min(12, max(4, count($warningThresholdRows))),
-                    'values'   => $warningThresholdRows
-                ]
-            );
+                $this->setElementProperties(
+                    $form,
+                    'HistoryComponents',
+                    [
+                        'visible'  => $historyComponentRows !== [],
+                        'enabled'  => $historyEnabled,
+                        'rowCount' => min(12, max(4, count($historyComponentRows))),
+                        'values'   => $historyComponentRows
+                    ]
+                );
 
-            $this->setElementProperties(
-                $form,
-                'HistoryPreset',
-                [
-                    'enabled' => $historyEnabled
-                ]
-            );
+                $this->setActionProperties(
+                    $form,
+                    'UpdateValues',
+                    [
+                        'onClick' => 'echo LMNBST_UpdateValues($id) ? "' . addslashes($this->Translate('Values updated successfully.')) . '" : "' . addslashes($this->Translate('The values could not be updated. Please check the module status and debug output.')) . '";'
+                    ]
+                );
 
-            $this->setElementProperties(
-                $form,
-                'HistoryUpdateInterval',
-                [
-                    'enabled' => $historyEnabled
-                ]
-            );
+                $this->setActionProperties(
+                    $form,
+                    'SendTestWarning',
+                    [
+                        'visible' => $warningsEnabled,
+                        'onClick' => 'echo LMNBST_SendTestWarning($id);'
+                    ]
+                );
 
-            $this->setElementProperties(
-                $form,
-                'NoHistoryComponents',
-                [
-                    'visible' => $historyComponentRows === []
-                ]
-            );
+                $this->setActionProperties(
+                    $form,
+                    'UpdateHistory',
+                    [
+                        'visible' => $historyEnabled,
+                        'onClick' => 'echo LMNBST_UpdateHistory($id) ? "' . addslashes($this->Translate('Historical values updated successfully.')) . '" : "' . addslashes($this->Translate('The historical values could not be updated. Please check the module status and debug output.')) . '";'
+                    ]
+                );
 
-            $this->setElementProperties(
-                $form,
-                'HistoryComponents',
-                [
-                    'visible'  => $historyComponentRows !== [],
-                    'enabled'  => $historyEnabled,
-                    'rowCount' => min(12, max(4, count($historyComponentRows))),
-                    'values'   => $historyComponentRows
-                ]
-            );
+                $this->setActionProperties(
+                    $form,
+                    'RetainedVariablesPanel',
+                    [
+                        'visible' => $retainedVariableRows !== []
+                    ]
+                );
 
-            $this->setActionProperties(
-                $form,
-                'UpdateValues',
-                [
-                    'onClick' => 'echo LMNBST_UpdateValues($id) ? "' . addslashes($this->Translate('Values updated successfully.')) . '" : "' . addslashes($this->Translate('The values could not be updated. Please check the module status and debug output.')) . '";'
-                ]
-            );
+                $this->setActionElementProperties(
+                    $form,
+                    'RetainedVariables',
+                    [
+                        'rowCount' => min(12, max(2, count($retainedVariableRows))),
+                        'values'   => $retainedVariableRows
+                    ]
+                );
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
 
-            $this->setActionProperties(
-                $form,
-                'SendTestWarning',
-                [
-                    'visible' => $warningsEnabled,
-                    'onClick' => 'echo LMNBST_SendTestWarning($id);'
-                ]
-            );
+                return $debugFlowResult = $this->EncodeConfigurationForm(
+                    [
+                        'elements' => [
+                            [
+                                'type'    => 'Label',
+                                'caption' => 'Invalid API response'
+                            ]
+                        ],
+                        'actions' => [],
+                        'status'  => []
+                    ]
+                );
+            }
 
-            $this->setActionProperties(
-                $form,
-                'UpdateHistory',
-                [
-                    'visible' => $historyEnabled,
-                    'onClick' => 'echo LMNBST_UpdateHistory($id) ? "' . addslashes($this->Translate('Historical values updated successfully.')) . '" : "' . addslashes($this->Translate('The historical values could not be updated. Please check the module status and debug output.')) . '";'
-                ]
-            );
+            if (isset($form['elements']) && is_array($form['elements'])) {
+                $this->InsertIPSViewHTMLPageFormItems(
+                    $form['elements'],
+                    description: $this->Translate(
+                        'When enabled, separate IPSView variables are created for station information and historical measurement trends. The existing Web Content variables keep the native Symcon design.'
+                    )
+                );
+                $this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');
+            }
 
-            $this->setActionProperties(
-                $form,
-                'RetainedVariablesPanel',
-                [
-                    'visible' => $retainedVariableRows !== []
-                ]
-            );
+            try {
+                return $debugFlowResult = $this->EncodeConfigurationForm($form);
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
 
-            $this->setActionElementProperties(
-                $form,
-                'RetainedVariables',
-                [
-                    'rowCount' => min(12, max(2, count($retainedVariableRows))),
-                    'values'   => $retainedVariableRows
-                ]
-            );
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-
-            return $this->EncodeConfigurationForm(
-                [
-                    'elements' => [
-                        [
-                            'type'    => 'Label',
-                            'caption' => 'Invalid API response'
-                        ]
-                    ],
-                    'actions' => [],
-                    'status'  => []
-                ]
-            );
-        }
-
-        if (isset($form['elements']) && is_array($form['elements'])) {
-            $this->InsertIPSViewHTMLPageFormItems(
-                $form['elements'],
-                description: $this->Translate(
-                    'When enabled, separate IPSView variables are created for station information and historical measurement trends. The existing Web Content variables keep the native Symcon design.'
-                )
-            );
-            $this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');
-        }
-
-        try {
-            return $this->EncodeConfigurationForm($form);
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-
-            return $this->EncodeConfigurationForm(
-                [
-                    'elements' => [],
-                    'actions'  => [],
-                    'status'   => []
-                ]
-            );
+                return $debugFlowResult = $this->EncodeConfigurationForm(
+                    [
+                        'elements' => [],
+                        'actions'  => [],
+                        'status'   => []
+                    ]
+                );
+            }
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
     }
 
@@ -732,44 +797,56 @@ class LMNBStation extends IPSModuleStrict
      * @param string $Core Kerncode der zu löschenden Messkomponente
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function DeleteMeasurementVariable(string $Core): string
     {
-        $core = strtolower(trim($Core));
-        if (!$this->isValidCode($core)) {
-            return $this->Translate('Invalid measuring component.');
-        }
-
-        $availableComponents = $this->buildAvailableComponents(
-            $this->readCachedStation(),
-            $this->readCachedComponentDefinitions()
-        );
-        $selectedComponents = $this->resolveSelectedComponents($availableComponents);
-
-        if (isset($selectedComponents[$core])) {
-            return $this->Translate('The variable is selected and cannot be deleted.');
-        }
-
-        $ident = $this->measurementIdent($core);
-        if (!$this->VariableExists($ident)) {
-            return $this->Translate('The variable does not exist.');
-        }
-
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $deleted = $this->UnregisterVariable($ident);
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $core = strtolower(trim($Core));
+            if (!$this->isValidCode($core)) {
+                return $debugFlowResult = $this->Translate('Invalid measuring component.');
+            }
 
-            return $this->Translate('The variable could not be deleted. Please check the debug output.');
+            $availableComponents = $this->buildAvailableComponents(
+                $this->readCachedStation(),
+                $this->readCachedComponentDefinitions()
+            );
+            $selectedComponents = $this->resolveSelectedComponents($availableComponents);
+
+            if (isset($selectedComponents[$core])) {
+                return $debugFlowResult = $this->Translate('The variable is selected and cannot be deleted.');
+            }
+
+            $ident = $this->measurementIdent($core);
+            if (!$this->VariableExists($ident)) {
+                return $debugFlowResult = $this->Translate('The variable does not exist.');
+            }
+
+            try {
+                $deleted = $this->UnregisterVariable($ident);
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+
+                return $debugFlowResult = $this->Translate('The variable could not be deleted. Please check the debug output.');
+            }
+
+            if (!$deleted || $this->VariableExists($ident)) {
+                return $debugFlowResult = $this->Translate('The variable could not be deleted. Please check the debug output.');
+            }
+
+            $this->ReloadForm();
+
+            return $debugFlowResult = $this->Translate('The variable was deleted successfully.');
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
-
-        if (!$deleted || $this->VariableExists($ident)) {
-            return $this->Translate('The variable could not be deleted. Please check the debug output.');
-        }
-
-        $this->ReloadForm();
-
-        return $this->Translate('The variable was deleted successfully.');
     }
 
     /**
@@ -780,58 +857,70 @@ class LMNBStation extends IPSModuleStrict
      * Lädt Station und Komponenten über den API-Splitter und richtet Variablen, Timer und Darstellungen für die Instanz ein.
      *
      * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function Initialize(): bool
     {
-        $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
-
-        $stationCode = trim($this->ReadPropertyString('StationCode'));
-        if (!$this->isValidCode($stationCode)) {
-            $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
-            return false;
-        }
-
-        if (!$this->isParentReadyForRequests()) {
-            $this->SendDebug(__FUNCTION__, 'Initialization postponed because the parent interface is not ready.', 0);
-            return false;
-        }
-
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode);
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->markDataRetrievalFailure();
-            $this->SetStatus($this->statusForException($exception));
-            return false;
+            $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+
+            $stationCode = trim($this->ReadPropertyString('StationCode'));
+            if (!$this->isValidCode($stationCode)) {
+                $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
+                return $debugFlowResult = false;
+            }
+
+            if (!$this->isParentReadyForRequests()) {
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Initialisierung verschoben: Die Parent-Schnittstelle ist noch nicht bereit.', []);
+                return $debugFlowResult = false;
+            }
+
+            try {
+                [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode);
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+                $this->markDataRetrievalFailure();
+                $this->SetStatus($this->statusForException($exception));
+                return $debugFlowResult = false;
+            }
+
+            $this->applyStationContext($station, $componentDefinitions);
+            $this->maintainHistoryVariables();
+
+            $stationActive = ($station['active'] ?? false) === true;
+            $this->setStationActive($stationActive);
+
+            if ($stationActive) {
+                $this->setConfiguredTimer();
+                $this->setFreshnessTimer();
+                $this->SetStatus(IS_ACTIVE);
+                $this->UpdateValues();
+            } else {
+                $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+                $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
+                $this->setMeasurementStatusUnknown();
+                $this->evaluateWarnings(false);
+                $this->SetStatus(IS_INACTIVE);
+            }
+
+            $this->setHistoryTimer();
+            if ($this->ReadPropertyBoolean('HistoryEnabled')) {
+                $this->UpdateHistory();
+            }
+
+            $this->ReloadForm();
+
+            return $debugFlowResult = true;
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
-
-        $this->applyStationContext($station, $componentDefinitions);
-        $this->maintainHistoryVariables();
-
-        $stationActive = ($station['active'] ?? false) === true;
-        $this->setStationActive($stationActive);
-
-        if ($stationActive) {
-            $this->setConfiguredTimer();
-            $this->setFreshnessTimer();
-            $this->SetStatus(IS_ACTIVE);
-            $this->UpdateValues();
-        } else {
-            $this->SetTimerInterval(self::TIMER_UPDATE, 0);
-            $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
-            $this->setMeasurementStatusUnknown();
-            $this->evaluateWarnings(false);
-            $this->SetStatus(IS_INACTIVE);
-        }
-
-        $this->setHistoryTimer();
-        if ($this->ReadPropertyBoolean('HistoryEnabled')) {
-            $this->UpdateHistory();
-        }
-
-        $this->ReloadForm();
-
-        return true;
     }
 
     /**
@@ -842,129 +931,137 @@ class LMNBStation extends IPSModuleStrict
      * Ruft die gewählten Komponenten ab, schreibt Messwerte und Zeitstempel und aktualisiert Datenstatus sowie Warnungen.
      *
      * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function UpdateValues(): bool
     {
-        $stationCode = trim($this->ReadPropertyString('StationCode'));
-        if (!$this->isValidCode($stationCode)) {
-            $this->setMeasurementStatusUnknown();
-            $this->evaluateWarnings(false);
-            $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
-            return false;
-        }
-
-        if (!$this->isParentReadyForRequests()) {
-            $this->markDataRetrievalFailure();
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-            return false;
-        }
-
-        $station = $this->readCachedStation();
-        $componentDefinitions = $this->readCachedComponentDefinitions();
-
-        if ($station === []) {
-            try {
-                [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode);
-                $this->applyStationContext($station, $componentDefinitions);
-            } catch (Throwable $exception) {
-                $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
-                $this->markDataRetrievalFailure();
-                $this->SetStatus($this->statusForException($exception));
-                return false;
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            $stationCode = trim($this->ReadPropertyString('StationCode'));
+            if (!$this->isValidCode($stationCode)) {
+                $this->setMeasurementStatusUnknown();
+                $this->evaluateWarnings(false);
+                $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
+                return $debugFlowResult = false;
             }
-        }
 
-        $stationActive = ($station['active'] ?? false) === true;
-        $this->setStationActive($stationActive);
+            if (!$this->isParentReadyForRequests()) {
+                $this->markDataRetrievalFailure();
+                $this->SetStatus(self::STATUS_PARENT_MISSING);
+                return $debugFlowResult = false;
+            }
 
-        if (!$stationActive) {
-            $this->SetTimerInterval(self::TIMER_UPDATE, 0);
-            $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
-            $this->setMeasurementStatusUnknown();
-            $this->evaluateWarnings(false);
-            $this->SetStatus(IS_INACTIVE);
-            return true;
-        }
+            $station = $this->readCachedStation();
+            $componentDefinitions = $this->readCachedComponentDefinitions();
 
-        $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
-        $selectedComponents = $this->resolveSelectedComponents($availableComponents);
-        $this->maintainVariables($selectedComponents);
-        $this->setFreshnessTimer();
+            if ($station === []) {
+                try {
+                    [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode);
+                    $this->applyStationContext($station, $componentDefinitions);
+                } catch (Throwable $exception) {
+                    $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+                    $this->markDataRetrievalFailure();
+                    $this->SetStatus($this->statusForException($exception));
+                    return $debugFlowResult = false;
+                }
+            }
 
-        if ($selectedComponents === []) {
-            $this->WriteAttributeString('ComponentMeasurementStates', '{}');
-            $this->setMeasurementStatusUnknown();
-            $this->evaluateWarnings(true);
-            $this->setLastSuccessfulUpdate(time());
-            $this->SetStatus(IS_ACTIVE);
-            return true;
-        }
+            $stationActive = ($station['active'] ?? false) === true;
+            $this->setStationActive($stationActive);
 
-        $previousStates = $this->readComponentMeasurementStates();
-        $measurementStates = [];
-        $requestErrors = [];
-        $requestFailureStatus = null;
+            if (!$stationActive) {
+                $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+                $this->SetTimerInterval(self::TIMER_FRESHNESS, 0);
+                $this->setMeasurementStatusUnknown();
+                $this->evaluateWarnings(false);
+                $this->SetStatus(IS_INACTIVE);
+                return $debugFlowResult = true;
+            }
 
-        foreach (array_keys($selectedComponents) as $core) {
-            $previousTimestamp = $this->stateTimestamp($previousStates[$core] ?? null);
+            $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
+            $selectedComponents = $this->resolveSelectedComponents($availableComponents);
+            $this->maintainVariables($selectedComponents);
+            $this->setFreshnessTimer();
 
-            try {
-                $data = $this->requestApi(
-                    'GetStationData',
-                    $stationCode,
-                    [
-                        'core'     => $core,
-                        'period'   => '1h',
-                        'timespan' => 'lastday'
-                    ]
-                );
+            if ($selectedComponents === []) {
+                $this->WriteAttributeString('ComponentMeasurementStates', '{}');
+                $this->setMeasurementStatusUnknown();
+                $this->evaluateWarnings(true);
+                $this->setLastSuccessfulUpdate(time());
+                $this->SetStatus(IS_ACTIVE);
+                return $debugFlowResult = true;
+            }
 
-                $measurement = $this->findLatestMeasurement($data, $core);
-                if ($measurement === null) {
+            $previousStates = $this->readComponentMeasurementStates();
+            $measurementStates = [];
+            $requestErrors = [];
+            $requestFailureStatus = null;
+
+            foreach (array_keys($selectedComponents) as $core) {
+                $previousTimestamp = $this->stateTimestamp($previousStates[$core] ?? null);
+
+                try {
+                    $data = $this->requestApi(
+                        'GetStationData',
+                        $stationCode,
+                        [
+                            'core'     => $core,
+                            'period'   => '1h',
+                            'timespan' => 'lastday'
+                        ]
+                    );
+
+                    $measurement = $this->findLatestMeasurement($data, $core);
+                    if ($measurement === null) {
+                        $measurementStates[$core] = [
+                            'status'    => 'missing',
+                            'timestamp' => $previousTimestamp
+                        ];
+                        $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Kein aktueller numerischer Messwert; Wertübernahme übersprungen.', ['Messkomponente' => $core]);
+                        continue;
+                    }
+
+                    $this->DebugFlowWriteValue($this->measurementIdent($core), $measurement['value'], __FUNCTION__, __LINE__, true);
                     $measurementStates[$core] = [
-                        'status'    => 'missing',
+                        'status'    => 'valid',
+                        'timestamp' => $measurement['timestamp']
+                    ];
+                    $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'EMPFANG', 'Messwert aus API übernommen.', ['Messkomponente' => $core, 'Wert' => $measurement['value'], 'Messzeitpunkt' => $measurement['timestamp']]);
+                } catch (Throwable $exception) {
+                    $measurementStates[$core] = [
+                        'status'    => 'api_error',
                         'timestamp' => $previousTimestamp
                     ];
-                    $this->SendDebug(__FUNCTION__, sprintf('%s: no current numeric value', $core), 0);
-                    continue;
+                    $requestErrors[] = sprintf('%s: %s', $core, $exception->getMessage());
+                    $requestFailureStatus ??= $this->statusForException($exception);
                 }
-
-                $this->SetValue($this->measurementIdent($core), $measurement['value']);
-                $measurementStates[$core] = [
-                    'status'    => 'valid',
-                    'timestamp' => $measurement['timestamp']
-                ];
-                $this->SendDebug(
-                    __FUNCTION__,
-                    sprintf('%s = %s at %s', $core, (string) $measurement['value'], date(DATE_ATOM, $measurement['timestamp'])),
-                    0
-                );
-            } catch (Throwable $exception) {
-                $measurementStates[$core] = [
-                    'status'    => 'api_error',
-                    'timestamp' => $previousTimestamp
-                ];
-                $requestErrors[] = sprintf('%s: %s', $core, $exception->getMessage());
-                $requestFailureStatus ??= $this->statusForException($exception);
             }
+
+            $this->writeComponentMeasurementStates($measurementStates);
+            $this->evaluateMeasurementStatus($selectedComponents, $measurementStates);
+            $this->evaluateWarnings(true);
+
+            if ($requestErrors !== []) {
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'FEHLER', 'Messkomponenten konnten nicht geladen werden; vorhandene Werte bleiben erhalten.', ['Fehleranzahl' => count($requestErrors)]);
+                $this->SetStatus($requestFailureStatus ?? self::STATUS_API_ERROR);
+                return $debugFlowResult = false;
+            }
+
+            // A successful API response can still contain no numeric value. This is
+            // represented by the data-status variables instead of an instance error.
+            $this->setLastSuccessfulUpdate(time());
+            $this->SetStatus(IS_ACTIVE);
+
+            return $debugFlowResult = true;
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
-
-        $this->writeComponentMeasurementStates($measurementStates);
-        $this->evaluateMeasurementStatus($selectedComponents, $measurementStates);
-        $this->evaluateWarnings(true);
-
-        if ($requestErrors !== []) {
-            $this->SendDebug(__FUNCTION__, implode(' | ', $requestErrors), 0);
-            $this->SetStatus($requestFailureStatus ?? self::STATUS_API_ERROR);
-            return false;
-        }
-
-        // A successful API response can still contain no numeric value. This is
-        // represented by the data-status variables instead of an instance error.
-        $this->setLastSuccessfulUpdate(time());
-        $this->SetStatus(IS_ACTIVE);
-
-        return true;
     }
 
     /**
@@ -976,10 +1073,22 @@ class LMNBStation extends IPSModuleStrict
      * Statusvariablen.
      *
      * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function UpdateDataStatus(): bool
     {
-        return $this->refreshDataStatus(true);
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            return $debugFlowResult = $this->refreshDataStatus(true);
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
+        }
     }
 
     /**
@@ -990,28 +1099,40 @@ class LMNBStation extends IPSModuleStrict
      * Prüft die Benachrichtigungskonfiguration mit einer kontrollierten Testmeldung ohne Warnzustände zu verändern.
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function SendTestWarning(): string
     {
-        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
-            return $this->Translate('User-defined warnings are disabled.');
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
+                return $debugFlowResult = $this->Translate('User-defined warnings are disabled.');
+            }
+
+            $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
+            if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
+                return $debugFlowResult = $this->Translate('No valid tile visualization has been selected.');
+            }
+
+            $stationName = $this->warningStationName();
+            $sent = $this->postWarningNotification(
+                $this->Translate('LMNB test'),
+                sprintf($this->Translate('Test notification for %s.'), $stationName),
+                false
+            );
+
+            return $debugFlowResult = $sent
+                ? $this->Translate('The test notification was sent successfully.')
+                : $this->Translate('The test notification could not be sent. Please check the selected visualization and debug output.');
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
-
-        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
-        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
-            return $this->Translate('No valid tile visualization has been selected.');
-        }
-
-        $stationName = $this->warningStationName();
-        $sent = $this->postWarningNotification(
-            $this->Translate('LMNB test'),
-            sprintf($this->Translate('Test notification for %s.'), $stationName),
-            false
-        );
-
-        return $sent
-            ? $this->Translate('The test notification was sent successfully.')
-            : $this->Translate('The test notification could not be sent. Please check the selected visualization and debug output.');
     }
 
     /**
@@ -1022,91 +1143,97 @@ class LMNBStation extends IPSModuleStrict
      * Lädt den ausgewählten Zeitraum, baut die Zeitreihen auf und aktualisiert die statische sowie interaktive Darstellung.
      *
      * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function UpdateHistory(): bool
     {
-        if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
-            return false;
-        }
-
-        $stationCode = trim($this->ReadPropertyString('StationCode'));
-        if (!$this->isValidCode($stationCode)) {
-            $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
-            return false;
-        }
-
-        if (!$this->isParentReadyForRequests()) {
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-            return false;
-        }
-
-        $station = $this->readCachedStation();
-        $componentDefinitions = $this->readCachedComponentDefinitions();
-
-        if ($station === []) {
-            try {
-                [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode);
-                $this->applyStationContext($station, $componentDefinitions);
-            } catch (Throwable $exception) {
-                $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
-                $this->SetStatus($this->statusForException($exception));
-                return false;
-            }
-        }
-
-        $this->maintainHistoryVariables();
-        if (!$this->VariableExists('HistoryHtml')) {
-            return false;
-        }
-
-        $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
-        $historyComponents = $this->resolveHistoryComponents($availableComponents);
-        $presetKey = $this->selectedHistoryPresetKey();
-        $preset = $this->historyPreset($presetKey);
-
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $data = $this->requestApi(
-                'GetStationData',
-                $stationCode,
-                $this->historyRequestParameters($presetKey, $preset)
-            );
-
-            $rows = $this->normalizeHistoryRows($data);
-            $series = $this->buildHistorySeries($rows, $historyComponents, $preset['period']);
-
-            $this->SetValue(
-                'HistoryHtml',
-                $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey, false)
-            );
-            if ($this->IsIPSViewHTMLPageEnabled()) {
-                $this->UpdateIPSViewHTMLVariable(
-                    'IPSViewHistoryHtml',
-                    $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey, true)
-                );
+            if (!$this->ReadPropertyBoolean('HistoryEnabled')) {
+                return $debugFlowResult = false;
             }
-            $this->SetValue('HistoryLastUpdate', time());
-            $this->writeHistoryVisualizationCache($presetKey, $preset, $historyComponents, $series);
-            $this->pushHistoryVisualizationUpdate();
 
-            $stationActive = ($station['active'] ?? false) === true;
-            $this->SetStatus($stationActive ? IS_ACTIVE : IS_INACTIVE);
+            $stationCode = trim($this->ReadPropertyString('StationCode'));
+            if (!$this->isValidCode($stationCode)) {
+                $this->SetStatus(self::STATUS_INVALID_CONFIGURATION);
+                return $debugFlowResult = false;
+            }
 
-            $this->SendDebug(
-                __FUNCTION__,
-                sprintf(
-                    '%d API rows, %d selected components, preset %s',
-                    count($rows),
-                    count($historyComponents),
-                    $presetKey
-                ),
-                0
-            );
+            if (!$this->isParentReadyForRequests()) {
+                $this->SetStatus(self::STATUS_PARENT_MISSING);
+                return $debugFlowResult = false;
+            }
 
-            return true;
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->SetStatus($this->statusForException($exception));
-            return false;
+            $station = $this->readCachedStation();
+            $componentDefinitions = $this->readCachedComponentDefinitions();
+
+            if ($station === []) {
+                try {
+                    [$station, $componentDefinitions] = $this->loadContextFromApi($stationCode);
+                    $this->applyStationContext($station, $componentDefinitions);
+                } catch (Throwable $exception) {
+                    $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+                    $this->SetStatus($this->statusForException($exception));
+                    return $debugFlowResult = false;
+                }
+            }
+
+            $this->maintainHistoryVariables();
+            if (!$this->VariableExists('HistoryHtml')) {
+                return $debugFlowResult = false;
+            }
+
+            $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
+            $historyComponents = $this->resolveHistoryComponents($availableComponents);
+            $presetKey = $this->selectedHistoryPresetKey();
+            $preset = $this->historyPreset($presetKey);
+
+            try {
+                $data = $this->requestApi(
+                    'GetStationData',
+                    $stationCode,
+                    $this->historyRequestParameters($presetKey, $preset)
+                );
+
+                $rows = $this->normalizeHistoryRows($data);
+                $series = $this->buildHistorySeries($rows, $historyComponents, $preset['period']);
+
+                $this->DebugFlowWriteValue(
+                    'HistoryHtml',
+                    $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey, false),
+                    __FUNCTION__,
+                    __LINE__,
+                    false
+                );
+                if ($this->IsIPSViewHTMLPageEnabled()) {
+                    $this->UpdateIPSViewHTMLVariable(
+                        'IPSViewHistoryHtml',
+                        $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey, true)
+                    );
+                }
+                $this->DebugFlowWriteValue('HistoryLastUpdate', time(), __FUNCTION__, __LINE__, true);
+                $this->writeHistoryVisualizationCache($presetKey, $preset, $historyComponents, $series);
+                $this->pushHistoryVisualizationUpdate();
+
+                $stationActive = ($station['active'] ?? false) === true;
+                $this->SetStatus($stationActive ? IS_ACTIVE : IS_INACTIVE);
+
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Historische Messdaten für Darstellung aufbereitet.', ['Datensätze' => count($rows), 'Messkomponenten' => count($historyComponents), 'Zeitraumvorgabe' => $presetKey]);
+
+                return $debugFlowResult = true;
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+                $this->SetStatus($this->statusForException($exception));
+                return $debugFlowResult = false;
+            }
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
     }
 
@@ -1118,101 +1245,113 @@ class LMNBStation extends IPSModuleStrict
      * Validiert die HTTP-Anfrage und leitet zulässige Aktionen oder Downloads an die zuständige Routine weiter.
      *
      * @return void Kein Rückgabewert
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     protected function ProcessHookData(): void
     {
-        $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
-
-        if ($requestMethod === 'GET' && (string) ($_GET['download'] ?? '') === 'csv') {
-            $this->sendHistoryCsvDownload();
-            return;
-        }
-
-        $this->sendHistoryHookCorsHeaders();
-        header('Content-Type: application/json; charset=utf-8');
-        header('Cache-Control: no-store, max-age=0');
-
-        if ($requestMethod === 'OPTIONS') {
-            http_response_code(204);
-            return;
-        }
-
-        if ($requestMethod !== 'POST') {
-            header('Allow: POST, OPTIONS');
-            $this->sendHistoryHookResponse(
-                405,
-                false,
-                $this->Translate('Only POST requests are accepted for the history control.')
-            );
-            return;
-        }
-
-        $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
-        if ($contentLength > self::HISTORY_HOOK_MAX_BODY_BYTES) {
-            $this->sendHistoryHookResponse(
-                413,
-                false,
-                $this->Translate('The history request is too large.')
-            );
-            return;
-        }
-
-        $body = file_get_contents('php://input');
-        if (!is_string($body) || strlen($body) > self::HISTORY_HOOK_MAX_BODY_BYTES) {
-            $this->sendHistoryHookResponse(
-                413,
-                false,
-                $this->Translate('The history request is too large.')
-            );
-            return;
-        }
-
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $request = json_decode($body, true, 16, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            $this->sendHistoryHookResponse(
-                400,
-                false,
-                $this->Translate('The history request is invalid.')
-            );
-            return;
-        }
+            $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
 
-        if (!is_array($request) || array_is_list($request) || !is_string($request['action'] ?? null)) {
-            $this->sendHistoryHookResponse(
-                400,
-                false,
-                $this->Translate('The history request is invalid.')
-            );
-            return;
-        }
-
-        if (!$this->acquireHistoryHookRateLimit()) {
-            $this->sendHistoryHookResponse(
-                429,
-                false,
-                $this->Translate('Please wait briefly before selecting another history period.')
-            );
-            return;
-        }
-
-        try {
-            $notice = $this->executeHistoryAction($request['action'], $request['value'] ?? null);
-            if ($notice !== '') {
-                $this->pushHistoryVisualizationUpdate($notice);
+            if ($requestMethod === 'GET' && (string) ($_GET['download'] ?? '') === 'csv') {
+                $this->sendHistoryCsvDownload();
+                return;
             }
-            $this->sendHistoryHookResponse(200, $notice === '', $notice);
-        } catch (InvalidArgumentException $exception) {
-            $this->sendHistoryHookResponse(400, false, $exception->getMessage());
-        } catch (RuntimeException $exception) {
-            $this->sendHistoryHookResponse(409, false, $exception->getMessage());
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->sendHistoryHookResponse(
-                500,
-                false,
-                $this->Translate('The selected period could not be loaded. The last available data remains displayed.')
-            );
+
+            $this->sendHistoryHookCorsHeaders();
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store, max-age=0');
+
+            if ($requestMethod === 'OPTIONS') {
+                http_response_code(204);
+                return;
+            }
+
+            if ($requestMethod !== 'POST') {
+                header('Allow: POST, OPTIONS');
+                $this->sendHistoryHookResponse(
+                    405,
+                    false,
+                    $this->Translate('Only POST requests are accepted for the history control.')
+                );
+                return;
+            }
+
+            $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+            if ($contentLength > self::HISTORY_HOOK_MAX_BODY_BYTES) {
+                $this->sendHistoryHookResponse(
+                    413,
+                    false,
+                    $this->Translate('The history request is too large.')
+                );
+                return;
+            }
+
+            $body = file_get_contents('php://input');
+            if (!is_string($body) || strlen($body) > self::HISTORY_HOOK_MAX_BODY_BYTES) {
+                $this->sendHistoryHookResponse(
+                    413,
+                    false,
+                    $this->Translate('The history request is too large.')
+                );
+                return;
+            }
+
+            try {
+                $request = json_decode($body, true, 16, JSON_THROW_ON_ERROR);
+            } catch (JsonException) {
+                $this->sendHistoryHookResponse(
+                    400,
+                    false,
+                    $this->Translate('The history request is invalid.')
+                );
+                return;
+            }
+
+            if (!is_array($request) || array_is_list($request) || !is_string($request['action'] ?? null)) {
+                $this->sendHistoryHookResponse(
+                    400,
+                    false,
+                    $this->Translate('The history request is invalid.')
+                );
+                return;
+            }
+
+            if (!$this->acquireHistoryHookRateLimit()) {
+                $this->sendHistoryHookResponse(
+                    429,
+                    false,
+                    $this->Translate('Please wait briefly before selecting another history period.')
+                );
+                return;
+            }
+
+            try {
+                $notice = $this->executeHistoryAction($request['action'], $request['value'] ?? null);
+                if ($notice !== '') {
+                    $this->pushHistoryVisualizationUpdate($notice);
+                }
+                $this->sendHistoryHookResponse(200, $notice === '', $notice);
+            } catch (InvalidArgumentException $exception) {
+                $this->sendHistoryHookResponse(400, false, $exception->getMessage());
+            } catch (RuntimeException $exception) {
+                $this->sendHistoryHookResponse(409, false, $exception->getMessage());
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+                $this->sendHistoryHookResponse(
+                    500,
+                    false,
+                    $this->Translate('The selected period could not be loaded. The last available data remains displayed.')
+                );
+            }
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
         }
     }
 
@@ -1300,7 +1439,7 @@ class LMNBStation extends IPSModuleStrict
     private function registerHistoryHook(): void
     {
         if (!$this->RegisterHook($this->historyHookAddress())) {
-            $this->SendDebug(__FUNCTION__, 'History WebHook could not be registered.', 0);
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'WebHook für historische Daten konnte nicht registriert werden.', []);
         }
     }
 
@@ -1475,7 +1614,7 @@ class LMNBStation extends IPSModuleStrict
             [$filename, $csv] = $this->buildHistoryCsvExport($components, $series, $preset);
             SymconCsvExportHelper::sendDownload($filename, $csv);
         } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
             $this->SendPlainTextResponse(500, $this->Translate('The CSV export could not be created.'));
         }
     }
@@ -1806,6 +1945,7 @@ class LMNBStation extends IPSModuleStrict
      * @param bool $suppressInterfaceWarnings True, wenn vorübergehende Parent-Interfacefehler nicht protokolliert werden sollen
      *
      * @return array<string, mixed>|list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     private function requestApi(
         string $command,
@@ -1813,7 +1953,18 @@ class LMNBStation extends IPSModuleStrict
         array $parameters = [],
         bool $suppressInterfaceWarnings = false
     ): array {
-        return $this->requestLmnbApi($command, $code, $parameters, $suppressInterfaceWarnings);
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            return $debugFlowResult = $this->requestLmnbApi($command, $code, $parameters, $suppressInterfaceWarnings);
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
+        }
     }
 
     /**
@@ -1995,7 +2146,7 @@ class LMNBStation extends IPSModuleStrict
         try {
             $rows = json_decode($configuration, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            $this->SendDebug(__FUNCTION__, 'Invalid component configuration: ' . $exception->getMessage(), 0);
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
             return $availableComponents;
         }
 
@@ -2115,7 +2266,7 @@ class LMNBStation extends IPSModuleStrict
         try {
             $rows = json_decode($configuration, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            $this->SendDebug(__FUNCTION__, 'Invalid history component configuration: ' . $exception->getMessage(), 0);
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
             return $this->resolveSelectedComponents($availableComponents);
         }
 
@@ -2246,7 +2397,7 @@ class LMNBStation extends IPSModuleStrict
         try {
             $rows = json_decode($configuration, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            $this->SendDebug(__FUNCTION__, 'Invalid warning threshold configuration: ' . $exception->getMessage(), 0);
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
             return [];
         }
 
@@ -2306,7 +2457,7 @@ class LMNBStation extends IPSModuleStrict
         );
 
         if ($stationActiveCreated) {
-            $this->SetValue('StationActive', false);
+            $this->DebugFlowWriteValue('StationActive', false, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -2318,7 +2469,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('LastMeasurement', 0);
+            $this->DebugFlowWriteValue('LastMeasurement', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -2330,7 +2481,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('LastSuccessfulUpdate', 0);
+            $this->DebugFlowWriteValue('LastSuccessfulUpdate', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -2342,7 +2493,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('DataStatus', self::DATA_STATUS_UNKNOWN);
+            $this->DebugFlowWriteValue('DataStatus', self::DATA_STATUS_UNKNOWN, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -2354,7 +2505,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('DataCurrent', false);
+            $this->DebugFlowWriteValue('DataCurrent', false, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -2366,7 +2517,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('MeasurementFault', false);
+            $this->DebugFlowWriteValue('MeasurementFault', false, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -2378,7 +2529,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('LastMeasurementAge', -1);
+            $this->DebugFlowWriteValue('LastMeasurementAge', -1, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -2390,7 +2541,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('MissingComponents', '');
+            $this->DebugFlowWriteValue('MissingComponents', '', __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -2402,7 +2553,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('WarningActive', false);
+            $this->DebugFlowWriteValue('WarningActive', false, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -2414,7 +2565,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ActiveWarningCount', 0);
+            $this->DebugFlowWriteValue('ActiveWarningCount', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -2426,7 +2577,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('WarningDetails', '');
+            $this->DebugFlowWriteValue('WarningDetails', '', __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -2438,7 +2589,7 @@ class LMNBStation extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('LastWarning', max(0, $this->ReadAttributeInteger('LastWarningNotification')));
+            $this->DebugFlowWriteValue('LastWarning', max(0, $this->ReadAttributeInteger('LastWarningNotification')), __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -2451,14 +2602,17 @@ class LMNBStation extends IPSModuleStrict
         );
 
         if ($created) {
-            $this->SetValue(
+            $this->DebugFlowWriteValue(
                 'StationInfoHtml',
                 $this->renderStationInformationDocument(
                     $this->buildStationInformationPlaceholderContent(
                         $this->Translate('Station information has not been loaded yet.')
                     ),
                     false
-                )
+                ),
+                __FUNCTION__,
+                __LINE__,
+                false
             );
         }
 
@@ -2550,7 +2704,7 @@ class LMNBStation extends IPSModuleStrict
         );
 
         if ($created) {
-            $this->SetValue('HistoryHtml', $this->buildHistoryEmptyHtml($this->Translate('Historical data has not been loaded yet.')));
+            $this->DebugFlowWriteValue('HistoryHtml', $this->buildHistoryEmptyHtml($this->Translate('Historical data has not been loaded yet.')), __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -2563,7 +2717,7 @@ class LMNBStation extends IPSModuleStrict
         );
 
         if ($created) {
-            $this->SetValue('HistoryLastUpdate', 0);
+            $this->DebugFlowWriteValue('HistoryLastUpdate', 0, __FUNCTION__, __LINE__, true);
         }
     }
 
@@ -3270,19 +3424,19 @@ class LMNBStation extends IPSModuleStrict
         string $missingComponents
     ): void {
         if ($this->VariableExists('DataStatus')) {
-            $this->SetValue('DataStatus', $dataStatus);
+            $this->DebugFlowWriteValue('DataStatus', $dataStatus, __FUNCTION__, __LINE__, true);
         }
         if ($this->VariableExists('DataCurrent')) {
-            $this->SetValue('DataCurrent', $dataCurrent);
+            $this->DebugFlowWriteValue('DataCurrent', $dataCurrent, __FUNCTION__, __LINE__, true);
         }
         if ($this->VariableExists('MeasurementFault')) {
-            $this->SetValue('MeasurementFault', $measurementFault);
+            $this->DebugFlowWriteValue('MeasurementFault', $measurementFault, __FUNCTION__, __LINE__, true);
         }
         if ($this->VariableExists('LastMeasurementAge')) {
-            $this->SetValue('LastMeasurementAge', $maximumAge);
+            $this->DebugFlowWriteValue('LastMeasurementAge', $maximumAge, __FUNCTION__, __LINE__, true);
         }
         if ($this->VariableExists('MissingComponents')) {
-            $this->SetValue('MissingComponents', $missingComponents);
+            $this->DebugFlowWriteValue('MissingComponents', $missingComponents, __FUNCTION__, __LINE__, false);
         }
 
         $this->refreshStationInformationHtml();
@@ -3302,7 +3456,7 @@ class LMNBStation extends IPSModuleStrict
     private function setStationActive(bool $active): void
     {
         if ($this->VariableExists('StationActive')) {
-            $this->SetValue('StationActive', $active);
+            $this->DebugFlowWriteValue('StationActive', $active, __FUNCTION__, __LINE__, true);
         }
 
         $this->refreshStationInformationHtml();
@@ -3323,7 +3477,7 @@ class LMNBStation extends IPSModuleStrict
     private function setLastMeasurement(int $timestamp): void
     {
         if ($this->VariableExists('LastMeasurement')) {
-            $this->SetValue('LastMeasurement', $timestamp);
+            $this->DebugFlowWriteValue('LastMeasurement', $timestamp, __FUNCTION__, __LINE__, true);
         }
     }
 
@@ -3342,7 +3496,7 @@ class LMNBStation extends IPSModuleStrict
     private function setLastSuccessfulUpdate(int $timestamp): void
     {
         if ($this->VariableExists('LastSuccessfulUpdate')) {
-            $this->SetValue('LastSuccessfulUpdate', $timestamp);
+            $this->DebugFlowWriteValue('LastSuccessfulUpdate', $timestamp, __FUNCTION__, __LINE__, true);
         }
 
         $this->refreshStationInformationHtml();

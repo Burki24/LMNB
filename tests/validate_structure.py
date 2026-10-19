@@ -392,7 +392,7 @@ LIBRARY_HELPER_MARKERS = {
     ],
     'libs/helper/VisualizationThemeHelper.php': [
         'trait VisualizationThemeHelper',
-        'protected function VisualizationThemeCSS(): string',
+        'protected function VisualizationThemeCSS(array $overrides = []): string',
         '--symc-background',
         '--symc-accent',
     ],

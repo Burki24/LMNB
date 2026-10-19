@@ -1,3 +1,13 @@
+# Unveröffentlicht
+
+## Neu
+
+- Alle vier Module erklären Abläufe im einheitlichen deutschen Debug-Aufbau mit Funktion, Zeile, Vorgangskennung, Ergebnis sowie geschützten Schnittstellen- und Fehlerdiagnosen.
+
+## Behoben
+
+- Der Strukturprüfer berücksichtigt den vorhandenen optionalen Parameter von VisualizationThemeCSS; unveränderte synchronisierte Helper blockieren den Testlauf nicht mehr.
+
 # Changelog
 
 Alle wesentlichen Änderungen an der Library **LMNB** werden in dieser Datei dokumentiert.

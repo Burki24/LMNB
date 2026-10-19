@@ -72,3 +72,9 @@ Prüft die Verbindung zur Berliner Luftdaten-API und liefert eine Rückmeldung.
 
 Beispiel:
 `LMNBAPI_TestConnection(12345);`
+
+## Debug-Ausgaben
+
+Der native Symcon-Debug zeigt deutsche Meldungen mit Funktion, Zeile, Vorgang
+und Ergebnis sowie Aktionen und Schnittstellenübergaben. Private Inhalte und
+Zugangsdaten bleiben geschützt. Details und Abnahme: [Debug-Aufbau](../docs/DEBUG_OUTPUT.md).

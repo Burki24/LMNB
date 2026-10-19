@@ -9,6 +9,7 @@ use Burki24\SymconModuleHelper\VariableHelper;
 require_once __DIR__ . '/../helper/DataFlowHelper.php';
 require_once __DIR__ . '/../helper/ParentConnectionHelper.php';
 require_once __DIR__ . '/../helper/VariableHelper.php';
+require_once __DIR__ . '/../helper/DebugFlowHelper.php';
 
 /**
  * LMNBValueSupport
@@ -36,7 +37,6 @@ trait LMNBValueSupport
     {
         return is_string($value) ? trim($value) : $default;
     }
-
 
     /**
      * escapeHtml
@@ -76,12 +76,11 @@ trait LMNBValueSupport
                 JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
             );
         } catch (JsonException $exception) {
-            $this->SendDebug(__FUNCTION__, $exception->getMessage(), 0);
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
             return $fallback;
         }
     }
 }
-
 
 /**
  * LMNBApiClientSupport
@@ -106,12 +105,24 @@ trait LMNBApiClientSupport
      * @param string $JSONString JSON-Nutzdaten der Symcon-Schnittstelle
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function ReceiveData(string $JSONString): string
     {
-        $this->SendDebug(__FUNCTION__, $JSONString, 0);
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'EMPFANG', 'Unerwartete Push-Daten vom Parent empfangen und verworfen; synchrone Anfrage erforderlich.', ['Bytes' => strlen($JSONString)]);
 
-        return '';
+            return $debugFlowResult = '';
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
+        }
     }
 
     /**
@@ -168,50 +179,63 @@ trait LMNBApiClientSupport
         array $parameters = [],
         bool $suppressInterfaceWarnings = false
     ): array {
-        $request = [
-            'Command'    => $command,
-            'Parameters' => $parameters
-        ];
-
-        if ($code !== null && $code !== '') {
-            $request['Code'] = $code;
-        }
-
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $requestJson = $this->EncodeDataFlowMessage(self::DATA_ID_REQUEST, $request);
-        } catch (JsonException $exception) {
-            throw new RuntimeException('The API request could not be encoded.', 0, $exception);
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'SENDEN', 'Anfrage wird an den LMNB-API-Parent übergeben.', ['Schnittstelle' => 'LMNB API', 'Befehl' => $command]);
+            $request = [
+                'Command'    => $command,
+                'Parameters' => $parameters
+            ];
+
+            if ($code !== null && $code !== '') {
+                $request['Code'] = $code;
+            }
+
+            try {
+                $requestJson = $this->EncodeDataFlowMessage(self::DATA_ID_REQUEST, $request);
+            } catch (JsonException $exception) {
+                throw new RuntimeException('The API request could not be encoded.', 0, $exception);
+            }
+
+            $responseJson = $suppressInterfaceWarnings
+                ? @$this->SendDataToParent($requestJson)
+                : $this->SendDataToParent($requestJson);
+
+            if (!is_string($responseJson) || $responseJson === '') {
+                throw new RuntimeException('The API splitter did not return a valid response.');
+            }
+
+            try {
+                $response = json_decode($responseJson, true, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException $exception) {
+                throw new UnexpectedValueException('The API splitter returned invalid JSON.', 0, $exception);
+            }
+
+            if (!is_array($response) || array_is_list($response)) {
+                throw new UnexpectedValueException('The API splitter response is not a JSON object.');
+            }
+
+            if (($response['Success'] ?? false) !== true) {
+                $error = $response['Error'] ?? 'Unknown API error';
+                throw new RuntimeException(is_string($error) ? $error : 'Unknown API error');
+            }
+
+            $data = $response['Data'] ?? null;
+            if (!is_array($data)) {
+                throw new UnexpectedValueException('The API response does not contain valid data.');
+            }
+
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'EMPFANG', 'Gültige API-Antwort vom Parent übernommen.', ['Schnittstelle' => 'Parent', 'Datensätze' => count($data)]);
+            return $debugFlowResult = $data;
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
-
-        $responseJson = $suppressInterfaceWarnings
-            ? @$this->SendDataToParent($requestJson)
-            : $this->SendDataToParent($requestJson);
-
-        if (!is_string($responseJson) || $responseJson === '') {
-            throw new RuntimeException('The API splitter did not return a valid response.');
-        }
-
-        try {
-            $response = json_decode($responseJson, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new UnexpectedValueException('The API splitter returned invalid JSON.', 0, $exception);
-        }
-
-        if (!is_array($response) || array_is_list($response)) {
-            throw new UnexpectedValueException('The API splitter response is not a JSON object.');
-        }
-
-        if (($response['Success'] ?? false) !== true) {
-            $error = $response['Error'] ?? 'Unknown API error';
-            throw new RuntimeException(is_string($error) ? $error : 'Unknown API error');
-        }
-
-        $data = $response['Data'] ?? null;
-        if (!is_array($data)) {
-            throw new UnexpectedValueException('The API response does not contain valid data.');
-        }
-
-        return $data;
     }
 
     /**
@@ -233,8 +257,6 @@ trait LMNBApiClientSupport
     }
 }
 
-
-
 /**
  * LMNBConnectedApiClientSupport
  *
@@ -255,10 +277,22 @@ trait LMNBConnectedApiClientSupport
      * Erzeugt die von Symcon erwartete JSON-Beschreibung für den zulässigen Datenfluss zum LMNB-API-Splitter.
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function GetCompatibleParents(): string
     {
-        return sprintf('{"type":"connect","moduleIDs":["%s"]}', self::API_MODULE_ID);
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            return $debugFlowResult = sprintf('{"type":"connect","moduleIDs":["%s"]}', self::API_MODULE_ID);
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
+        }
     }
 
     /**
@@ -276,7 +310,6 @@ trait LMNBConnectedApiClientSupport
         $intervalMinutes = max(0, min(1440, $this->ReadPropertyInteger('UpdateInterval')));
         $this->SetTimerInterval(self::TIMER_UPDATE, $intervalMinutes * 60_000);
     }
-
 
     /**
      * scheduleParentConnectionCheck
@@ -372,13 +405,13 @@ trait LMNBWarningSupport
         $details = array_values(array_unique($details));
 
         if ($this->VariableExists('WarningActive')) {
-            $this->SetValue('WarningActive', $states !== []);
+            $this->DebugFlowWriteValue('WarningActive', $states !== [], __FUNCTION__, __LINE__, false);
         }
         if ($this->VariableExists('ActiveWarningCount')) {
-            $this->SetValue('ActiveWarningCount', count($states));
+            $this->DebugFlowWriteValue('ActiveWarningCount', count($states), __FUNCTION__, __LINE__, false);
         }
         if ($this->VariableExists('WarningDetails')) {
-            $this->SetValue('WarningDetails', implode(PHP_EOL, $details));
+            $this->DebugFlowWriteValue('WarningDetails', implode(PHP_EOL, $details), __FUNCTION__, __LINE__, false);
         }
     }
 
@@ -398,7 +431,7 @@ trait LMNBWarningSupport
     {
         $this->WriteAttributeInteger('LastWarningNotification', $timestamp);
         if ($this->VariableExists('LastWarning')) {
-            $this->SetValue('LastWarning', $timestamp);
+            $this->DebugFlowWriteValue('LastWarning', $timestamp, __FUNCTION__, __LINE__, false);
         }
     }
 
@@ -415,37 +448,51 @@ trait LMNBWarningSupport
      * @param bool $recovery True für eine Entwarnung, false für eine Warnmeldung
      *
      * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     private function postWarningNotification(string $title, string $text, bool $recovery): bool
     {
-        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
-        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
-            $this->SendDebug(__FUNCTION__, 'No valid tile visualization selected; notification was only written to the log.', 0);
-            return false;
-        }
-
-        $targetID = $this->ReadPropertyInteger('WarningTargetID');
-        if ($targetID > 0 && !IPS_ObjectExists($targetID)) {
-            $targetID = 0;
-        }
-
-        $title = $this->truncateNotificationText($title, self::WARNING_TITLE_MAX_LENGTH);
-        $text = $this->truncateNotificationText($text, self::WARNING_TEXT_MAX_LENGTH);
-
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $result = VISU_PostNotification(
-                $visualizationID,
-                $title,
-                $text,
-                $recovery ? 'Info' : 'Warning',
-                $targetID
-            );
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            return false;
-        }
+            $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
+            if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Benachrichtigung nur ins Protokoll geschrieben: Keine gültige Kachelvisualisierung ausgewählt.', []);
+                return $debugFlowResult = false;
+            }
 
-        return $result !== false;
+            $targetID = $this->ReadPropertyInteger('WarningTargetID');
+            if ($targetID > 0 && !IPS_ObjectExists($targetID)) {
+                $targetID = 0;
+            }
+
+            $title = $this->truncateNotificationText($title, self::WARNING_TITLE_MAX_LENGTH);
+            $text = $this->truncateNotificationText($text, self::WARNING_TEXT_MAX_LENGTH);
+
+            try {
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'SENDEN', 'Warnung an die Kachelvisualisierung übergeben; Nachrichtentext bleibt geschützt.', ['Zielinstanz' => $visualizationID, 'Sprungziel' => $targetID, 'Entwarnung' => $recovery]);
+                $result = VISU_PostNotification(
+                    $visualizationID,
+                    $title,
+                    $text,
+                    $recovery ? 'Info' : 'Warning',
+                    $targetID
+                );
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+                return $debugFlowResult = false;
+            }
+
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, $result !== false ? 'EMPFANG' : 'FEHLER', $result !== false ? 'Visualisierung hat die Benachrichtigung angenommen; Anzeige beim Benutzer ist nicht bestätigt.' : 'Visualisierung hat die Benachrichtigung abgelehnt.', ['Zielinstanz' => $visualizationID]);
+            return $debugFlowResult = $result !== false;
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
+        }
     }
 
     /**
@@ -492,5 +539,51 @@ trait LMNBWarningSupport
         }
 
         return rtrim(implode('', array_slice($characters, 0, max(1, $maximumLength - 1)))) . '…';
+    }
+}
+
+/**
+ * LMNBDebugSupport
+ *
+ * Verbindet die vier LMNB-Module mit dem gemeinsamen Debug-Aufbau.
+ *
+ * Schützt ältere Helper-Diagnosen am nativen Ausgang ohne die vendorten Quellen zu ändern.
+ */
+trait LMNBDebugSupport
+{
+    use \Burki24\SymconModuleHelper\DebugFlowHelper;
+
+    /**
+     * SendDebug
+     *
+     * Vereinheitlicht ältere Helper-Diagnosen.
+     *
+     * Überführt diese ohne deren Rohdaten in den gemeinsamen Debug-Aufbau.
+     *
+     * @param string $Message Native Debug-Kategorie
+     * @param string $Data Geschützte native Diagnose
+     * @param int $Format Natives Datenformat
+     * @return bool Ergebnis des nativen Debug-Kanals
+     */
+    protected function SendDebug(string $Message, string $Data, int $Format): bool
+    {
+        if (str_starts_with($Message, static::class . ' | ')) {
+            return parent::SendDebug($Message, $Data, $Format);
+        }
+        $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2);
+        $standalone = $this->debugFlowCalls === [];
+        if ($standalone) {
+            $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        }
+        try {
+            $this->DebugFlowEvent($trace[1]['function'] ?? 'Modulhilfe', (int) ($trace[0]['line'] ?? __LINE__), 'FEHLER', 'Die gemeinsame Modulhilfe meldet einen nicht abgeschlossenen Vorgang; Rohdaten bleiben geschützt.', [
+                'Quelldatei' => basename((string) ($trace[0]['file'] ?? 'module.php'))
+            ]);
+        } finally {
+            if ($standalone) {
+                $this->DebugFlowEnd(__FUNCTION__, __LINE__);
+            }
+        }
+        return true;
     }
 }

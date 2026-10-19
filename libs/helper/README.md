@@ -8,6 +8,8 @@ Die Dateien in diesem Verzeichnis stammen aus dem gemeinsamen Repository
 | `ConfigurationFormHelper.php` | 1.0.1 | `bd45f15a1c2f6e2800eff51eefeb3094f5745a3469434d6a57b98d54f30d363f` |
 | `DataFlowHelper.php` | 1.0.0 | `4c25828b283367692d0db1631d2b7d71ba6012883798bc5ffddb8f2d551d6dfb` |
 | `DateHelper.php` | 1.0.1 | `eb3ad3e82a61cab9d9d1dcd23a5943d078a674fa07013eb7902664a880ddcc7a` |
+| `DebugFlowHelper.php` | 1.0.0 | `7acb9342e958a867d17ce53c96a69a176a4f28886875b64166372f15eddd11d8` |
+| `DebugHelper.php` | 1.0.2 | `3bc98238da59682b149d981e7641f1a1af8103047d05ce520dec0a2abcbe7d2b` |
 | `HttpResponseHelper.php` | 1.1.0 | `be4fae4c23f757ab462237d8e74d2a9dca1b504937ed4d4b51c7ff76004cf1cd` |
 | `IPSViewHTMLPageHelper.php` | 1.5.1 | `8c0b58a2df1fd0a2be6d7c5e5bc90815fae03b40e04f65dc0d1c18876700f4f8` |
 | `HelperTranslationHelper.php` | 1.0.0 | `d3deee581eca9f8eb11e9adce060170227a2dc836ee898bd134f93d27604f639` |

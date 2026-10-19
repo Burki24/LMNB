@@ -68,3 +68,9 @@ Das Modul stellt keine eigene Kachelvisualisierung bereit. Die Stationsliste bef
 ### 7. PHP-Befehlsreferenz
 
 Das Modul stellt keine zusätzlichen öffentlichen Benutzerfunktionen bereit. Die Bedienung erfolgt über das Konfigurationsformular.
+
+## Debug-Ausgaben
+
+Der native Symcon-Debug zeigt deutsche Meldungen mit Funktion, Zeile, Vorgang
+und Ergebnis sowie Aktionen und Schnittstellenübergaben. Private Inhalte und
+Zugangsdaten bleiben geschützt. Details und Abnahme: [Debug-Aufbau](../docs/DEBUG_OUTPUT.md).

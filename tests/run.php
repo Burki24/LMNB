@@ -34,6 +34,7 @@ function runTestCommand(string $label, string $command): void
 $php = escapeshellarg(PHP_BINARY);
 
 $commands = [
+    ['Verify debug flow and confidentiality', $php . ' tests/debug-output.php'],
     ['Verify vendored helper integrity', 'python3 tests/helper_integrity.py'],
     ['Validate structure', 'python3 tests/validate_structure.py'],
     ['Test shared module helpers', 'python3 tests/test_shared_module_helpers.py'],

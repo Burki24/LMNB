@@ -116,3 +116,9 @@ Aktualisiert den aktuell gewählten historischen Verlauf.
 
 `string LMNBST_DeleteMeasurementVariable(integer $InstanzID, string $Core);`
 Löscht gezielt eine abgewählte Messwertvariable.
+
+## Debug-Ausgaben
+
+Der native Symcon-Debug zeigt deutsche Meldungen mit Funktion, Zeile, Vorgang
+und Ergebnis sowie Aktionen und Schnittstellenübergaben. Private Inhalte und
+Zugangsdaten bleiben geschützt. Details und Abnahme: [Debug-Aufbau](../docs/DEBUG_OUTPUT.md).

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/DebugFlowHelper.php';
+
 use Burki24\SymconModuleHelper\ConfigurationFormHelper;
 use Burki24\SymconModuleHelper\DateHelper;
 
@@ -11,6 +13,8 @@ require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
 
 class LMNBKonfigurator extends IPSModuleStrict
 {
+    use LMNBDebugSupport;
+
     use LMNBApiClientSupport;
     use DateHelper;
     use ConfigurationFormHelper;
@@ -36,18 +40,30 @@ class LMNBKonfigurator extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::Create()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function Create(): void
     {
-        parent::Create();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            parent::Create();
 
-        $this->RegisterPropertyBoolean('ShowInactiveStations', false);
+            $this->RegisterPropertyBoolean('ShowInactiveStations', false);
 
-        $this->RegisterTimer(
-            self::TIMER_PARENT_CONNECTION,
-            0,
-            'IPS_ApplyChanges($_IPS["TARGET"]);'
-        );
+            $this->RegisterTimer(
+                self::TIMER_PARENT_CONNECTION,
+                0,
+                'IPS_ApplyChanges($_IPS["TARGET"]);'
+            );
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
+        }
     }
 
     /**
@@ -65,20 +81,32 @@ class LMNBKonfigurator extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::MessageSink()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
-        switch ($Message) {
-            case FM_CONNECT:
-                $this->SendDebug(__FUNCTION__, 'LMNB API parent connected.', 0);
-                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, self::PARENT_CONNECTION_DELAY_MS);
-                break;
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__, ['Quelle' => $SenderID, 'Nachricht' => $Message]);
+        try {
+            switch ($Message) {
+                case FM_CONNECT:
+                    $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Verbindung zum LMNB-API-Parent hergestellt.', []);
+                    $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, self::PARENT_CONNECTION_DELAY_MS);
+                    break;
 
-            case FM_DISCONNECT:
-                $this->SendDebug(__FUNCTION__, 'LMNB API parent disconnected.', 0);
-                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
-                $this->SetStatus(self::STATUS_PARENT_MISSING);
-                break;
+                case FM_DISCONNECT:
+                    $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Verbindung zum LMNB-API-Parent getrennt; Abrufe werden ausgesetzt.', []);
+                    $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+                    $this->SetStatus(self::STATUS_PARENT_MISSING);
+                    break;
+            }
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
         }
     }
 
@@ -92,16 +120,28 @@ class LMNBKonfigurator extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::ApplyChanges()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function ApplyChanges(): void
     {
-        parent::ApplyChanges();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            parent::ApplyChanges();
 
-        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
-        $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+            $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+            $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+            $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
 
-        $this->SetStatus($this->HasParent() ? IS_ACTIVE : self::STATUS_PARENT_MISSING);
+            $this->SetStatus($this->HasParent() ? IS_ACTIVE : self::STATUS_PARENT_MISSING);
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
+        }
     }
 
     /**
@@ -112,10 +152,22 @@ class LMNBKonfigurator extends IPSModuleStrict
      * Erzeugt die von Symcon erwartete JSON-Beschreibung für den zulässigen Datenfluss zum LMNB-API-Splitter.
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function GetCompatibleParents(): string
     {
-        return '{"type":"require","moduleIDs":["' . self::API_MODULE_ID . '"]}';
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            return $debugFlowResult = '{"type":"require","moduleIDs":["' . self::API_MODULE_ID . '"]}';
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
+        }
     }
 
     /**
@@ -128,97 +180,109 @@ class LMNBKonfigurator extends IPSModuleStrict
      * @return string Erzeugter beziehungsweise aufbereiteter String
      *
      * @see \IPSModule::GetConfigurationForm()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function GetConfigurationForm(): string
     {
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $form = $this->LoadConfigurationForm();
-        } catch (Throwable $exception) {
-            $this->SetStatus(self::STATUS_INVALID_RESPONSE);
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-
-            return $this->EncodeConfigurationForm(
-                [
-                    'elements' => [
-                        [
-                            'type'    => 'Label',
-                            'caption' => 'The configuration form could not be loaded.'
-                        ]
-                    ],
-                    'actions' => [],
-                    'status'  => []
-                ]
-            );
-        }
-
-        $values = [];
-        $message = '';
-
-        if (!$this->HasParent()) {
-            $message = $this->Translate('No LMNB API splitter is connected. Please select or create an LMNB API parent instance.');
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-        } else {
             try {
-                $stations = $this->requestStations();
-                $existingInstances = $this->getExistingStationInstances();
-                $values = $this->buildConfiguratorValues($stations, $existingInstances);
-                $this->SetStatus(IS_ACTIVE);
-            } catch (UnexpectedValueException $exception) {
-                $message = $exception->getMessage();
-                $this->SetStatus(self::STATUS_INVALID_RESPONSE);
-                $this->SendDebug(__FUNCTION__, $message, 0);
+                $form = $this->LoadConfigurationForm();
             } catch (Throwable $exception) {
-                $message = $exception->getMessage();
-                $this->SetStatus(self::STATUS_API_ERROR);
-                $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $message), 0);
+                $this->SetStatus(self::STATUS_INVALID_RESPONSE);
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+
+                return $debugFlowResult = $this->EncodeConfigurationForm(
+                    [
+                        'elements' => [
+                            [
+                                'type'    => 'Label',
+                                'caption' => 'The configuration form could not be loaded.'
+                            ]
+                        ],
+                        'actions' => [],
+                        'status'  => []
+                    ]
+                );
             }
-        }
 
-        try {
-            $this->setConfiguratorValues($form, 'Stations', $values);
-        } catch (Throwable $exception) {
-            $this->SetStatus(self::STATUS_INVALID_RESPONSE);
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $values = [];
+            $message = '';
 
-            return $this->EncodeConfigurationForm(
-                [
-                    'elements' => [
-                        [
-                            'type'    => 'Label',
-                            'caption' => 'The configuration form is invalid.'
-                        ]
-                    ],
-                    'actions' => [],
-                    'status'  => []
-                ]
-            );
-        }
+            if (!$this->HasParent()) {
+                $message = $this->Translate('No LMNB API splitter is connected. Please select or create an LMNB API parent instance.');
+                $this->SetStatus(self::STATUS_PARENT_MISSING);
+            } else {
+                try {
+                    $stations = $this->requestStations();
+                    $existingInstances = $this->getExistingStationInstances();
+                    $values = $this->buildConfiguratorValues($stations, $existingInstances);
+                    $this->SetStatus(IS_ACTIVE);
+                } catch (UnexpectedValueException $exception) {
+                    $message = $exception->getMessage();
+                    $this->SetStatus(self::STATUS_INVALID_RESPONSE);
+                    $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'FEHLER', 'Anfrage an LMNB-Parent abgelehnt; Verbindung oder Datenformat prüfen.', []);
+                } catch (Throwable $exception) {
+                    $message = $exception->getMessage();
+                    $this->SetStatus(self::STATUS_API_ERROR);
+                    $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+                }
+            }
 
-        if ($message !== '') {
-            $form['elements'][] = [
-                'type'    => 'Label',
-                'caption' => sprintf($this->Translate('The station list could not be loaded: %s'), $message)
-            ];
-        }
+            try {
+                $this->setConfiguratorValues($form, 'Stations', $values);
+            } catch (Throwable $exception) {
+                $this->SetStatus(self::STATUS_INVALID_RESPONSE);
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
 
-        try {
-            return $this->EncodeConfigurationForm($form);
-        } catch (Throwable $exception) {
-            $this->SetStatus(self::STATUS_INVALID_RESPONSE);
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+                return $debugFlowResult = $this->EncodeConfigurationForm(
+                    [
+                        'elements' => [
+                            [
+                                'type'    => 'Label',
+                                'caption' => 'The configuration form is invalid.'
+                            ]
+                        ],
+                        'actions' => [],
+                        'status'  => []
+                    ]
+                );
+            }
 
-            return $this->EncodeConfigurationForm(
-                [
-                    'elements' => [
-                        [
-                            'type'    => 'Label',
-                            'caption' => 'The configuration form could not be created.'
-                        ]
-                    ],
-                    'actions' => [],
-                    'status'  => []
-                ]
-            );
+            if ($message !== '') {
+                $form['elements'][] = [
+                    'type'    => 'Label',
+                    'caption' => sprintf($this->Translate('The station list could not be loaded: %s'), $message)
+                ];
+            }
+
+            try {
+                return $debugFlowResult = $this->EncodeConfigurationForm($form);
+            } catch (Throwable $exception) {
+                $this->SetStatus(self::STATUS_INVALID_RESPONSE);
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+
+                return $debugFlowResult = $this->EncodeConfigurationForm(
+                    [
+                        'elements' => [
+                            [
+                                'type'    => 'Label',
+                                'caption' => 'The configuration form could not be created.'
+                            ]
+                        ],
+                        'actions' => [],
+                        'status'  => []
+                    ]
+                );
+            }
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
     }
 
@@ -320,11 +384,7 @@ class LMNBKonfigurator extends IPSModuleStrict
                     JSON_THROW_ON_ERROR
                 );
             } catch (JsonException $exception) {
-                $this->SendDebug(
-                    __FUNCTION__,
-                    sprintf('Invalid configuration of station instance %d: %s', $stationInstanceID, $exception->getMessage()),
-                    0
-                );
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
                 continue;
             }
 
@@ -338,11 +398,7 @@ class LMNBKonfigurator extends IPSModuleStrict
             }
 
             if (isset($instances[$stationCode])) {
-                $this->SendDebug(
-                    __FUNCTION__,
-                    sprintf('Multiple station instances use the code %s.', $stationCode),
-                    0
-                );
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Stationscode mehrfach konfiguriert; weitere Instanz wird übersprungen.', ['Stationskennung' => $stationCode, 'Instanz' => $stationInstanceID]);
                 continue;
             }
 
@@ -373,13 +429,13 @@ class LMNBKonfigurator extends IPSModuleStrict
 
         foreach ($stations as $station) {
             if (!is_array($station)) {
-                $this->SendDebug(__FUNCTION__, 'A station entry is not a JSON object and was skipped.', 0);
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Stationseintrag ohne JSON-Objekt übersprungen.', []);
                 continue;
             }
 
             $code = $station['code'] ?? null;
             if (!is_string($code) || preg_match('/^[A-Za-z0-9_-]+$/', $code) !== 1) {
-                $this->SendDebug(__FUNCTION__, 'A station without a valid code was skipped.', 0);
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Stationseintrag ohne gültigen Stationscode übersprungen.', []);
                 continue;
             }
 
@@ -508,4 +564,5 @@ class LMNBKonfigurator extends IPSModuleStrict
     {
         return is_string($value) ? $value : $fallback;
     }
+
 }

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/DebugFlowHelper.php';
+
 use Burki24\SymconModuleHelper\ConfigurationFormHelper;
 use Burki24\SymconModuleHelper\HttpResponseHelper;
 use Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
@@ -23,6 +25,8 @@ require_once __DIR__ . '/visualization/LMNBOverviewVisualization.php';
 
 class LMNBUebersicht extends IPSModuleStrict
 {
+    use LMNBDebugSupport;
+
     use LMNBOverviewVisualization;
     use LMNBConnectedApiClientSupport;
     use LMNBWarningSupport;
@@ -142,65 +146,77 @@ class LMNBUebersicht extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::Create()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function Create(): void
     {
-        parent::Create();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            parent::Create();
 
-        $this->RegisterMessage(0, IPS_KERNELSTARTED);
-        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
-        $this->RegisterMessage($this->InstanceID, IM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
+            $this->RegisterMessage(0, IPS_KERNELSTARTED);
+            $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+            $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+            $this->RegisterMessage($this->InstanceID, IM_CONNECT);
+            $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
 
-        $this->RegisterPropertyInteger('UpdateInterval', 15);
-        $this->RegisterIPSViewHTMLPageProperties();
-        $this->RegisterIPSViewStyleProperties();
-        $this->RegisterPropertyBoolean('ReportsEnabled', true);
-        $this->RegisterPropertyBoolean('DailyReportEnabled', true);
-        $this->RegisterPropertyBoolean('MonthlyReportEnabled', true);
-        $this->RegisterPropertyInteger('ReportUpdateHour', 6);
-        $this->RegisterPropertyBoolean('WarningsEnabled', false);
-        $this->RegisterPropertyInteger('WarningVisualizationID', 0);
-        $this->RegisterPropertyInteger('WarningTargetID', 0);
-        $this->RegisterPropertyBoolean('WarnOnLQI', true);
-        $this->RegisterPropertyInteger('LQIWarningThreshold', 4);
-        $this->RegisterPropertyBoolean('LQIOnlyOnDeterioration', true);
-        $this->RegisterPropertyBoolean('WarnOnExceedanceApproach', true);
-        $this->RegisterPropertyInteger('ExceedanceWarningPercent', 80);
-        $this->RegisterPropertyInteger('ExceedanceCriticalPercent', 90);
-        $this->RegisterPropertyInteger('ExceedanceWarningRemainingCount', 3);
-        $this->RegisterPropertyBoolean('WarnOnExceedanceLimitReached', true);
-        $this->RegisterPropertyBoolean('WarnOnExceedanceLimitExceeded', true);
-        $this->RegisterPropertyBoolean('NotifyAllClear', true);
-        $this->RegisterPropertyInteger('WarningReminderInterval', 0);
+            $this->RegisterPropertyInteger('UpdateInterval', 15);
+            $this->RegisterIPSViewHTMLPageProperties();
+            $this->RegisterIPSViewStyleProperties();
+            $this->RegisterPropertyBoolean('ReportsEnabled', true);
+            $this->RegisterPropertyBoolean('DailyReportEnabled', true);
+            $this->RegisterPropertyBoolean('MonthlyReportEnabled', true);
+            $this->RegisterPropertyInteger('ReportUpdateHour', 6);
+            $this->RegisterPropertyBoolean('WarningsEnabled', false);
+            $this->RegisterPropertyInteger('WarningVisualizationID', 0);
+            $this->RegisterPropertyInteger('WarningTargetID', 0);
+            $this->RegisterPropertyBoolean('WarnOnLQI', true);
+            $this->RegisterPropertyInteger('LQIWarningThreshold', 4);
+            $this->RegisterPropertyBoolean('LQIOnlyOnDeterioration', true);
+            $this->RegisterPropertyBoolean('WarnOnExceedanceApproach', true);
+            $this->RegisterPropertyInteger('ExceedanceWarningPercent', 80);
+            $this->RegisterPropertyInteger('ExceedanceCriticalPercent', 90);
+            $this->RegisterPropertyInteger('ExceedanceWarningRemainingCount', 3);
+            $this->RegisterPropertyBoolean('WarnOnExceedanceLimitReached', true);
+            $this->RegisterPropertyBoolean('WarnOnExceedanceLimitExceeded', true);
+            $this->RegisterPropertyBoolean('NotifyAllClear', true);
+            $this->RegisterPropertyInteger('WarningReminderInterval', 0);
 
-        $this->RegisterAttributeString('DailyReportKey', '');
-        $this->RegisterAttributeString('MonthlyReportKey', '');
-        $this->RegisterAttributeString('DailyReportData', '{}');
-        $this->RegisterAttributeString('MonthlyReportData', '{}');
-        $this->RegisterAttributeString('ReportConfigurationSignature', '');
-        $this->RegisterAttributeString('ReportHookToken', '');
-        $this->registerReportHook();
+            $this->RegisterAttributeString('DailyReportKey', '');
+            $this->RegisterAttributeString('MonthlyReportKey', '');
+            $this->RegisterAttributeString('DailyReportData', '{}');
+            $this->RegisterAttributeString('MonthlyReportData', '{}');
+            $this->RegisterAttributeString('ReportConfigurationSignature', '');
+            $this->RegisterAttributeString('ReportHookToken', '');
+            $this->registerReportHook();
 
-        $this->RegisterAttributeString('WarningStates', '{}');
-        $this->RegisterAttributeInteger('LastWarningNotification', 0);
+            $this->RegisterAttributeString('WarningStates', '{}');
+            $this->RegisterAttributeInteger('LastWarningNotification', 0);
 
-        foreach (self::COMPARISON_COMPONENTS as $definition) {
-            $this->RegisterPropertyBoolean($definition['property'], $definition['default']);
+            foreach (self::COMPARISON_COMPONENTS as $definition) {
+                $this->RegisterPropertyBoolean($definition['property'], $definition['default']);
+            }
+
+            $this->RegisterTimer(
+                self::TIMER_UPDATE,
+                0,
+                'LMNBU_UpdateOverview($_IPS["TARGET"]);'
+            );
+
+            $this->RegisterTimer(
+                self::TIMER_PARENT_CONNECTION,
+                0,
+                'IPS_RequestAction($_IPS["TARGET"], "' . self::ACTION_PARENT_CONNECTION . '", true);'
+            );
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
         }
-
-        $this->RegisterTimer(
-            self::TIMER_UPDATE,
-            0,
-            'LMNBU_UpdateOverview($_IPS["TARGET"]);'
-        );
-
-        $this->RegisterTimer(
-            self::TIMER_PARENT_CONNECTION,
-            0,
-            'IPS_RequestAction($_IPS["TARGET"], "' . self::ACTION_PARENT_CONNECTION . '", true);'
-        );
     }
 
     /**
@@ -218,34 +234,46 @@ class LMNBUebersicht extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::MessageSink()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
-        if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
-            $this->refreshOverviewVisualizationPages();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__, ['Quelle' => $SenderID, 'Nachricht' => $Message]);
+        try {
+            if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
+                $this->refreshOverviewVisualizationPages();
 
-            return;
-        }
+                return;
+            }
 
-        switch ($Message) {
-            case IPS_KERNELSTARTED:
-                $this->SendDebug(__FUNCTION__, 'Symcon kernel is ready.', 0);
-                $this->scheduleParentConnectionCheck();
-                break;
+            switch ($Message) {
+                case IPS_KERNELSTARTED:
+                    $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Symcon ist betriebsbereit.', []);
+                    $this->scheduleParentConnectionCheck();
+                    break;
 
-            case FM_CONNECT:
-            case IM_CONNECT:
-                $this->SendDebug(__FUNCTION__, 'LMNB data-flow interface is available.', 0);
-                $this->scheduleParentConnectionCheck();
-                break;
+                case FM_CONNECT:
+                case IM_CONNECT:
+                    $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'LMNB-Datenschnittstelle ist verfügbar.', []);
+                    $this->scheduleParentConnectionCheck();
+                    break;
 
-            case FM_DISCONNECT:
-            case IM_DISCONNECT:
-                $this->SendDebug(__FUNCTION__, 'LMNB API parent disconnected.', 0);
-                $this->SetTimerInterval(self::TIMER_UPDATE, 0);
-                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
-                $this->SetStatus(self::STATUS_PARENT_MISSING);
-                break;
+                case FM_DISCONNECT:
+                case IM_DISCONNECT:
+                    $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Verbindung zum LMNB-API-Parent getrennt; Abrufe werden ausgesetzt.', []);
+                    $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+                    $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+                    $this->SetStatus(self::STATUS_PARENT_MISSING);
+                    break;
+            }
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
         }
     }
 
@@ -267,14 +295,26 @@ class LMNBUebersicht extends IPSModuleStrict
      */
     public function RequestAction(string $Ident, mixed $Value): void
     {
-        switch ($Ident) {
-            case self::ACTION_PARENT_CONNECTION:
-                $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
-                $this->initializeParentConnection();
-                break;
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__, ['Aktion' => $Ident]);
+        try {
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Bedienaktion angefordert; übergebene Nutzdaten bleiben geschützt.', ['Aktion' => $Ident]);
+            switch ($Ident) {
+                case self::ACTION_PARENT_CONNECTION:
+                    $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+                    $this->initializeParentConnection();
+                    break;
 
-            default:
-                throw new InvalidArgumentException('Invalid action: ' . $Ident);
+                default:
+                    throw new InvalidArgumentException('Invalid action: ' . $Ident);
+            }
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
         }
     }
 
@@ -288,45 +328,57 @@ class LMNBUebersicht extends IPSModuleStrict
      * @return void Kein Rückgabewert
      *
      * @see \IPSModule::ApplyChanges()
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function ApplyChanges(): void
     {
-        parent::ApplyChanges();
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            parent::ApplyChanges();
 
-        $this->RegisterIPSViewStyleMediaMessages();
-        $this->registerReportHook();
-        $this->RegisterMessage(0, IPS_KERNELSTARTED);
-        $this->RegisterMessage($this->InstanceID, FM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
-        $this->RegisterMessage($this->InstanceID, IM_CONNECT);
-        $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
+            $this->RegisterIPSViewStyleMediaMessages();
+            $this->registerReportHook();
+            $this->RegisterMessage(0, IPS_KERNELSTARTED);
+            $this->RegisterMessage($this->InstanceID, FM_CONNECT);
+            $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
+            $this->RegisterMessage($this->InstanceID, IM_CONNECT);
+            $this->RegisterMessage($this->InstanceID, IM_DISCONNECT);
 
-        $this->SetTimerInterval(self::TIMER_UPDATE, 0);
-        $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
-        $this->SetSummary('Berlin');
-        $this->maintainVariables();
-        $this->maintainIPSViewVariables();
-        $this->synchronizeReportConfiguration();
-        $this->refreshOverviewVisualizationPages();
+            $this->SetTimerInterval(self::TIMER_UPDATE, 0);
+            $this->SetTimerInterval(self::TIMER_PARENT_CONNECTION, 0);
+            $this->SetSummary('Berlin');
+            $this->maintainVariables();
+            $this->maintainIPSViewVariables();
+            $this->synchronizeReportConfiguration();
+            $this->refreshOverviewVisualizationPages();
 
-        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
-            $this->clearWarningState();
+            if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
+                $this->clearWarningState();
+            }
+
+            // During kernel start and repository/module updates the parent interface can
+            // temporarily be unavailable although the connection ID already exists.
+            // Never communicate with the parent from ApplyChanges itself. Initialization
+            // is deferred until KR_READY and after the data-flow interface has reconnected.
+            if (IPS_GetKernelRunlevel() !== KR_READY) {
+                return;
+            }
+
+            if (!$this->HasParent()) {
+                $this->SetStatus(self::STATUS_PARENT_MISSING);
+                return;
+            }
+
+            $this->scheduleParentConnectionCheck();
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
         }
-
-        // During kernel start and repository/module updates the parent interface can
-        // temporarily be unavailable although the connection ID already exists.
-        // Never communicate with the parent from ApplyChanges itself. Initialization
-        // is deferred until KR_READY and after the data-flow interface has reconnected.
-        if (IPS_GetKernelRunlevel() !== KR_READY) {
-            return;
-        }
-
-        if (!$this->HasParent()) {
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-            return;
-        }
-
-        $this->scheduleParentConnectionCheck();
     }
 
     /**
@@ -338,30 +390,42 @@ class LMNBUebersicht extends IPSModuleStrict
      * einem unerwarteten Fehler ein gültiges leeres Ersatzformular zurück.
      *
      * @return string JSON-kodiertes Konfigurationsformular
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function GetConfigurationForm(): string
     {
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $form = $this->LoadConfigurationForm();
-            if (isset($form['elements']) && is_array($form['elements'])) {
-                $this->InsertIPSViewHTMLPageFormItems(
-                    $form['elements'],
-                    description: $this->Translate(
-                        'When enabled, separate IPSView variables are created for notices, exceedances, pollutant comparisons, the component catalog and reports. The existing Web Content variables keep the native Symcon design.'
-                    )
-                );
-                $this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');
+            try {
+                $form = $this->LoadConfigurationForm();
+                if (isset($form['elements']) && is_array($form['elements'])) {
+                    $this->InsertIPSViewHTMLPageFormItems(
+                        $form['elements'],
+                        description: $this->Translate(
+                            'When enabled, separate IPSView variables are created for notices, exceedances, pollutant comparisons, the component catalog and reports. The existing Web Content variables keep the native Symcon design.'
+                        )
+                    );
+                    $this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');
+                }
+
+                return $debugFlowResult = $this->EncodeConfigurationForm($form);
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+
+                return $debugFlowResult = $this->EncodeConfigurationForm([
+                    'elements' => [],
+                    'actions'  => [],
+                    'status'   => []
+                ]);
             }
-
-            return $this->EncodeConfigurationForm($form);
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-
-            return $this->EncodeConfigurationForm([
-                'elements' => [],
-                'actions'  => [],
-                'status'   => []
-            ]);
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
     }
 
@@ -374,12 +438,24 @@ class LMNBUebersicht extends IPSModuleStrict
      * Fehlermeldung für das Konfigurationsformular zurück.
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function UpdateOverviewMessage(): string
     {
-        return $this->UpdateOverview()
-            ? $this->Translate('Overview updated successfully.')
-            : $this->Translate('The overview could not be updated. Please check the module status and debug output.');
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            return $debugFlowResult = $this->UpdateOverview()
+                ? $this->Translate('Overview updated successfully.')
+                : $this->Translate('The overview could not be updated. Please check the module status and debug output.');
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
+        }
     }
 
     /**
@@ -391,20 +467,32 @@ class LMNBUebersicht extends IPSModuleStrict
      * übersetzte Rückmeldung zurück.
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function UpdateReportsMessage(): string
     {
-        if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
-            return $this->Translate('Daily and monthly reports are disabled.');
-        }
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
+                return $debugFlowResult = $this->Translate('Daily and monthly reports are disabled.');
+            }
 
-        if (!$this->ReadPropertyBoolean('DailyReportEnabled') && !$this->ReadPropertyBoolean('MonthlyReportEnabled')) {
-            return $this->Translate('No report type is enabled.');
-        }
+            if (!$this->ReadPropertyBoolean('DailyReportEnabled') && !$this->ReadPropertyBoolean('MonthlyReportEnabled')) {
+                return $debugFlowResult = $this->Translate('No report type is enabled.');
+            }
 
-        return $this->UpdateReports()
-            ? $this->Translate('Daily and monthly reports updated successfully.')
-            : $this->Translate('The reports could not be updated completely. Please check the debug output.');
+            return $debugFlowResult = $this->UpdateReports()
+                ? $this->Translate('Daily and monthly reports updated successfully.')
+                : $this->Translate('The reports could not be updated completely. Please check the debug output.');
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
+        }
     }
 
     /**
@@ -415,25 +503,37 @@ class LMNBUebersicht extends IPSModuleStrict
      * Erzeugt die aktivierten Berichte unabhängig von der regulären Fälligkeitsprüfung neu.
      *
      * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function UpdateReports(): bool
     {
-        if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
-            return false;
-        }
-
-        if (!$this->isParentReadyForRequests()) {
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-            return false;
-        }
-
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $stationData = $this->requestApi('GetStations');
+            if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
+                return $debugFlowResult = false;
+            }
 
-            return $this->updateReportsIfDue($stationData, true);
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            return false;
+            if (!$this->isParentReadyForRequests()) {
+                $this->SetStatus(self::STATUS_PARENT_MISSING);
+                return $debugFlowResult = false;
+            }
+
+            try {
+                $stationData = $this->requestApi('GetStations');
+
+                return $debugFlowResult = $this->updateReportsIfDue($stationData, true);
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+                return $debugFlowResult = false;
+            }
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
     }
 
@@ -445,27 +545,39 @@ class LMNBUebersicht extends IPSModuleStrict
      * Prüft die Benachrichtigungskonfiguration mit einer kontrollierten Testmeldung ohne Warnzustände zu verändern.
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function SendTestWarning(): string
     {
-        if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
-            return $this->Translate('Overview warnings are disabled.');
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            if (!$this->ReadPropertyBoolean('WarningsEnabled')) {
+                return $debugFlowResult = $this->Translate('Overview warnings are disabled.');
+            }
+
+            $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
+            if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
+                return $debugFlowResult = $this->Translate('No valid tile visualization has been selected.');
+            }
+
+            $sent = $this->postWarningNotification(
+                $this->Translate('LMNB test'),
+                $this->Translate('Test notification for the Berlin air-quality overview.'),
+                false
+            );
+
+            return $debugFlowResult = $sent
+                ? $this->Translate('The test notification was sent successfully.')
+                : $this->Translate('The test notification could not be sent. Please check the selected visualization and debug output.');
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
-
-        $visualizationID = $this->ReadPropertyInteger('WarningVisualizationID');
-        if ($visualizationID <= 0 || !IPS_InstanceExists($visualizationID)) {
-            return $this->Translate('No valid tile visualization has been selected.');
-        }
-
-        $sent = $this->postWarningNotification(
-            $this->Translate('LMNB test'),
-            $this->Translate('Test notification for the Berlin air-quality overview.'),
-            false
-        );
-
-        return $sent
-            ? $this->Translate('The test notification was sent successfully.')
-            : $this->Translate('The test notification could not be sent. Please check the selected visualization and debug output.');
     }
 
     /**
@@ -476,107 +588,77 @@ class LMNBUebersicht extends IPSModuleStrict
      * Ruft LQI-, Stations-, Meldungs- und Überschreitungsdaten ab und schreibt daraus die Status- und HTML-Ausgaben.
      *
      * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     public function UpdateOverview(): bool
     {
-        if (!$this->isParentReadyForRequests()) {
-            $this->SetStatus(self::STATUS_PARENT_MISSING);
-            return false;
-        }
-
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
-            $stationData = $this->requestApi('GetStations');
-            $lqiData = $this->requestApi('GetLQIData');
-            $alertData = $this->requestApi('GetAlerts');
-            $exceedanceDefinitionData = $this->requestApi('GetExceeds');
-            $exceedanceData = $this->requestApi('GetExceedsData');
-            $componentData = $this->requestApi('GetComponents');
-            $coreData = $this->requestApi('GetCores');
-
-            $stationMap = $this->buildStationMap($stationData);
-            $summary = array_merge(
-                $this->buildOverviewSummary($lqiData, $stationMap),
-                $this->buildAlertSummary($alertData),
-                $this->buildExceedanceSummary(
-                    $exceedanceData,
-                    $this->buildExceedanceDefinitionMap($exceedanceDefinitionData),
-                    $stationMap
-                ),
-                $this->buildPollutantComparisonSummary($stationData),
-                $this->buildComponentCatalogSummary($componentData, $coreData)
-            );
-
-            $this->SendDebug(
-                'LQISummary',
-                sprintf(
-                    '%d API rows, %d evaluated stations, %d indeterminate stations, highest LQI %d',
-                    count($this->normalizeRows($lqiData)),
-                    $summary['evaluatedStations'],
-                    $summary['indeterminateStations'],
-                    $summary['airQualityIndex']
-                ),
-                0
-            );
-
-            $this->SendDebug(
-                'NoticeAndExceedanceSummary',
-                sprintf(
-                    '%d notices, %d stations with exceedances, %d exceedance series, %d permitted counts exceeded',
-                    $summary['alertCount'],
-                    $summary['exceedanceStations'],
-                    $summary['exceedanceSeries'],
-                    $summary['exceededAllowedCounts']
-                ),
-                0
-            );
-
-            $this->SendDebug(
-                'PollutantComparisonSummary',
-                sprintf(
-                    '%d selected components, %d components with current values, %d distinct stations',
-                    $summary['comparisonSelectedComponents'],
-                    $summary['comparisonAvailableComponents'],
-                    $summary['comparisonStationCount']
-                ),
-                0
-            );
-
-            $this->SendDebug(
-                'ComponentCatalogSummary',
-                sprintf(
-                    '%d core components, %d measurement series, %d measurement periods',
-                    $summary['catalogCoreCount'],
-                    $summary['catalogSeriesCount'],
-                    $summary['catalogPeriodCount']
-                ),
-                0
-            );
-
-            if ($summary['evaluatedStations'] === 0 && $summary['indeterminateStations'] === 0) {
-                $this->SetStatus(self::STATUS_NO_DATA);
-                return false;
+            if (!$this->isParentReadyForRequests()) {
+                $this->SetStatus(self::STATUS_PARENT_MISSING);
+                return $debugFlowResult = false;
             }
-
-            $this->writeSummaryValues($summary);
-            $this->evaluateWarnings($summary, true);
-            $this->SetStatus(IS_ACTIVE);
 
             try {
-                $this->updateReportsIfDue($stationData, false);
-            } catch (Throwable $reportException) {
-                $this->SendDebug(
-                    'ReportUpdate',
-                    sprintf('%s: %s', $reportException::class, $reportException->getMessage()),
-                    0
+                $stationData = $this->requestApi('GetStations');
+                $lqiData = $this->requestApi('GetLQIData');
+                $alertData = $this->requestApi('GetAlerts');
+                $exceedanceDefinitionData = $this->requestApi('GetExceeds');
+                $exceedanceData = $this->requestApi('GetExceedsData');
+                $componentData = $this->requestApi('GetComponents');
+                $coreData = $this->requestApi('GetCores');
+
+                $stationMap = $this->buildStationMap($stationData);
+                $summary = array_merge(
+                    $this->buildOverviewSummary($lqiData, $stationMap),
+                    $this->buildAlertSummary($alertData),
+                    $this->buildExceedanceSummary(
+                        $exceedanceData,
+                        $this->buildExceedanceDefinitionMap($exceedanceDefinitionData),
+                        $stationMap
+                    ),
+                    $this->buildPollutantComparisonSummary($stationData),
+                    $this->buildComponentCatalogSummary($componentData, $coreData)
                 );
+
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Luftqualitätsindex ausgewertet.', ['AusgewerteteStationen' => $summary['evaluatedStations'], 'UnbestimmbareStationen' => $summary['indeterminateStations'], 'HöchsterIndex' => $summary['airQualityIndex']]);
+
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Meldungen und Überschreitungen ausgewertet.', ['Meldungen' => $summary['alertCount'], 'StationenMitÜberschreitungen' => $summary['exceedanceStations'], 'Überschreitungsreihen' => $summary['exceedanceSeries']]);
+
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Schadstoffvergleich ausgewertet.', ['AusgewählteKomponenten' => $summary['comparisonSelectedComponents'], 'VerfügbareKomponenten' => $summary['comparisonAvailableComponents'], 'Stationen' => $summary['comparisonStationCount']]);
+
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Messkomponentenkatalog ausgewertet.', ['Komponenten' => $summary['catalogCoreCount'], 'Messreihen' => $summary['catalogSeriesCount'], 'Messperioden' => $summary['catalogPeriodCount']]);
+
+                if ($summary['evaluatedStations'] === 0 && $summary['indeterminateStations'] === 0) {
+                    $this->SetStatus(self::STATUS_NO_DATA);
+                    return $debugFlowResult = false;
+                }
+
+                $this->writeSummaryValues($summary);
+                $this->evaluateWarnings($summary, true);
+                $this->SetStatus(IS_ACTIVE);
+
+                try {
+                    $this->updateReportsIfDue($stationData, false);
+                } catch (Throwable $reportException) {
+                    $this->DebugFlowException(__FUNCTION__, __LINE__, $reportException);
+                }
+
+                return $debugFlowResult = true;
+            } catch (Throwable $exception) {
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
+                $this->SetStatus($this->statusForException($exception));
+
+                return $debugFlowResult = false;
             }
-
-            return true;
-        } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
-            $this->SetStatus($this->statusForException($exception));
-
-            return false;
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
         }
     }
 
@@ -588,25 +670,37 @@ class LMNBUebersicht extends IPSModuleStrict
      * Validiert die HTTP-Anfrage und leitet zulässige Aktionen oder Downloads an die zuständige Routine weiter.
      *
      * @return void Kein Rückgabewert
+     * @throws \Throwable Unveränderte Weitergabe einer Ausnahme des ursprünglichen Ablaufs
      */
     protected function ProcessHookData(): void
     {
-        $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
-        if ($requestMethod !== 'GET') {
-            http_response_code(405);
-            header('Allow: GET');
-            header('Content-Type: text/plain; charset=utf-8');
-            echo $this->Translate('Only GET requests are accepted for CSV downloads.');
-            return;
-        }
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
+            if ($requestMethod !== 'GET') {
+                http_response_code(405);
+                header('Allow: GET');
+                header('Content-Type: text/plain; charset=utf-8');
+                echo $this->Translate('Only GET requests are accepted for CSV downloads.');
+                return;
+            }
 
-        $reportType = strtolower((string) ($_GET['report'] ?? ''));
-        if (!in_array($reportType, ['daily', 'monthly'], true)) {
-            $this->SendPlainTextResponse(400, $this->Translate('Invalid report type.'));
-            return;
-        }
+            $reportType = strtolower((string) ($_GET['report'] ?? ''));
+            if (!in_array($reportType, ['daily', 'monthly'], true)) {
+                $this->SendPlainTextResponse(400, $this->Translate('Invalid report type.'));
+                return;
+            }
 
-        $this->sendReportCsvDownload($reportType);
+            $this->sendReportCsvDownload($reportType);
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, true);
+        }
     }
 
     /**
@@ -622,7 +716,7 @@ class LMNBUebersicht extends IPSModuleStrict
     private function registerReportHook(): void
     {
         if (!$this->RegisterHook($this->reportHookAddress())) {
-            $this->SendDebug(__FUNCTION__, 'Report CSV WebHook could not be registered.', 0);
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'WebHook für Berichtsexporte konnte nicht registriert werden.', []);
         }
     }
 
@@ -715,7 +809,7 @@ class LMNBUebersicht extends IPSModuleStrict
             [$filename, $csv] = $this->buildReportCsvExport($reportType, $report);
             SymconCsvExportHelper::sendDownload($filename, $csv);
         } catch (Throwable $exception) {
-            $this->SendDebug(__FUNCTION__, sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
             $this->SendPlainTextResponse(500, $this->Translate('The CSV export could not be created.'));
         }
     }
@@ -964,7 +1058,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('AirQualityIndex', 0);
+            $this->DebugFlowWriteValue('AirQualityIndex', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -976,7 +1070,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('WorstStations', '');
+            $this->DebugFlowWriteValue('WorstStations', '', __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -988,7 +1082,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('DeterminingComponents', '');
+            $this->DebugFlowWriteValue('DeterminingComponents', '', __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -1000,7 +1094,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('LastMeasurement', 0);
+            $this->DebugFlowWriteValue('LastMeasurement', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1012,7 +1106,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('EvaluatedStations', 0);
+            $this->DebugFlowWriteValue('EvaluatedStations', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1024,7 +1118,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('IndeterminateStations', 0);
+            $this->DebugFlowWriteValue('IndeterminateStations', 0, __FUNCTION__, __LINE__, true);
         }
 
         for ($lqi = 1; $lqi <= 6; $lqi++) {
@@ -1038,7 +1132,7 @@ class LMNBUebersicht extends IPSModuleStrict
             );
 
             if ($created) {
-                $this->SetValue('StationsLQI' . $lqi, 0);
+                $this->DebugFlowWriteValue('StationsLQI' . $lqi, 0, __FUNCTION__, __LINE__, false);
             }
         }
 
@@ -1051,7 +1145,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('LastSuccessfulUpdate', 0);
+            $this->DebugFlowWriteValue('LastSuccessfulUpdate', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1063,7 +1157,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('AlertCount', 0);
+            $this->DebugFlowWriteValue('AlertCount', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1075,7 +1169,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('AlertDetails', '');
+            $this->DebugFlowWriteValue('AlertDetails', '', __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -1087,7 +1181,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('AlertHtml', $this->buildAlertHtml([]));
+            $this->DebugFlowWriteValue('AlertHtml', $this->buildAlertHtml([]), __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -1099,7 +1193,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ExceedanceStations', 0);
+            $this->DebugFlowWriteValue('ExceedanceStations', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1111,7 +1205,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ExceedanceSeries', 0);
+            $this->DebugFlowWriteValue('ExceedanceSeries', 0, __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -1123,7 +1217,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ExceededAllowedCounts', 0);
+            $this->DebugFlowWriteValue('ExceededAllowedCounts', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1135,7 +1229,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ExceedanceDetails', '');
+            $this->DebugFlowWriteValue('ExceedanceDetails', '', __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -1147,7 +1241,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ExceededAllowedCountDetails', '');
+            $this->DebugFlowWriteValue('ExceededAllowedCountDetails', '', __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1159,7 +1253,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ExceedanceHtml', $this->buildExceedanceHtml([], 0, 0, 0));
+            $this->DebugFlowWriteValue('ExceedanceHtml', $this->buildExceedanceHtml([], 0, 0, 0), __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -1171,7 +1265,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ExceedanceDataTime', 0);
+            $this->DebugFlowWriteValue('ExceedanceDataTime', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1183,9 +1277,12 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue(
+            $this->DebugFlowWriteValue(
                 'PollutantComparisonHtml',
-                $this->buildPollutantComparisonHtml([], [], count($this->selectedComparisonComponents()))
+                $this->buildPollutantComparisonHtml([], [], count($this->selectedComparisonComponents())),
+                __FUNCTION__,
+                __LINE__,
+                false
             );
         }
 
@@ -1198,7 +1295,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('PollutantComparisonDataTime', 0);
+            $this->DebugFlowWriteValue('PollutantComparisonDataTime', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1210,7 +1307,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ComponentCatalogHtml', $this->buildComponentCatalogHtml([]));
+            $this->DebugFlowWriteValue('ComponentCatalogHtml', $this->buildComponentCatalogHtml([]), __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -1222,7 +1319,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ComponentCatalogDataTime', 0);
+            $this->DebugFlowWriteValue('ComponentCatalogDataTime', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1234,11 +1331,14 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue(
+            $this->DebugFlowWriteValue(
                 'DailyReportHtml',
                 $this->buildAirQualityReportHtml('daily', [
                     'message' => $this->Translate('The daily report has not been generated yet.')
-                ])
+                ]),
+                __FUNCTION__,
+                __LINE__,
+                false
             );
         }
 
@@ -1251,7 +1351,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('DailyReportPeriodStart', 0);
+            $this->DebugFlowWriteValue('DailyReportPeriodStart', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1263,7 +1363,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('DailyReportGeneratedAt', 0);
+            $this->DebugFlowWriteValue('DailyReportGeneratedAt', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1275,11 +1375,14 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue(
+            $this->DebugFlowWriteValue(
                 'MonthlyReportHtml',
                 $this->buildAirQualityReportHtml('monthly', [
                     'message' => $this->Translate('The monthly report has not been generated yet.')
-                ])
+                ]),
+                __FUNCTION__,
+                __LINE__,
+                false
             );
         }
 
@@ -1292,7 +1395,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('MonthlyReportPeriodStart', 0);
+            $this->DebugFlowWriteValue('MonthlyReportPeriodStart', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1304,7 +1407,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('MonthlyReportGeneratedAt', 0);
+            $this->DebugFlowWriteValue('MonthlyReportGeneratedAt', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1316,7 +1419,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('WarningActive', false);
+            $this->DebugFlowWriteValue('WarningActive', false, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1328,7 +1431,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('ActiveWarningCount', 0);
+            $this->DebugFlowWriteValue('ActiveWarningCount', 0, __FUNCTION__, __LINE__, true);
         }
 
         $created = $this->MaintainVariable(
@@ -1340,7 +1443,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('WarningDetails', '');
+            $this->DebugFlowWriteValue('WarningDetails', '', __FUNCTION__, __LINE__, false);
         }
 
         $created = $this->MaintainVariable(
@@ -1352,7 +1455,7 @@ class LMNBUebersicht extends IPSModuleStrict
             true
         );
         if ($created) {
-            $this->SetValue('LastWarning', max(0, $this->ReadAttributeInteger('LastWarningNotification')));
+            $this->DebugFlowWriteValue('LastWarning', max(0, $this->ReadAttributeInteger('LastWarningNotification')), __FUNCTION__, __LINE__, false);
         }
     }
 
@@ -1440,7 +1543,7 @@ class LMNBUebersicht extends IPSModuleStrict
         $nativeIdent = $reportType === 'monthly' ? 'MonthlyReportHtml' : 'DailyReportHtml';
         $ipsViewIdent = $reportType === 'monthly' ? 'IPSViewMonthlyReportHtml' : 'IPSViewDailyReportHtml';
 
-        $this->SetValue($nativeIdent, $this->buildAirQualityReportHtml($reportType, $report, false));
+        $this->DebugFlowWriteValue($nativeIdent, $this->buildAirQualityReportHtml($reportType, $report, false), __FUNCTION__, __LINE__, false);
         if ($this->IsIPSViewHTMLPageEnabled()) {
             $this->UpdateIPSViewHTMLVariable(
                 $ipsViewIdent,
@@ -1482,11 +1585,11 @@ class LMNBUebersicht extends IPSModuleStrict
         if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
             $message = $this->Translate('Daily and monthly reports are disabled in the instance configuration.');
             $this->updateReportHtmlVariables('daily', ['message' => $message]);
-            $this->SetValue('DailyReportPeriodStart', 0);
-            $this->SetValue('DailyReportGeneratedAt', 0);
+            $this->DebugFlowWriteValue('DailyReportPeriodStart', 0, __FUNCTION__, __LINE__, true);
+            $this->DebugFlowWriteValue('DailyReportGeneratedAt', 0, __FUNCTION__, __LINE__, true);
             $this->updateReportHtmlVariables('monthly', ['message' => $message]);
-            $this->SetValue('MonthlyReportPeriodStart', 0);
-            $this->SetValue('MonthlyReportGeneratedAt', 0);
+            $this->DebugFlowWriteValue('MonthlyReportPeriodStart', 0, __FUNCTION__, __LINE__, true);
+            $this->DebugFlowWriteValue('MonthlyReportGeneratedAt', 0, __FUNCTION__, __LINE__, true);
             $this->WriteAttributeString('DailyReportKey', '');
             $this->WriteAttributeString('MonthlyReportKey', '');
             $this->clearReportData('daily');
@@ -1537,20 +1640,20 @@ class LMNBUebersicht extends IPSModuleStrict
                     $report = $this->buildAirQualityReportSummary('daily', $start, $end, $activeStations);
                     $this->writeReportData('daily', $report);
                     $this->updateReportHtmlVariables('daily', $report);
-                    $this->SetValue('DailyReportPeriodStart', $start->getTimestamp());
-                    $this->SetValue('DailyReportGeneratedAt', time());
+                    $this->DebugFlowWriteValue('DailyReportPeriodStart', $start->getTimestamp(), __FUNCTION__, __LINE__, true);
+                    $this->DebugFlowWriteValue('DailyReportGeneratedAt', time(), __FUNCTION__, __LINE__, true);
                     $this->WriteAttributeString('DailyReportKey', $key);
                 } catch (Throwable $exception) {
                     $success = false;
-                    $this->SendDebug('DailyReport', sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+                    $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
                 }
             }
         } else {
             $this->updateReportHtmlVariables('daily', [
                 'message' => $this->Translate('The daily report is disabled in the instance configuration.')
             ]);
-            $this->SetValue('DailyReportPeriodStart', 0);
-            $this->SetValue('DailyReportGeneratedAt', 0);
+            $this->DebugFlowWriteValue('DailyReportPeriodStart', 0, __FUNCTION__, __LINE__, true);
+            $this->DebugFlowWriteValue('DailyReportGeneratedAt', 0, __FUNCTION__, __LINE__, true);
             $this->WriteAttributeString('DailyReportKey', '');
             $this->clearReportData('daily');
         }
@@ -1565,20 +1668,20 @@ class LMNBUebersicht extends IPSModuleStrict
                     $report = $this->buildAirQualityReportSummary('monthly', $start, $end, $activeStations);
                     $this->writeReportData('monthly', $report);
                     $this->updateReportHtmlVariables('monthly', $report);
-                    $this->SetValue('MonthlyReportPeriodStart', $start->getTimestamp());
-                    $this->SetValue('MonthlyReportGeneratedAt', time());
+                    $this->DebugFlowWriteValue('MonthlyReportPeriodStart', $start->getTimestamp(), __FUNCTION__, __LINE__, true);
+                    $this->DebugFlowWriteValue('MonthlyReportGeneratedAt', time(), __FUNCTION__, __LINE__, true);
                     $this->WriteAttributeString('MonthlyReportKey', $key);
                 } catch (Throwable $exception) {
                     $success = false;
-                    $this->SendDebug('MonthlyReport', sprintf('%s: %s', $exception::class, $exception->getMessage()), 0);
+                    $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
                 }
             }
         } else {
             $this->updateReportHtmlVariables('monthly', [
                 'message' => $this->Translate('The monthly report is disabled in the instance configuration.')
             ]);
-            $this->SetValue('MonthlyReportPeriodStart', 0);
-            $this->SetValue('MonthlyReportGeneratedAt', 0);
+            $this->DebugFlowWriteValue('MonthlyReportPeriodStart', 0, __FUNCTION__, __LINE__, true);
+            $this->DebugFlowWriteValue('MonthlyReportGeneratedAt', 0, __FUNCTION__, __LINE__, true);
             $this->WriteAttributeString('MonthlyReportKey', '');
             $this->clearReportData('monthly');
         }
@@ -1684,11 +1787,7 @@ class LMNBUebersicht extends IPSModuleStrict
                 ];
                 $totalDataPoints += count($records);
             } catch (Throwable $exception) {
-                $this->SendDebug(
-                    'Report.' . $reportType . '.' . $core,
-                    sprintf('%s: %s', $exception::class, $exception->getMessage()),
-                    0
-                );
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
                 $unavailableComponents[] = $this->Translate($definition['caption']);
             }
         }
@@ -1756,17 +1855,7 @@ class LMNBUebersicht extends IPSModuleStrict
             try {
                 $data = $this->requestApi('GetLQIData', null, $parameters);
             } catch (Throwable $exception) {
-                $this->SendDebug(
-                    'Report.' . $reportType . '.LQI',
-                    sprintf(
-                        '%s: %s | fallback after %s: %s',
-                        $firstException::class,
-                        $firstException->getMessage(),
-                        $exception::class,
-                        $exception->getMessage()
-                    ),
-                    0
-                );
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
 
                 return ['available' => false, 'points' => []];
             }
@@ -2035,50 +2124,50 @@ class LMNBUebersicht extends IPSModuleStrict
      */
     private function writeSummaryValues(array $summary): void
     {
-        $this->SetValue('AirQualityIndex', $summary['airQualityIndex']);
-        $this->SetValue('WorstStations', implode(', ', $summary['worstStations']));
-        $this->SetValue('DeterminingComponents', implode(', ', $summary['determiningComponents']));
-        $this->SetValue('LastMeasurement', $summary['lastMeasurement']);
-        $this->SetValue('EvaluatedStations', $summary['evaluatedStations']);
-        $this->SetValue('IndeterminateStations', $summary['indeterminateStations']);
+        $this->DebugFlowWriteValue('AirQualityIndex', $summary['airQualityIndex'], __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('WorstStations', implode(', ', $summary['worstStations']), __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('DeterminingComponents', implode(', ', $summary['determiningComponents']), __FUNCTION__, __LINE__, false);
+        $this->DebugFlowWriteValue('LastMeasurement', $summary['lastMeasurement'], __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('EvaluatedStations', $summary['evaluatedStations'], __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('IndeterminateStations', $summary['indeterminateStations'], __FUNCTION__, __LINE__, true);
 
         for ($lqi = 1; $lqi <= 6; $lqi++) {
-            $this->SetValue('StationsLQI' . $lqi, $summary['classCounts'][$lqi]);
+            $this->DebugFlowWriteValue('StationsLQI' . $lqi, $summary['classCounts'][$lqi], __FUNCTION__, __LINE__, false);
         }
 
-        $this->SetValue('LastSuccessfulUpdate', time());
-        $this->SetValue('AlertCount', $summary['alertCount']);
-        $this->SetValue('AlertDetails', $summary['alertDetails']);
-        $this->SetValue('AlertHtml', $summary['alertHtml']);
+        $this->DebugFlowWriteValue('LastSuccessfulUpdate', time(), __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('AlertCount', $summary['alertCount'], __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('AlertDetails', $summary['alertDetails'], __FUNCTION__, __LINE__, false);
+        $this->DebugFlowWriteValue('AlertHtml', $summary['alertHtml'], __FUNCTION__, __LINE__, false);
         if ($this->IsIPSViewHTMLPageEnabled()) {
             $this->UpdateIPSViewHTMLVariable('IPSViewAlertHtml', $summary['ipsViewAlertHtml']);
         }
-        $this->SetValue('ExceedanceStations', $summary['exceedanceStations']);
-        $this->SetValue('ExceedanceSeries', $summary['exceedanceSeries']);
-        $this->SetValue('ExceededAllowedCounts', $summary['exceededAllowedCounts']);
-        $this->SetValue('ExceedanceDetails', $summary['exceedanceDetails']);
-        $this->SetValue('ExceededAllowedCountDetails', $summary['exceededAllowedCountDetails']);
-        $this->SetValue('ExceedanceHtml', $summary['exceedanceHtml']);
+        $this->DebugFlowWriteValue('ExceedanceStations', $summary['exceedanceStations'], __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('ExceedanceSeries', $summary['exceedanceSeries'], __FUNCTION__, __LINE__, false);
+        $this->DebugFlowWriteValue('ExceededAllowedCounts', $summary['exceededAllowedCounts'], __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('ExceedanceDetails', $summary['exceedanceDetails'], __FUNCTION__, __LINE__, false);
+        $this->DebugFlowWriteValue('ExceededAllowedCountDetails', $summary['exceededAllowedCountDetails'], __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('ExceedanceHtml', $summary['exceedanceHtml'], __FUNCTION__, __LINE__, false);
         if ($this->IsIPSViewHTMLPageEnabled()) {
             $this->UpdateIPSViewHTMLVariable('IPSViewExceedanceHtml', $summary['ipsViewExceedanceHtml']);
         }
-        $this->SetValue('ExceedanceDataTime', $summary['exceedanceDataTime']);
-        $this->SetValue('PollutantComparisonHtml', $summary['pollutantComparisonHtml']);
+        $this->DebugFlowWriteValue('ExceedanceDataTime', $summary['exceedanceDataTime'], __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('PollutantComparisonHtml', $summary['pollutantComparisonHtml'], __FUNCTION__, __LINE__, false);
         if ($this->IsIPSViewHTMLPageEnabled()) {
             $this->UpdateIPSViewHTMLVariable(
                 'IPSViewPollutantComparisonHtml',
                 $summary['ipsViewPollutantComparisonHtml']
             );
         }
-        $this->SetValue('PollutantComparisonDataTime', $summary['pollutantComparisonDataTime']);
-        $this->SetValue('ComponentCatalogHtml', $summary['componentCatalogHtml']);
+        $this->DebugFlowWriteValue('PollutantComparisonDataTime', $summary['pollutantComparisonDataTime'], __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('ComponentCatalogHtml', $summary['componentCatalogHtml'], __FUNCTION__, __LINE__, false);
         if ($this->IsIPSViewHTMLPageEnabled()) {
             $this->UpdateIPSViewHTMLVariable(
                 'IPSViewComponentCatalogHtml',
                 $summary['ipsViewComponentCatalogHtml']
             );
         }
-        $this->SetValue('ComponentCatalogDataTime', $summary['componentCatalogDataTime']);
+        $this->DebugFlowWriteValue('ComponentCatalogDataTime', $summary['componentCatalogDataTime'], __FUNCTION__, __LINE__, true);
     }
 
     /**
@@ -2184,7 +2273,7 @@ class LMNBUebersicht extends IPSModuleStrict
         foreach ($rows as $row) {
             $stationCode = $this->extractStationCode($row);
             if ($stationCode === '') {
-                $this->SendDebug(__FUNCTION__, 'An LQI row without a station code was skipped.', 0);
+                $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'LQI-Zeile ohne Stationscode übersprungen.', []);
                 continue;
             }
 
@@ -2659,11 +2748,7 @@ class LMNBUebersicht extends IPSModuleStrict
                     'minimum'   => $minimum
                 ];
             } catch (Throwable $exception) {
-                $this->SendDebug(
-                    'PollutantComparison.' . $core,
-                    sprintf('%s: %s', $exception::class, $exception->getMessage()),
-                    0
-                );
+                $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
                 $unavailableComponents[] = $this->Translate($definition['caption']);
             }
         }
@@ -4206,11 +4291,22 @@ class LMNBUebersicht extends IPSModuleStrict
      */
     private function requestApi(string $command, ?string $code = null, array $parameters = []): array
     {
-        if (!$this->isParentReadyForRequests()) {
-            throw new RuntimeException('The LMNB API parent interface is not ready.');
-        }
+        $debugFlowResult = null;
+        $debugFlowFailed = false;
+        $this->DebugFlowStart(__FUNCTION__, __LINE__);
+        try {
+            if (!$this->isParentReadyForRequests()) {
+                throw new RuntimeException('The LMNB API parent interface is not ready.');
+            }
 
-        return $this->requestLmnbApi($command, $code, $parameters);
+            return $debugFlowResult = $this->requestLmnbApi($command, $code, $parameters);
+        } catch (\Throwable $debugFlowException) {
+            $debugFlowFailed = true;
+            $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
+            throw $debugFlowException;
+        } finally {
+            $this->DebugFlowEnd(__FUNCTION__, __LINE__, $debugFlowResult, $debugFlowFailed, false);
+        }
     }
 
     /**
@@ -4728,7 +4824,7 @@ class LMNBUebersicht extends IPSModuleStrict
         if (!$this->isParentReadyForRequests()) {
             $this->SetTimerInterval(self::TIMER_UPDATE, 0);
             $this->SetStatus(self::STATUS_PARENT_MISSING);
-            $this->SendDebug(__FUNCTION__, 'Initialization postponed because the parent interface is not ready.', 0);
+            $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Initialisierung verschoben: Die Parent-Schnittstelle ist noch nicht bereit.', []);
             return;
         }
 
