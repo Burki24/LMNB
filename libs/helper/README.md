@@ -13,7 +13,7 @@ Die Dateien in diesem Verzeichnis stammen aus dem gemeinsamen Repository
 | `HttpResponseHelper.php` | 1.1.0 | `be4fae4c23f757ab462237d8e74d2a9dca1b504937ed4d4b51c7ff76004cf1cd` |
 | `IPSViewHTMLPageHelper.php` | 1.5.6 | `c5ac1aeaefa3b909ab3bfa07316322e9b3676dfb08a4e3a9adab63e495ba9c6b` |
 | `HelperTranslationHelper.php` | 1.0.2 | `7c0184b51923e3f4f78fb150d403ea092b0117b0b01fb5c04fdc4568b269ebdd` |
-| `VisualizationAssetHelper.php` | 1.1.3 | `0014b5d0a6f25f2b3bf3f24e40068138949b7325ae4cffa904ef60b8b2159d21` |
+| `VisualizationAssetHelper.php` | 1.1.4 | `28d2dbdb7c86c45986b78ba391c260510d4f1c6427481298a00cc775983cee47` |
 | `IPSViewStyleHelper.php` | 1.6.10 | `16773fc594ae3b6df9b7d352611ec79a02c4c7089466769c94b77b1f90cdc7d9` |
 | `IPSViewFontCatalogHelper.php` | 1.1.0 | `cddb6f51b2d4ceb76d8b291204d26fa17d7ccf4711c3f4f462ec7f73f5514c25` |
 | `IPSViewStylePresetHelper.php` | 1.0.1 | `770bfc48051a908b55e931f6d4eba6e8984ba73b4aa78cd987470006c7b3a9e7` |
