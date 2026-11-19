@@ -1,4 +1,7 @@
 # LMNB
+
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](#spenden)
+
 Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die Library stellt aktuelle und historische Stationsmesswerte, berlinweite Luftqualitätsauswertungen, Warnungen, Berichte und CSV-Exporte bereit.
 
 ### Inhaltsverzeichnis
@@ -10,6 +13,7 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
 6. [Visualisierung](#6-visualisierung)
 7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
+8. [Spenden](#spenden)
 
 ### 1. Funktionsumfang
 
@@ -83,3 +87,9 @@ Die öffentlichen PHP-Funktionen sind in den jeweiligen Modul-READMEs dokumentie
 * [LMNB Konfigurator](LMNB%20Konfigurator/README.md)
 * [LMNB Station](LMNB%20Station/README.md)
 * [LMNB Übersicht](LMNB%20Uebersicht/README.md)
+
+## Spenden
+
+Mit einer freiwilligen Spende kannst du die Weiterentwicklung dieses Projekts unterstützen.
+
+[![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](https://www.paypal.me/BurkhardKneiseler)
