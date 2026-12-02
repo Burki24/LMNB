@@ -44,6 +44,7 @@ $commands = [
     ['Test parent connection helper', $php . ' tests/test_parent_connection_helper.php'],
     ['Test data flow helper', $php . ' tests/test_data_flow_helper.php'],
     ['Test variable helper', $php . ' tests/test_variable_helper.php'],
+    ['Test variable presentations', $php . ' tests/test_variable_presentations.php'],
     ['Test date helper', $php . ' tests/test_date_helper.php'],
     ['Test visualization asset helper', $php . ' tests/test_visualization_asset_helper.php'],
     ['Test HTTP response helper', $php . ' tests/test_http_response_helper.php'],

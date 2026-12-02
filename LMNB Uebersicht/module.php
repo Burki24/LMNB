@@ -2077,7 +2077,7 @@ class LMNBUebersicht extends IPSModuleStrict
                 'IconActive'       => false,
                 'IconValue'        => '',
                 'ColorActive'      => true,
-                'Color'            => self::LQI_COLORS[$value]
+                'ColorValue'       => self::LQI_COLORS[$value]
             ];
         }
 

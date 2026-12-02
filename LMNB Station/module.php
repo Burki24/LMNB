@@ -2758,7 +2758,7 @@ class LMNBStation extends IPSModuleStrict
                 'IconActive'       => false,
                 'IconValue'        => '',
                 'ColorActive'      => false,
-                'Color'            => -1
+                'ColorValue'       => -1
             ];
         }
 
@@ -2804,7 +2804,7 @@ class LMNBStation extends IPSModuleStrict
                         'IconActive'       => false,
                         'IconValue'        => '',
                         'ColorActive'      => false,
-                        'Color'            => -1
+                        'ColorValue'       => -1
                     ]
                 ],
                 '[]'
