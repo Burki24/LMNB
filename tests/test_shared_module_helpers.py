@@ -74,7 +74,7 @@ helper_markers = {
     'VisualizationAssetHelper': (VISUALIZATION_ASSET_HELPER, [
         'trait VisualizationAssetHelper',
         'protected function VisualizationAsset(string $filename): string',
-        'private function ResolveVisualizationAssetPath(string $filename): string',
+        'protected function VisualizationAssetDirectory(): string',
     ]),
     'HttpResponseHelper': (HTTP_RESPONSE_HELPER, [
         'trait HttpResponseHelper',

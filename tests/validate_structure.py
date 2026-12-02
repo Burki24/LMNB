@@ -359,7 +359,7 @@ LIBRARY_HELPER_MARKERS = {
     'libs/helper/VisualizationAssetHelper.php': [
         'trait VisualizationAssetHelper',
         'protected function VisualizationAsset(string $filename): string',
-        'private function ResolveVisualizationAssetPath(string $filename): string',
+        'protected function VisualizationAssetDirectory(): string',
     ],
     'libs/helper/HttpResponseHelper.php': [
         'trait HttpResponseHelper',

@@ -7,7 +7,7 @@
 ## Fixes
 
 - Symcon 10.0 meldet beim Anlegen oder Aktualisieren der Variablendarstellungen für Datenstatus, Messwertalter und Luftgüteindex keine Intervallwarnungen mehr.
-- Der Strukturprüfer berücksichtigt den vorhandenen optionalen Parameter von VisualizationThemeCSS; unveränderte synchronisierte Helper blockieren den Testlauf nicht mehr.
+- Die GitHub-Prüfungen berücksichtigen die aktuellen Schnittstellen für Visualisierungsdateien und Theme-CSS. Dadurch kann auch die automatische Aktualisierung der Bibliotheksmetadaten wieder laufen.
 
 # Changelog
 
