@@ -43,7 +43,7 @@ __Konfigurationsseite__:
 Name | Beschreibung
 ---- | ------------
 Inaktive/historische Stationen anzeigen | Zeigt zusätzlich inaktive und historische Messstationen an
-Stationsliste | Zeigt die gefundenen Stationen und ermöglicht das Anlegen oder Löschen der zugehörigen LMNB-Station-Instanzen
+Stationsliste | Zeigt die gefundenen Stationen und ermöglicht das Anlegen oder Löschen der zugehörigen LMNB-Station-Instanzen. Bereits angelegte Stationen am verbundenen API-Splitter bleiben bei fehlenden API-Daten mit dem Status „Ohne API-Daten“ sichtbar.
 
 ### 5. Statusvariablen und Profile
 

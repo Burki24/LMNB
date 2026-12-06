@@ -215,10 +215,11 @@ class LMNBKonfigurator extends IPSModuleStrict
                 $message = $this->Translate('No LMNB API splitter is connected. Please select or create an LMNB API parent instance.');
                 $this->SetStatus(self::STATUS_PARENT_MISSING);
             } else {
+                $stations = [];
+                $existingInstances = [];
                 try {
-                    $stations = $this->requestStations();
                     $existingInstances = $this->getExistingStationInstances();
-                    $values = $this->buildConfiguratorValues($stations, $existingInstances);
+                    $stations = $this->requestStations();
                     $this->SetStatus(IS_ACTIVE);
                 } catch (UnexpectedValueException $exception) {
                     $message = $exception->getMessage();
@@ -229,6 +230,7 @@ class LMNBKonfigurator extends IPSModuleStrict
                     $this->SetStatus(self::STATUS_API_ERROR);
                     $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
                 }
+                $values = $this->buildConfiguratorValues($stations, $existingInstances);
             }
 
             try {
@@ -359,7 +361,7 @@ class LMNBKonfigurator extends IPSModuleStrict
      * Durchsucht die vorhandenen LMNB-Stationsinstanzen am gleichen Parent und ordnet ihre konfigurierten
      * Stationscodes den Instanz-IDs zu.
      *
-     * @return array<string, int> Aufbereitete Daten in der beschriebenen Struktur
+     * @return array<int|string, int> Nach Stationscode indizierte Instanz-IDs
      */
     private function getExistingStationInstances(): array
     {
@@ -413,17 +415,18 @@ class LMNBKonfigurator extends IPSModuleStrict
      *
      * Erstellt die Einträge des Stationskonfigurators.
      *
-     * Bereitet Stationsmetadaten, Aktivstatus und vorhandene Instanzen für die tabellarische Auswahl und automatische
-     * Instanzerstellung auf.
+     * Bereitet Stationsmetadaten und vorhandene Instanzen für die tabellarische Auswahl auf. Instanzen am gleichen
+     * Splitter bleiben auch ohne API-Daten sichtbar.
      *
      * @param list<array<string, mixed>> $stations Liste der Messstationen
-     * @param array<string, int> $existingInstances Nach Stationscode indizierte bereits vorhandene Stationsinstanzen
+     * @param array<int|string, int> $existingInstances Nach Stationscode indizierte vorhandene Stationsinstanzen
      *
      * @return list<array<string, mixed>> Aufbereitete Daten in der beschriebenen Struktur
      */
     private function buildConfiguratorValues(array $stations, array $existingInstances): array
     {
         $values = [];
+        $unlistedInstances = $existingInstances;
 
         $showInactiveStations = $this->ReadPropertyBoolean('ShowInactiveStations');
 
@@ -443,6 +446,7 @@ class LMNBKonfigurator extends IPSModuleStrict
             $address = $this->normalizeWhitespace($this->stringValue($station['address'] ?? null));
             $active = ($station['active'] ?? false) === true;
             $instanceID = $existingInstances[$code] ?? 0;
+            unset($unlistedInstances[$code]);
 
             // Existing instances remain visible even if the station is now inactive.
             if (!$active && !$showInactiveStations && $instanceID === 0) {
@@ -470,6 +474,21 @@ class LMNBKonfigurator extends IPSModuleStrict
                     'name'          => $name,
                     'info'          => $address
                 ]
+            ];
+        }
+
+        foreach ($unlistedInstances as $code => $instanceID) {
+            $values[] = [
+                'code'             => (string) $code,
+                'name'             => (string) $code,
+                'stationType'      => '',
+                'activeState'      => $this->Translate('No API data'),
+                'euCode'           => '',
+                'address'          => '',
+                'activeComponents' => '',
+                'measuringStart'   => '',
+                'instanceID'       => $instanceID,
+                '_sortGroup'       => 1
             ];
         }
 

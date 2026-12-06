@@ -9,7 +9,7 @@ use Burki24\SymconModuleHelper\DataFlowHelper;
 
 require_once __DIR__ . '/../libs/helper/DataFlowHelper.php';
 
-class LMNBApi extends IPSModuleStrict
+class LMNBAPI extends IPSModuleStrict
 {
     use LMNBDebugSupport;
 

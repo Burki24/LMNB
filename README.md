@@ -1,5 +1,10 @@
 # LMNB
 
+[![Symcon](https://img.shields.io/badge/Symcon-PHPModul-brown.svg)](https://www.symcon.de)
+[![Symcon Version](https://img.shields.io/badge/Symcon%20Version-9.0%2B-blue.svg)](library.json)
+[![License](https://img.shields.io/badge/License-MIT-brightgreen.svg)](LICENSE)
+[![Check Style](https://github.com/Burki24/LMNB/actions/workflows/style.yml/badge.svg?branch=dev)](https://github.com/Burki24/LMNB/actions/workflows/style.yml?query=branch%3Adev)
+[![Tests](https://github.com/Burki24/LMNB/actions/workflows/tests.yml/badge.svg?branch=dev)](https://github.com/Burki24/LMNB/actions/workflows/tests.yml?query=branch%3Adev)
 [![PayPal.Me](https://img.shields.io/badge/PayPal-Me-lightblue.svg)](#spenden)
 
 Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die Library stellt aktuelle und historische Stationsmesswerte, berlinweite Luftqualitätsauswertungen, Warnungen, Berichte und CSV-Exporte bereit.
@@ -13,7 +18,8 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 5. [Statusvariablen und Profile](#5-statusvariablen-und-profile)
 6. [Visualisierung](#6-visualisierung)
 7. [PHP-Befehlsreferenz](#7-php-befehlsreferenz)
-8. [Spenden](#spenden)
+8. [Änderungen](#änderungen)
+9. [Spenden](#spenden)
 
 ### 1. Funktionsumfang
 
@@ -31,7 +37,6 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 
 - Symcon ab Version 9.0
 - Internetzugriff auf `https://luftdaten.berlin.de/api`
-- Für die Entwicklung: Git mit Submodule-Unterstützung für die eingebundene Symcon-StylePHP-Prüfung
 
 ### 3. Software-Installation
 
@@ -39,10 +44,6 @@ Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die L
 * Alternativ über die Modulverwaltung folgende URL hinzufügen:
 
 `https://github.com/Burki24/LMNB`
-
-* Wiederverwendbare interne PHP-, Visualisierungs- und Export-Helper liegen im von Symcon unterstützten Verzeichnis `libs`.
-* Entwicklungs- und Regressionstests liegen im Verzeichnis `tests`.
-* Die Symcon-StylePHP-Regeln werden für die Entwicklung als Git-Submodul `.style` eingebunden. Tests und Style-Prüfung laufen über die gemeinsamen Actions aus `Burki24/Symcon_ModuleCI`; die Style-Action verwendet weiterhin die offizielle Symcon-Prüfung `symcon/action-style@v3`.
 
 ### 4. Einrichten der Instanzen in Symcon
 
@@ -88,11 +89,9 @@ Die öffentlichen PHP-Funktionen sind in den jeweiligen Modul-READMEs dokumentie
 * [LMNB Station](LMNB%20Station/README.md)
 * [LMNB Übersicht](LMNB%20Uebersicht/README.md)
 
-## Debug-Ausgaben
+## Änderungen
 
-Der native Symcon-Debug zeigt deutsche Meldungen mit Funktion, Zeile, Vorgang
-und Ergebnis sowie Aktionen und Schnittstellenübergaben. Private Inhalte und
-Zugangsdaten bleiben geschützt. Details und Abnahme: [Debug-Aufbau](docs/DEBUG_OUTPUT.md).
+Die Versionshistorie steht in der [CHANGELOG.md](CHANGELOG.md).
 
 ## Spenden
 

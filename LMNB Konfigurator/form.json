@@ -40,7 +40,7 @@
                 {
                     "name": "activeState",
                     "caption": "Status",
-                    "width": "90px"
+                    "width": "120px"
                 },
                 {
                     "name": "euCode",

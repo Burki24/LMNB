@@ -1,4 +1,6 @@
-# Unveröffentlicht
+# 06.12.2026 - Version 3.43 (Beta)
+
+Vorbereitungsstand für den Beta-Kanal. Das Veröffentlichungsdatum wird bei der Freigabe eingetragen.
 
 ## Neu
 
@@ -6,6 +8,8 @@
 
 ## Fixes
 
+- Bereits angelegte Stationen am verbundenen API-Splitter bleiben im Konfigurator sichtbar, wenn die Berliner API sie nicht mehr liefert oder vorübergehend ausfällt.
+- Die PHP-Klasse des API-Splitters entspricht der Namensvorgabe des Symcon-SDKs.
 - Symcon 10.0 meldet beim Anlegen oder Aktualisieren der Variablendarstellungen für Datenstatus, Messwertalter und Luftgüteindex keine Intervallwarnungen mehr.
 - Die GitHub-Prüfungen berücksichtigen die aktuellen Schnittstellen für Visualisierungsdateien und Theme-CSS. Dadurch kann auch die automatische Aktualisierung der Bibliotheksmetadaten wieder laufen.
 

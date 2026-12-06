@@ -133,7 +133,7 @@ try {
     checkDebug($exception->getMessage() === 'synthetic-private-token', 'Original exception contract must be preserved.');
 }
 checkDebug($client->requests === 2, 'Rejected request must also be performed exactly once.');
-$api = new LMNBApi();
+$api = new LMNBAPI();
 $response = json_decode($api->ForwardData('{invalid synthetic-private-token'), true, 512, JSON_THROW_ON_ERROR);
 checkDebug($response['Success'] === false && $response['ErrorCode'] === 'INVALID_JSON', 'Malformed child JSON needs the original structured rejection.');
 $rows = array_merge($client->debug, $api->debug);

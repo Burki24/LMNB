@@ -38,6 +38,7 @@ $commands = [
     ['Verify vendored helper integrity', 'python3 tests/helper_integrity.py'],
     ['Validate structure', 'python3 tests/validate_structure.py'],
     ['Test shared module helpers', 'python3 tests/test_shared_module_helpers.py'],
+    ['Test configurator station retention', $php . ' tests/test_configurator.php'],
     ['Test report renderer', $php . ' tests/test_report_renderer.php'],
     ['Test report aggregation', $php . ' tests/test_report_aggregation.php'],
     ['Test CSV export', $php . ' tests/test_csv_export.php'],
