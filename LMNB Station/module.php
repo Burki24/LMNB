@@ -1001,6 +1001,7 @@ class LMNBStation extends IPSModuleStrict
 
             foreach (array_keys($selectedComponents) as $core) {
                 $previousTimestamp = $this->stateTimestamp($previousStates[$core] ?? null);
+                $previousRetrieval = $previousStates[$core]['retrievedAt'] ?? 0;
 
                 try {
                     $data = $this->requestApi(
@@ -1013,11 +1014,13 @@ class LMNBStation extends IPSModuleStrict
                         ]
                     );
 
+                    $retrievedAt = time();
                     $measurement = $this->findLatestMeasurement($data, $core);
                     if ($measurement === null) {
                         $measurementStates[$core] = [
-                            'status'    => 'missing',
-                            'timestamp' => $previousTimestamp
+                            'status'      => 'missing',
+                            'timestamp'   => $previousTimestamp,
+                            'retrievedAt' => $previousRetrieval
                         ];
                         $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Kein aktueller numerischer Messwert; Wertübernahme übersprungen.', ['Messkomponente' => $core]);
                         continue;
@@ -1025,14 +1028,16 @@ class LMNBStation extends IPSModuleStrict
 
                     $this->DebugFlowWriteValue($this->measurementIdent($core), $measurement['value'], __FUNCTION__, __LINE__, true);
                     $measurementStates[$core] = [
-                        'status'    => 'valid',
-                        'timestamp' => $measurement['timestamp']
+                        'status'      => 'valid',
+                        'timestamp'   => $measurement['timestamp'],
+                        'retrievedAt' => $retrievedAt
                     ];
                     $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'EMPFANG', 'Messwert aus API übernommen.', ['Messkomponente' => $core, 'Wert' => $measurement['value'], 'Messzeitpunkt' => $measurement['timestamp']]);
                 } catch (Throwable $exception) {
                     $measurementStates[$core] = [
-                        'status'    => 'api_error',
-                        'timestamp' => $previousTimestamp
+                        'status'      => 'api_error',
+                        'timestamp'   => $previousTimestamp,
+                        'retrievedAt' => $previousRetrieval
                     ];
                     $requestErrors[] = sprintf('%s: %s', $core, $exception->getMessage());
                     $requestFailureStatus ??= $this->statusForException($exception);
@@ -1196,13 +1201,14 @@ class LMNBStation extends IPSModuleStrict
                     $stationCode,
                     $this->historyRequestParameters($presetKey, $preset)
                 );
+                $retrievedAt = time();
 
                 $rows = $this->normalizeHistoryRows($data);
                 $series = $this->buildHistorySeries($rows, $historyComponents, $preset['period']);
 
                 $this->DebugFlowWriteValue(
                     'HistoryHtml',
-                    $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey, false),
+                    $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey, false, $retrievedAt),
                     __FUNCTION__,
                     __LINE__,
                     false
@@ -1210,11 +1216,11 @@ class LMNBStation extends IPSModuleStrict
                 if ($this->IsIPSViewHTMLPageEnabled()) {
                     $this->UpdateIPSViewHTMLVariable(
                         'IPSViewHistoryHtml',
-                        $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey, true)
+                        $this->buildHistoryHtml($station, $historyComponents, $series, $preset, $presetKey, true, $retrievedAt)
                     );
                 }
-                $this->DebugFlowWriteValue('HistoryLastUpdate', time(), __FUNCTION__, __LINE__, true);
-                $this->writeHistoryVisualizationCache($presetKey, $preset, $historyComponents, $series);
+                $this->DebugFlowWriteValue('HistoryLastUpdate', $retrievedAt, __FUNCTION__, __LINE__, true);
+                $this->writeHistoryVisualizationCache($presetKey, $preset, $historyComponents, $series, $retrievedAt);
                 $this->pushHistoryVisualizationUpdate();
 
                 $stationActive = ($station['active'] ?? false) === true;
@@ -1611,7 +1617,7 @@ class LMNBStation extends IPSModuleStrict
         }
 
         try {
-            [$filename, $csv] = $this->buildHistoryCsvExport($components, $series, $preset);
+            [$filename, $csv] = $this->buildHistoryCsvExport($components, $series, $preset, (int) ($cache['updated'] ?? 0));
             SymconCsvExportHelper::sendDownload($filename, $csv);
         } catch (Throwable $exception) {
             $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
@@ -1630,18 +1636,20 @@ class LMNBStation extends IPSModuleStrict
      * @param array<string, array<string, mixed>> $components Messkomponenten für die Verarbeitung
      * @param array<string, list<array{timestamp: int, value: float}>> $series Aufbereitete Messreihe beziehungsweise Liste von Messreihen
      * @param array<string, mixed> $preset Definition des ausgewählten Zeitraums
+     * @param int $retrievedAt Gespeicherter Zeitpunkt des API-Abrufs
      *
      * @return array{0: string, 1: string} Aufbereitete Daten in der beschriebenen Struktur
      *
      * @throws \UnexpectedValueException Wenn geladene Daten nicht der erwarteten Struktur entsprechen
      */
-    private function buildHistoryCsvExport(array $components, array $series, array $preset): array
+    private function buildHistoryCsvExport(array $components, array $series, array $preset, int $retrievedAt = 0): array
     {
         $station = $this->readCachedStation();
         $stationCode = $this->stringValue($station['code'] ?? null, $this->ReadPropertyString('StationCode'));
         $stationName = $this->stringValue($station['name'] ?? null, $stationCode);
         $period = is_string($preset['period'] ?? null) ? $preset['period'] : '';
         $timezone = new DateTimeZone(self::HISTORY_TIMEZONE);
+        $source = $this->blumeSourceMetadata($retrievedAt);
 
         $rows = [[
             $this->Translate('Station'),
@@ -1651,7 +1659,8 @@ class LMNBStation extends IPSModuleStrict
             $this->Translate('Code'),
             $this->Translate('Measurement period'),
             $this->Translate('Value'),
-            $this->Translate('Unit')
+            $this->Translate('Unit'),
+            ...array_keys($source)
         ]];
 
         $measurements = [];
@@ -1707,7 +1716,8 @@ class LMNBStation extends IPSModuleStrict
                 strtoupper($measurement['core']),
                 $period,
                 SymconCsvExportHelper::formatNumber($measurement['value'], $measurement['digits']),
-                SymconCsvExportHelper::safeText($measurement['unit'])
+                SymconCsvExportHelper::safeText($measurement['unit']),
+                ...array_values($source)
             ];
         }
 
@@ -1912,9 +1922,11 @@ class LMNBStation extends IPSModuleStrict
     private function loadContextFromApi(string $stationCode, bool $suppressInterfaceWarnings = false): array
     {
         $stationData = $this->requestApi('GetStation', $stationCode, [], $suppressInterfaceWarnings);
+        $stationRetrievedAt = time();
         $station = $this->normalizeStation($stationData, $stationCode);
 
         $componentData = $this->requestApi('GetComponents', null, [], $suppressInterfaceWarnings);
+        $station['blumeRetrievedAt'] = [$stationRetrievedAt, time()];
         if (!is_array($componentData) || !array_is_list($componentData)) {
             throw new UnexpectedValueException('The component metadata is not a JSON array.');
         }
@@ -3142,8 +3154,9 @@ class LMNBStation extends IPSModuleStrict
             }
 
             $result[$core] = [
-                'status'    => $status,
-                'timestamp' => $this->stateTimestamp($state)
+                'status'      => $status,
+                'timestamp'   => $this->stateTimestamp($state),
+                'retrievedAt' => (int) ($state['retrievedAt'] ?? 0)
             ];
         }
 
@@ -3157,7 +3170,7 @@ class LMNBStation extends IPSModuleStrict
      *
      * Kodiert die komponentenbezogenen Zeitstempel und Statuswerte und schreibt sie in das zugehörige Instanzattribut.
      *
-     * @param array<string, array{status: string, timestamp: int}> $states Zu verarbeitende Warnzustände
+     * @param array<string, array{status: string, timestamp: int, retrievedAt: int}> $states Zu verarbeitende Warnzustände
      *
      * @return void Kein Rückgabewert
      */
@@ -3369,8 +3382,9 @@ class LMNBStation extends IPSModuleStrict
         $states = [];
         foreach (array_keys($selectedComponents) as $core) {
             $states[$core] = [
-                'status'    => 'api_error',
-                'timestamp' => $this->stateTimestamp($previousStates[$core] ?? null)
+                'status'      => 'api_error',
+                'timestamp'   => $this->stateTimestamp($previousStates[$core] ?? null),
+                'retrievedAt' => $previousStates[$core]['retrievedAt'] ?? 0
             ];
         }
 

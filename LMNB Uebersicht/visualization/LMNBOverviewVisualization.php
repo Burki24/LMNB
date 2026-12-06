@@ -4,6 +4,53 @@ declare(strict_types=1);
 
 trait LMNBOverviewVisualization
 {
+    private const BLUME_ALERTS_URL = 'https://luftdaten.berlin.de/api/alerts';
+
+    /**
+     * blumeAlertUrl
+     *
+     * Ermittelt den Link zur Originalmeldung.
+     *
+     * Nutzt bei fehlendem Einzel-Link die offizielle Meldungsliste der API.
+     *
+     * @param string $url Von der API bereitgestellter Meldungslink
+     * @return string Sichere URL der Originalmeldung oder Meldungsliste
+     */
+    private function blumeAlertUrl(string $url): string
+    {
+        if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+            $url = 'https://luftdaten.berlin.de' . $url;
+        }
+        $parts = parse_url($url);
+        if (filter_var($url, FILTER_VALIDATE_URL) !== false
+            && is_array($parts)
+            && ($parts['scheme'] ?? '') === 'https'
+            && !isset($parts['user']) && !isset($parts['pass'])
+            && !isset($parts['port'])
+            && in_array(strtolower($parts['host'] ?? ''), ['luftdaten.berlin.de', 'www.berlin.de'], true)) {
+            return $url;
+        }
+
+        return self::BLUME_ALERTS_URL;
+    }
+
+    /**
+     * reportBlumeRetrievals
+     *
+     * Liest die gespeicherten Abrufzeitpunkte eines Berichts.
+     *
+     * Ältere Berichte speichern nur den Zeitpunkt des damaligen Abruflaufs als Erstellungszeit.
+     *
+     * @param array<string, mixed> $report Gespeicherter Bericht
+     * @return int|list<int> Abrufzeitpunkte des Berichts
+     */
+    private function reportBlumeRetrievals(array $report): int|array
+    {
+        return is_array($report['blumeRetrievedAt'] ?? null)
+            ? $report['blumeRetrievedAt']
+            : (int) ($report['generatedAt'] ?? 0);
+    }
+
     /**
      * buildComponentCatalogHtml
      *
@@ -13,10 +60,11 @@ trait LMNBOverviewVisualization
      *
      * @param array<string, array{ core: string, formula: string, name: string, description: string, units: array<string, true>, periods: array<string, true>, series: array<string, array{code: string, period: string, unit: string}>, activity: int }> $catalog Aufbereiteter Komponenten- und Schadstoffkatalog
      * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
+     * @param list<int> $retrievedAt Zeitpunkte der API-Abrufe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
-    private function buildComponentCatalogHtml(array $catalog, bool $ipsView = false): string
+    private function buildComponentCatalogHtml(array $catalog, bool $ipsView = false, array $retrievedAt = []): string
     {
         $seriesCount = 0;
         $periods = [];
@@ -112,7 +160,8 @@ trait LMNBOverviewVisualization
             . $content
             . '</section>',
             $this->Translate('Component and pollutant catalog'),
-            $ipsView
+            $ipsView,
+            $retrievedAt
         );
     }
 
@@ -257,6 +306,7 @@ trait LMNBOverviewVisualization
      * @param list<string> $unavailableComponents Schadstoffe ohne verwertbare Vergleichsdaten
      * @param int $selectedComponentCount Anzahl der für den Vergleich ausgewählten Schadstoffe
      * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
+     * @param list<int> $retrievedAt Zeitpunkte der API-Abrufe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
@@ -264,7 +314,8 @@ trait LMNBOverviewVisualization
         array $sections,
         array $unavailableComponents,
         int $selectedComponentCount,
-        bool $ipsView = false
+        bool $ipsView = false,
+        array $retrievedAt = []
     ): string {
         $explanation = sprintf(
             '<div class="lmnb-explainer"><strong>%s</strong><p>%s</p><p class="lmnb-muted">%s</p></div>',
@@ -385,7 +436,8 @@ trait LMNBOverviewVisualization
             . $content
             . '</section>',
             $this->Translate('Berlin-wide pollutant comparison'),
-            $ipsView
+            $ipsView,
+            $retrievedAt
         );
     }
 
@@ -540,12 +592,13 @@ trait LMNBOverviewVisualization
      *
      * Rendert veröffentlichte LMNB-Hinweise mit Schweregrad, Titel und Beschreibung als responsive Karten.
      *
-     * @param list<array{level: string, levelCaption: string, title: string, summary: string, body: string}> $alerts Aufbereitete Liste der aktuellen Meldungen
+     * @param list<array{level: string, levelCaption: string, title: string, summary: string, body: string, originalUrl?: string}> $alerts Aufbereitete Liste der aktuellen Meldungen
      * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
+     * @param int $retrievedAt Zeitpunkt des API-Abrufs
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
-    private function buildAlertHtml(array $alerts, bool $ipsView = false): string
+    private function buildAlertHtml(array $alerts, bool $ipsView = false, int $retrievedAt = 0): string
     {
         $count = count($alerts);
         $content = '';
@@ -584,20 +637,25 @@ trait LMNBOverviewVisualization
                     && $alert['body'] !== $alert['title']
                     ? sprintf('<div class="lmnb-copy">%s</div>', $this->formatHtmlText($alert['body']))
                     : '';
+                $originalUrl = $alert['originalUrl'] ?? self::BLUME_ALERTS_URL;
+                $original = '<p class="lmnb-original-notice"><a href="' . $this->escapeHtml($originalUrl) . '" target="_blank" rel="noopener noreferrer">'
+                    . $this->escapeHtml($this->Translate($originalUrl === self::BLUME_ALERTS_URL ? 'Original notices (BLUME)' : 'Original notice'))
+                    . '</a></p>';
 
                 $cards[] = sprintf(
                     '<article class="lmnb-card lmnb-alert lmnb-%s">'
                     . '<div class="lmnb-alert-icon" aria-hidden="true">%s</div>'
                     . '<div class="lmnb-alert-content">'
                     . '<div class="lmnb-card-top"><span class="lmnb-badge">%s</span></div>'
-                    . '<h3>%s</h3>%s%s'
+                    . '<h3>%s</h3>%s%s%s'
                     . '</div></article>',
                     $level,
                     $icon,
                     $this->escapeHtml($alert['levelCaption']),
                     $title,
                     $summary,
-                    $body
+                    $body,
+                    $original
                 );
             }
 
@@ -623,7 +681,8 @@ trait LMNBOverviewVisualization
             . $content
             . '</section>',
             $this->Translate('Notice overview'),
-            $ipsView
+            $ipsView,
+            $retrievedAt
         );
     }
 
@@ -639,6 +698,7 @@ trait LMNBOverviewVisualization
      * @param int $seriesCount Anzahl der ausgewerteten Messreihen
      * @param int $exceededCount Anzahl der bereits überschrittenen Grenzwertdefinitionen
      * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
+     * @param list<int> $retrievedAt Zeitpunkte der API-Abrufe
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
@@ -647,7 +707,8 @@ trait LMNBOverviewVisualization
         int $stationCount,
         int $seriesCount,
         int $exceededCount,
-        bool $ipsView = false
+        bool $ipsView = false,
+        array $retrievedAt = []
     ): string {
         $metrics = sprintf(
             '<div class="lmnb-metrics">'
@@ -840,7 +901,8 @@ trait LMNBOverviewVisualization
             . $content
             . '</section>',
             $this->Translate('Exceedance overview'),
-            $ipsView
+            $ipsView,
+            $retrievedAt
         );
     }
 
@@ -1058,7 +1120,8 @@ trait LMNBOverviewVisualization
             . $footer
             . '</section>',
             $title,
-            $ipsView
+            $ipsView,
+            $this->reportBlumeRetrievals($report)
         );
     }
 
@@ -1269,11 +1332,19 @@ trait LMNBOverviewVisualization
      * @param string $content Bereits sicher aufbereiteter Inhalt der jeweiligen Übersichtsseite
      * @param string $title Dokumenttitel der jeweiligen Übersichtsseite
      * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
+     * @param int|list<int> $retrievedAt Zeitpunkte der API-Abrufe
      *
      * @return string Vollständig gerendertes HTML-Dokument
      */
-    private function renderOverviewWebContentDocument(string $content, string $title, bool $ipsView = false): string
-    {
+    private function renderOverviewWebContentDocument(
+        string $content,
+        string $title,
+        bool $ipsView = false,
+        int|array $retrievedAt = 0
+    ): string {
+        if (!str_contains($content, 'class="lmnb-source"')) {
+            $content .= $this->blumeSourceHtml($retrievedAt, true);
+        }
         $configuration = [
             'templateAsset' => 'index.html',
             'styleAsset'    => 'web-content.css',
@@ -1338,7 +1409,12 @@ trait LMNBOverviewVisualization
                 continue;
             }
 
-            $nativeHtml = $this->renderOverviewWebContentDocument($content, $title, false);
+            $retrievedAt = match ($nativeIdent) {
+                'DailyReportHtml'   => $this->reportBlumeRetrievals($this->readReportData('daily')),
+                'MonthlyReportHtml' => $this->reportBlumeRetrievals($this->readReportData('monthly')),
+                default             => $this->GetIntegerVariableValueByIdent('LastSuccessfulUpdate')
+            };
+            $nativeHtml = $this->renderOverviewWebContentDocument($content, $title, false, $retrievedAt);
             if ($this->GetStringVariableValueByIdent($nativeIdent) !== $nativeHtml) {
                 $this->SetValue($nativeIdent, $nativeHtml);
             }
@@ -1346,7 +1422,7 @@ trait LMNBOverviewVisualization
             if ($this->IsIPSViewHTMLPageEnabled()) {
                 $this->UpdateIPSViewHTMLVariable(
                     $ipsViewIdent,
-                    $this->renderOverviewWebContentDocument($content, $title, true)
+                    $this->renderOverviewWebContentDocument($content, $title, true, $retrievedAt)
                 );
             }
         }

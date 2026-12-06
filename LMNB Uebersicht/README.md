@@ -104,6 +104,8 @@ Bei aktivierter Option „IPSView-HTML-Ausgabe bereitstellen“ werden sechs zus
 
 Tages- und Monatsbericht zeigen unter anderem Maximum, Mittelwert, Minimum, höchsten Stationsmittelwert, beteiligte Stationen und Messpunkte sowie – sofern verfügbar – den historischen LQI-Verlauf. Beide Berichte können direkt als CSV heruntergeladen werden. Native und IPSView-Ausgabe verwenden dieselben bereits geladenen Daten und lösen keine zusätzlichen API-Abfragen aus.
 
+Die Webinhalte und Berichts-CSV-Dateien enthalten den BLUME-Quellenvermerk mit Abrufdatum. Zum aktuellen Luftqualitätsindex steht er in der Variable „BLUME-Datenquelle“. Die Meldungsanzeige enthält die vollständigen Texte aus der API und führt über einen Link zur Originalmeldung oder zur offiziellen BLUME-Meldungsliste.
+
 ### 7. PHP-Befehlsreferenz
 
 `boolean LMNBU_UpdateOverview(integer $InstanzID);`

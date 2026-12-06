@@ -228,6 +228,15 @@ body {
     text-decoration: none;
 }
 .lmnb-copy a:hover { text-decoration: underline; }
+.lmnb-source {
+    margin-top: 1rem;
+    color: var(--sv-text-secondary);
+    overflow-wrap: anywhere;
+}
+.lmnb-source a,
+.lmnb-original-notice a {
+    color: var(--sv-info);
+}
 .lmnb-explainer {
     margin-bottom: 14px;
     border-left: 4px solid var(--lmnb-info);

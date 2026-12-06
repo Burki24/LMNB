@@ -222,7 +222,12 @@ trait LMNBStationVisualization
                 . '</p>';
         }
 
-        $selectedStatusCards = $this->buildSelectedComponentStatusCards($station, $componentDefinitions);
+        $measurementStates = $this->readComponentMeasurementStates();
+        $selectedStatusCards = $this->buildSelectedComponentStatusCards($station, $componentDefinitions, $measurementStates);
+        $retrievedAt = array_merge(
+            (array) ($station['blumeRetrievedAt'] ?? []),
+            array_column($measurementStates, 'retrievedAt')
+        );
 
         $content = '<main class="lmnb-station-info">'
             . '<header class="lmnb-info-hero"><div class="lmnb-info-title"><span class="lmnb-info-eyebrow">'
@@ -254,6 +259,7 @@ trait LMNBStationVisualization
             . $this->escapeHtml($this->Translate('Monitored hourly values')) . '</h2><p>'
             . $this->escapeHtml($this->Translate('Status of the components selected for regular updates.'))
             . '</p></div></div><div class="lmnb-monitoring-grid">' . $selectedStatusCards . '</div></section>'
+            . $this->blumeSourceHtml($retrievedAt)
             . '</main>';
 
         return $content;
@@ -365,10 +371,11 @@ trait LMNBStationVisualization
      *
      * @param array<string, mixed> $station Metadaten der Messstation
      * @param list<array<string, mixed>> $componentDefinitions Definitionen der Messkomponenten
+     * @param array<string, array{status: string, timestamp: int, retrievedAt: int}> $states Zuletzt gespeicherte Messzustände
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
-    private function buildSelectedComponentStatusCards(array $station, array $componentDefinitions): string
+    private function buildSelectedComponentStatusCards(array $station, array $componentDefinitions, array $states): string
     {
         $availableComponents = $this->buildAvailableComponents($station, $componentDefinitions);
         $selectedComponents = $this->resolveSelectedComponents($availableComponents);
@@ -378,7 +385,6 @@ trait LMNBStationVisualization
                 . '</p>';
         }
 
-        $states = $this->readComponentMeasurementStates();
         $staleAfterMinutes = max(1, min(10080, $this->ReadPropertyInteger('StaleAfterMinutes')));
         $now = time();
         $cards = [];
@@ -720,6 +726,7 @@ trait LMNBStationVisualization
      * @param array{period: string, timespan: string, caption: string, buttonCaption: string} $preset Definition des ausgewählten Zeitraums
      * @param string $presetKey Schlüssel des ausgewählten Zeitraums
      * @param bool $ipsView True für die optionale IPSView-Ausgabe, false für die native Symcon-Ausgabe
+     * @param int $retrievedAt Zeitpunkt des API-Abrufs
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
@@ -729,10 +736,11 @@ trait LMNBStationVisualization
         array $series,
         array $preset,
         string $presetKey,
-        bool $ipsView = false
+        bool $ipsView = false,
+        int $retrievedAt = 0
     ): string {
         return $this->buildHistoryWebContentDocument(
-            $this->buildHistoryContent($station, $components, $series, $preset, $presetKey, true),
+            $this->buildHistoryContent($station, $components, $series, $preset, $presetKey, true, '', $retrievedAt),
             $ipsView
         );
     }
@@ -783,6 +791,7 @@ trait LMNBStationVisualization
      * @param string $presetKey Schlüssel des ausgewählten Zeitraums
      * @param bool $interactive True für eine bedienbare Darstellung, false für statischen Webinhalt
      * @param string $notice Optionaler Hinweistext für die Visualisierung
+     * @param int $retrievedAt Zeitpunkt des API-Abrufs
      *
      * @return string Erzeugter beziehungsweise aufbereiteter String
      */
@@ -793,7 +802,8 @@ trait LMNBStationVisualization
         array $preset,
         string $presetKey,
         bool $interactive,
-        string $notice = ''
+        string $notice = '',
+        int $retrievedAt = 0
     ): string {
         $stationName = $this->stringValue($station['name'] ?? null, $this->ReadPropertyString('StationCode'));
         $cards = [];
@@ -821,6 +831,7 @@ trait LMNBStationVisualization
             . '</header>'
             . $noticeHtml
             . '<section class="lmnb-history-grid">' . implode('', $cards) . '</section>'
+            . $this->blumeSourceHtml($retrievedAt, true)
             . '</main>';
     }
 
@@ -1097,7 +1108,7 @@ trait LMNBStationVisualization
             $preset = $this->historyPreset($presetKey);
         }
 
-        return $this->buildHistoryContent($station, $components, $series, $preset, $presetKey, true, $notice);
+        return $this->buildHistoryContent($station, $components, $series, $preset, $presetKey, true, $notice, (int) ($cache['updated'] ?? 0));
     }
 
     /**
@@ -1154,6 +1165,7 @@ trait LMNBStationVisualization
      * @param array $preset Definition des ausgewählten Zeitraums
      * @param array<string, array<string, mixed>> $components Messkomponenten für die Verarbeitung
      * @param array<string, list<array{timestamp: int, value: float}>> $series Aufbereitete Messreihe beziehungsweise Liste von Messreihen
+     * @param int $retrievedAt Zeitpunkt des API-Abrufs
      *
      * @return void Kein Rückgabewert
      */
@@ -1161,7 +1173,8 @@ trait LMNBStationVisualization
         string $presetKey,
         array $preset,
         array $components,
-        array $series
+        array $series,
+        int $retrievedAt
     ): void {
         $this->WriteAttributeString(
             'HistoryVisualizationCache',
@@ -1171,7 +1184,7 @@ trait LMNBStationVisualization
                     'presetDefinition' => $preset,
                     'components'       => $components,
                     'series'           => $series,
-                    'updated'          => time()
+                    'updated'          => $retrievedAt
                 ],
                 '{}'
             )

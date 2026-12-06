@@ -131,6 +131,15 @@ body {
     padding-top: 72px;
 }
 
+.lmnb-source {
+    color: var(--sv-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.lmnb-source a {
+    color: var(--sv-info);
+}
+
 .lmnb-history-header {
     display: flex;
     flex-wrap: wrap;

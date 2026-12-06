@@ -97,6 +97,8 @@ Bei aktivierter Option „IPSView-HTML-Ausgabe bereitstellen“ werden zusätzli
 
 Die historische Darstellung unterstützt 24 Stunden, 7 Tage, 31 Tage, aktuellen Monat, Monatswerte, Jahreswerte sowie einen freien Zeitraum. Der aktuell dargestellte Verlauf kann direkt als CSV heruntergeladen werden. Native und IPSView-Ausgabe verwenden dieselben bereits geladenen Messdaten und lösen keine zusätzlichen API-Abfragen aus.
 
+Die Stationsinformationen und historischen Verläufe zeigen den vollständigen BLUME-Quellenvermerk mit Abrufdatum. Im CSV-Export folgt er als Zusatzspalten auf die Messdaten. Bei Altbeständen ohne gespeichertes Abrufdatum erscheint „Abrufdatum nicht verfügbar“.
+
 ### 7. PHP-Befehlsreferenz
 
 `boolean LMNBST_Initialize(integer $InstanzID);`

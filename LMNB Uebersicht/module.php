@@ -522,8 +522,9 @@ class LMNBUebersicht extends IPSModuleStrict
 
             try {
                 $stationData = $this->requestApi('GetStations');
+                $stationRetrievedAt = time();
 
-                return $debugFlowResult = $this->updateReportsIfDue($stationData, true);
+                return $debugFlowResult = $this->updateReportsIfDue($stationData, $stationRetrievedAt, true);
             } catch (Throwable $exception) {
                 $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
                 return $debugFlowResult = false;
@@ -603,25 +604,34 @@ class LMNBUebersicht extends IPSModuleStrict
 
             try {
                 $stationData = $this->requestApi('GetStations');
+                $stationRetrievedAt = time();
                 $lqiData = $this->requestApi('GetLQIData');
+                $lqiRetrievedAt = time();
                 $alertData = $this->requestApi('GetAlerts');
+                $alertsRetrievedAt = time();
                 $exceedanceDefinitionData = $this->requestApi('GetExceeds');
+                $exceedanceDefinitionRetrievedAt = time();
                 $exceedanceData = $this->requestApi('GetExceedsData');
+                $exceedanceRetrievedAt = time();
                 $componentData = $this->requestApi('GetComponents');
+                $componentRetrievedAt = time();
                 $coreData = $this->requestApi('GetCores');
+                $catalogRetrievedAt = time();
 
                 $stationMap = $this->buildStationMap($stationData);
                 $summary = array_merge(
                     $this->buildOverviewSummary($lqiData, $stationMap),
-                    $this->buildAlertSummary($alertData),
+                    $this->buildAlertSummary($alertData, $alertsRetrievedAt),
                     $this->buildExceedanceSummary(
                         $exceedanceData,
                         $this->buildExceedanceDefinitionMap($exceedanceDefinitionData),
-                        $stationMap
+                        $stationMap,
+                        [$stationRetrievedAt, $exceedanceDefinitionRetrievedAt, $exceedanceRetrievedAt]
                     ),
-                    $this->buildPollutantComparisonSummary($stationData),
-                    $this->buildComponentCatalogSummary($componentData, $coreData)
+                    $this->buildPollutantComparisonSummary($stationData, $stationRetrievedAt),
+                    $this->buildComponentCatalogSummary($componentData, $coreData, [$componentRetrievedAt, $catalogRetrievedAt])
                 );
+                $summary['lqiSource'] = implode(PHP_EOL, $this->blumeSourceMetadata([$stationRetrievedAt, $lqiRetrievedAt]));
 
                 $this->DebugFlowEvent(__FUNCTION__, __LINE__, 'AKTION', 'Luftqualitätsindex ausgewertet.', ['AusgewerteteStationen' => $summary['evaluatedStations'], 'UnbestimmbareStationen' => $summary['indeterminateStations'], 'HöchsterIndex' => $summary['airQualityIndex']]);
 
@@ -641,7 +651,7 @@ class LMNBUebersicht extends IPSModuleStrict
                 $this->SetStatus(IS_ACTIVE);
 
                 try {
-                    $this->updateReportsIfDue($stationData, false);
+                    $this->updateReportsIfDue($stationData, $stationRetrievedAt, false);
                 } catch (Throwable $reportException) {
                     $this->DebugFlowException(__FUNCTION__, __LINE__, $reportException);
                 }
@@ -853,22 +863,25 @@ class LMNBUebersicht extends IPSModuleStrict
             [$this->Translate('Generated at'), $this->formatReportCsvTimestamp((int) ($report['generatedAt'] ?? 0))],
             [$this->Translate('Evaluated data points'), (string) ((int) ($report['dataPointCount'] ?? 0))],
             [$this->Translate('Covered stations'), (string) ((int) ($report['stationCount'] ?? 0))],
-            [$this->Translate('Most frequently highest station'), SymconCsvExportHelper::safeText(implode(', ', $worstStations))],
-            [],
-            [
-                $this->Translate('Pollutant'),
-                $this->Translate('Code'),
-                $this->Translate('Unit'),
-                $this->Translate('Period maximum'),
-                $this->Translate('Maximum time'),
-                $this->Translate('Maximum station'),
-                $this->Translate('Period average'),
-                $this->Translate('Period minimum'),
-                $this->Translate('Worst station average'),
-                $this->Translate('Worst station'),
-                $this->Translate('Covered stations'),
-                $this->Translate('Evaluated data points')
-            ]
+            [$this->Translate('Most frequently highest station'), SymconCsvExportHelper::safeText(implode(', ', $worstStations))]
+        ];
+        foreach ($this->blumeSourceMetadata($this->reportBlumeRetrievals($report)) as $label => $value) {
+            $rows[] = [$label, $value];
+        }
+        $rows[] = [];
+        $rows[] = [
+            $this->Translate('Pollutant'),
+            $this->Translate('Code'),
+            $this->Translate('Unit'),
+            $this->Translate('Period maximum'),
+            $this->Translate('Maximum time'),
+            $this->Translate('Maximum station'),
+            $this->Translate('Period average'),
+            $this->Translate('Period minimum'),
+            $this->Translate('Worst station average'),
+            $this->Translate('Worst station'),
+            $this->Translate('Covered stations'),
+            $this->Translate('Evaluated data points')
         ];
 
         $components = is_array($report['components'] ?? null) ? $report['components'] : [];
@@ -1060,6 +1073,15 @@ class LMNBUebersicht extends IPSModuleStrict
         if ($created) {
             $this->DebugFlowWriteValue('AirQualityIndex', 0, __FUNCTION__, __LINE__, true);
         }
+
+        $this->MaintainVariable(
+            'LQIDataSource',
+            $this->Translate('BLUME data source'),
+            VARIABLETYPE_STRING,
+            $this->textPresentation(true),
+            15,
+            true
+        );
 
         $created = $this->MaintainVariable(
             'WorstStations',
@@ -1606,11 +1628,12 @@ class LMNBUebersicht extends IPSModuleStrict
      * ausdrücklich erzwungen sind.
      *
      * @param array<string, mixed>|list<array<string, mixed>> $stationData Geladene Stationsdaten der Berliner Luftdaten-API
+     * @param int $stationRetrievedAt Zeitpunkt des Abrufs der Stationsliste
      * @param bool $force True, wenn die Berichtserzeugung unabhängig vom gespeicherten Zeitraum erzwungen wird
      *
      * @return bool True bei erfolgreicher beziehungsweise positiver Auswertung, sonst false
      */
-    private function updateReportsIfDue(array $stationData, bool $force): bool
+    private function updateReportsIfDue(array $stationData, int $stationRetrievedAt, bool $force): bool
     {
         if (!$this->ReadPropertyBoolean('ReportsEnabled')) {
             return true;
@@ -1637,7 +1660,7 @@ class LMNBUebersicht extends IPSModuleStrict
 
             if ($force || $this->ReadAttributeString('DailyReportKey') !== $key) {
                 try {
-                    $report = $this->buildAirQualityReportSummary('daily', $start, $end, $activeStations);
+                    $report = $this->buildAirQualityReportSummary('daily', $start, $end, $activeStations, $stationRetrievedAt);
                     $this->writeReportData('daily', $report);
                     $this->updateReportHtmlVariables('daily', $report);
                     $this->DebugFlowWriteValue('DailyReportPeriodStart', $start->getTimestamp(), __FUNCTION__, __LINE__, true);
@@ -1665,7 +1688,7 @@ class LMNBUebersicht extends IPSModuleStrict
 
             if ($force || $this->ReadAttributeString('MonthlyReportKey') !== $key) {
                 try {
-                    $report = $this->buildAirQualityReportSummary('monthly', $start, $end, $activeStations);
+                    $report = $this->buildAirQualityReportSummary('monthly', $start, $end, $activeStations, $stationRetrievedAt);
                     $this->writeReportData('monthly', $report);
                     $this->updateReportHtmlVariables('monthly', $report);
                     $this->DebugFlowWriteValue('MonthlyReportPeriodStart', $start->getTimestamp(), __FUNCTION__, __LINE__, true);
@@ -1701,6 +1724,7 @@ class LMNBUebersicht extends IPSModuleStrict
      * @param DateTimeImmutable $start Beginn des auszuwertenden Zeitraums
      * @param DateTimeImmutable $end Ende des auszuwertenden Zeitraums
      * @param array<string, string> $activeStations Nach Stationscode indizierte aktive Messstationen
+     * @param int $stationRetrievedAt Zeitpunkt des Abrufs der Stationsliste
      *
      * @return array<string, mixed> Aufbereitete Daten in der beschriebenen Struktur
      *
@@ -1710,7 +1734,8 @@ class LMNBUebersicht extends IPSModuleStrict
         string $reportType,
         DateTimeImmutable $start,
         DateTimeImmutable $end,
-        array $activeStations
+        array $activeStations,
+        int $stationRetrievedAt
     ): array {
         $period = $reportType === 'monthly' ? '24h' : '1h';
         $sections = [];
@@ -1718,6 +1743,7 @@ class LMNBUebersicht extends IPSModuleStrict
         $allStations = [];
         $totalDataPoints = 0;
         $worstStationScores = [];
+        $blumeRetrievedAt = [$stationRetrievedAt];
 
         foreach ($this->selectedComparisonComponents() as $core => $definition) {
             try {
@@ -1726,6 +1752,7 @@ class LMNBUebersicht extends IPSModuleStrict
                     $core,
                     $this->reportRequestParameters($period, $start, $end)
                 );
+                $blumeRetrievedAt[] = time();
                 $records = $this->buildReportPollutantRecords(
                     $data,
                     $core,
@@ -1805,6 +1832,9 @@ class LMNBUebersicht extends IPSModuleStrict
         }
 
         $lqi = $this->buildReportLqiSummary($reportType, $start, $end, $activeStations);
+        if (isset($lqi['retrievedAt'])) {
+            $blumeRetrievedAt[] = $lqi['retrievedAt'];
+        }
 
         if ($sections === [] && ($lqi['available'] ?? false) !== true) {
             throw new UnexpectedValueException('The API did not provide usable report data for the requested period.');
@@ -1814,6 +1844,7 @@ class LMNBUebersicht extends IPSModuleStrict
             'start'                 => $start->getTimestamp(),
             'end'                   => $end->getTimestamp(),
             'generatedAt'           => time(),
+            'blumeRetrievedAt'      => $blumeRetrievedAt,
             'period'                => $period,
             'components'            => $sections,
             'unavailableComponents' => array_values(array_unique($unavailableComponents)),
@@ -1861,6 +1892,7 @@ class LMNBUebersicht extends IPSModuleStrict
             }
         }
 
+        $retrievedAt = time();
         $groups = [];
         $maximum = 0;
         $worstStations = [];
@@ -1931,7 +1963,8 @@ class LMNBUebersicht extends IPSModuleStrict
             'maximum'       => $maximum,
             'worstStations' => array_values(array_unique($worstStations)),
             'points'        => $points,
-            'recordCount'   => $recordCount
+            'recordCount'   => $recordCount,
+            'retrievedAt'   => $retrievedAt
         ];
     }
 
@@ -2125,6 +2158,7 @@ class LMNBUebersicht extends IPSModuleStrict
     private function writeSummaryValues(array $summary): void
     {
         $this->DebugFlowWriteValue('AirQualityIndex', $summary['airQualityIndex'], __FUNCTION__, __LINE__, true);
+        $this->DebugFlowWriteValue('LQIDataSource', $summary['lqiSource'], __FUNCTION__, __LINE__, false);
         $this->DebugFlowWriteValue('WorstStations', implode(', ', $summary['worstStations']), __FUNCTION__, __LINE__, true);
         $this->DebugFlowWriteValue('DeterminingComponents', implode(', ', $summary['determiningComponents']), __FUNCTION__, __LINE__, false);
         $this->DebugFlowWriteValue('LastMeasurement', $summary['lastMeasurement'], __FUNCTION__, __LINE__, true);
@@ -2420,10 +2454,11 @@ class LMNBUebersicht extends IPSModuleStrict
      * auf.
      *
      * @param array<string, mixed>|list<array<string, mixed>> $alertData Von der API geladene aktuelle Meldungen
+     * @param int $retrievedAt Zeitpunkt des API-Abrufs
      *
      * @return array{alertCount: int, alertDetails: string, alertHtml: string} Aufbereitete Daten in der beschriebenen Struktur
      */
-    private function buildAlertSummary(array $alertData): array
+    private function buildAlertSummary(array $alertData, int $retrievedAt = 0): array
     {
         $alerts = $this->normalizeSimpleRows($alertData, ['alerts', 'data', 'items', 'results']);
         $details = [];
@@ -2441,6 +2476,7 @@ class LMNBUebersicht extends IPSModuleStrict
             $title = $this->htmlToPlainText($this->stringValue($alert['title'] ?? null));
             $summary = $this->htmlToPlainText($this->stringValue($alert['summary'] ?? null));
             $body = $this->htmlToPlainText($this->stringValue($alert['body'] ?? null));
+            $originalUrl = $this->blumeAlertUrl($this->stringValue($alert['url'] ?? $alert['link'] ?? null));
 
             if ($title === '' && $summary === '' && $body === '') {
                 continue;
@@ -2459,23 +2495,24 @@ class LMNBUebersicht extends IPSModuleStrict
                 $lines[] = $body;
             }
 
+            $lines[] = $originalUrl;
             $details[] = implode(PHP_EOL, $lines);
             $htmlAlerts[] = [
                 'level'        => $level,
                 'levelCaption' => $levelCaption,
                 'title'        => $title,
                 'summary'      => $summary,
-                'body'         => $body
+                'body'         => $body,
+                'originalUrl'  => $originalUrl
             ];
         }
 
         return [
             'alertCount'       => count($details),
-            'alertDetails'     => $details !== []
-                ? implode(PHP_EOL . PHP_EOL, $details)
-                : $this->Translate('No current notices.'),
-            'alertHtml'        => $this->buildAlertHtml($htmlAlerts, false),
-            'ipsViewAlertHtml' => $this->IsIPSViewHTMLPageEnabled() ? $this->buildAlertHtml($htmlAlerts, true) : ''
+            'alertDetails'     => ($details !== [] ? implode(PHP_EOL . PHP_EOL, $details) : $this->Translate('No current notices.'))
+                . PHP_EOL . PHP_EOL . implode(PHP_EOL, $this->blumeSourceMetadata($retrievedAt)),
+            'alertHtml'        => $this->buildAlertHtml($htmlAlerts, false, $retrievedAt),
+            'ipsViewAlertHtml' => $this->IsIPSViewHTMLPageEnabled() ? $this->buildAlertHtml($htmlAlerts, true, $retrievedAt) : ''
         ];
     }
 
@@ -2531,10 +2568,11 @@ class LMNBUebersicht extends IPSModuleStrict
      * @param array<string, mixed>|list<array<string, mixed>> $exceedanceData Von der API geladene Überschreitungsdaten
      * @param array<string, array{ code: string, core: string, name: string, maxCount: int|null, threshold: float|null, unit: string }> $definitions Nach Code indizierte Überschreitungsdefinitionen
      * @param array<string, string> $stationMap Nach Stationscode indizierte Stationsinformationen
+     * @param list<int> $retrievedAt Zeitpunkte der API-Abrufe
      *
      * @return array{ exceedanceStations: int, exceedanceSeries: int, exceededAllowedCounts: int, exceedanceDetails: string, exceededAllowedCountDetails: string, exceedanceHtml: string, exceedanceDataTime: int, exceedanceWarningRecords: list<array<string, mixed>> } Aufbereitete Daten in der beschriebenen Struktur
      */
-    private function buildExceedanceSummary(array $exceedanceData, array $definitions, array $stationMap): array
+    private function buildExceedanceSummary(array $exceedanceData, array $definitions, array $stationMap, array $retrievedAt = []): array
     {
         $stationCodes = [];
         $details = [];
@@ -2674,14 +2712,16 @@ class LMNBUebersicht extends IPSModuleStrict
                 count($stationCodes),
                 count($details),
                 count($exceededDetails),
-                false
+                false,
+                $retrievedAt
             ),
             'ipsViewExceedanceHtml'       => $this->IsIPSViewHTMLPageEnabled() ? $this->buildExceedanceHtml(
                 $records,
                 count($stationCodes),
                 count($details),
                 count($exceededDetails),
-                true
+                true,
+                $retrievedAt
             ) : '',
             'exceedanceDataTime'          => $exceedanceDataTime,
             'exceedanceWarningRecords'    => $records
@@ -2697,10 +2737,11 @@ class LMNBUebersicht extends IPSModuleStrict
      * Minimum, Maximum und Mittelwert.
      *
      * @param array<string, mixed>|list<array<string, mixed>> $stationData Geladene Stationsdaten der Berliner Luftdaten-API
+     * @param int $stationRetrievedAt Zeitpunkt des Abrufs der Stationsliste
      *
      * @return array{ pollutantComparisonHtml: string, pollutantComparisonDataTime: int, comparisonSelectedComponents: int, comparisonAvailableComponents: int, comparisonStationCount: int } Aufbereitete Daten in der beschriebenen Struktur
      */
-    private function buildPollutantComparisonSummary(array $stationData): array
+    private function buildPollutantComparisonSummary(array $stationData, int $stationRetrievedAt = 0): array
     {
         $selectedComponents = $this->selectedComparisonComponents();
         $activeStations = $this->buildActiveStationMap($stationData);
@@ -2708,6 +2749,7 @@ class LMNBUebersicht extends IPSModuleStrict
         $unavailableComponents = [];
         $stationCodes = [];
         $latestTimestamp = 0;
+        $retrievedAt = [$stationRetrievedAt];
 
         foreach ($selectedComponents as $core => $definition) {
             try {
@@ -2720,6 +2762,7 @@ class LMNBUebersicht extends IPSModuleStrict
                         'stationgroup' => 'all'
                     ]
                 );
+                $retrievedAt[] = time();
 
                 $records = $this->buildPollutantComparisonRecords($data, $core, $activeStations);
                 if ($records === []) {
@@ -2758,13 +2801,15 @@ class LMNBUebersicht extends IPSModuleStrict
                 $sections,
                 array_values(array_unique($unavailableComponents)),
                 count($selectedComponents),
-                false
+                false,
+                $retrievedAt
             ),
             'ipsViewPollutantComparisonHtml' => $this->IsIPSViewHTMLPageEnabled() ? $this->buildPollutantComparisonHtml(
                 $sections,
                 array_values(array_unique($unavailableComponents)),
                 count($selectedComponents),
-                true
+                true,
+                $retrievedAt
             ) : '',
             'pollutantComparisonDataTime'    => $latestTimestamp,
             'comparisonSelectedComponents'   => count($selectedComponents),
@@ -2783,10 +2828,11 @@ class LMNBUebersicht extends IPSModuleStrict
      *
      * @param array<string, mixed>|list<array<string, mixed>> $componentData Von der API geladene Komponentenmetadaten
      * @param array<string, mixed>|list<array<string, mixed>> $coreData Von der API geladene Kernkomponentenmetadaten
+     * @param list<int> $retrievedAt Zeitpunkte der API-Abrufe
      *
      * @return array{ componentCatalogHtml: string, componentCatalogDataTime: int, catalogCoreCount: int, catalogSeriesCount: int, catalogPeriodCount: int } Aufbereitete Daten in der beschriebenen Struktur
      */
-    private function buildComponentCatalogSummary(array $componentData, array $coreData): array
+    private function buildComponentCatalogSummary(array $componentData, array $coreData, array $retrievedAt = []): array
     {
         $catalog = $this->buildComponentCatalog($componentData, $coreData);
         $seriesCount = 0;
@@ -2800,8 +2846,8 @@ class LMNBUebersicht extends IPSModuleStrict
         }
 
         return [
-            'componentCatalogHtml'        => $this->buildComponentCatalogHtml($catalog, false),
-            'ipsViewComponentCatalogHtml' => $this->IsIPSViewHTMLPageEnabled() ? $this->buildComponentCatalogHtml($catalog, true) : '',
+            'componentCatalogHtml'        => $this->buildComponentCatalogHtml($catalog, false, $retrievedAt),
+            'ipsViewComponentCatalogHtml' => $this->IsIPSViewHTMLPageEnabled() ? $this->buildComponentCatalogHtml($catalog, true, $retrievedAt) : '',
             'componentCatalogDataTime'    => $catalog === [] ? 0 : time(),
             'catalogCoreCount'            => count($catalog),
             'catalogSeriesCount'          => $seriesCount,

@@ -9,6 +9,8 @@
 
 Symcon-Library für die öffentliche API des Berliner Luftgütemessnetzes. Die Library stellt aktuelle und historische Stationsmesswerte, berlinweite Luftqualitätsauswertungen, Warnungen, Berichte und CSV-Exporte bereit.
 
+Die Messdaten stammen aus der [REST-API des Berliner Luftgütemessnetzes (BLUME)](https://luftdaten.berlin.de/api/doc) und stehen unter der [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). In den Anzeigen, Berichten und CSV-Dateien nennt LMNB die [Datenquelle](https://daten.berlin.de/datensaetze/luftdaten-berlin) mit dem gespeicherten Abrufdatum in Berliner Ortszeit und kennzeichnet aufbereitete Daten.
+
 ### Inhaltsverzeichnis
 
 1. [Funktionsumfang](#1-funktionsumfang)

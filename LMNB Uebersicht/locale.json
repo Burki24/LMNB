@@ -1,6 +1,15 @@
 {
     "translations": {
         "de": {
+            "Retrieval date unavailable": "Abrufdatum nicht verfügbar",
+            "Dataset": "Datensatz",
+            "Data source": "Datenquelle",
+            "BLUME data source": "BLUME-Datenquelle",
+            "Data license": "Datenlizenz",
+            "Data processing": "Datenbearbeitung",
+            "Data processed by LMNB": "Daten von LMNB aufbereitet",
+            "Original notice": "Originalmeldung",
+            "Original notices (BLUME)": "Originalmeldungen (BLUME)",
             "This instance summarizes the current Berlin air quality index across all available monitoring stations.": "Diese Instanz fasst den aktuellen Berliner Luftqualitätsindex aller verfügbaren Messstationen zusammen.",
             "Update interval": "Aktualisierungsintervall",
             "minutes": "Minuten",

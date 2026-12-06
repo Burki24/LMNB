@@ -63,6 +63,7 @@ require_once __DIR__ . '/../LMNB Uebersicht/module.php';
 $station = new LMNBStation();
 $historyMethod = new ReflectionMethod($station, 'buildHistoryCsvExport');
 $historyMethod->setAccessible(true);
+$retrievedAt = (new DateTimeImmutable('2026-07-24T22:30:00+00:00'))->getTimestamp();
 
 [$historyFilename, $historyCsv] = $historyMethod->invoke(
     $station,
@@ -87,14 +88,15 @@ $historyMethod->setAccessible(true);
             ['timestamp' => 1784776800, 'value' => 0.2]
         ]
     ],
-    ['period' => '1h', 'timespan' => 'lastday']
+    ['period' => '1h', 'timespan' => 'lastday'],
+    $retrievedAt
 );
 
 if (!str_starts_with($historyFilename, 'LMNB_mc042_History_')
     || !str_starts_with($historyCsv, "\xEF\xBB\xBF")
     || !str_contains($historyCsv, 'Station;"Station code";"Measurement time"')
     || !str_contains($historyCsv, 'Particulate matter PM10')
-    || !str_contains($historyCsv, ';0,2;mg/m³')) {
+    || !str_contains($historyCsv, ';0,2;mg/m³;"luftdaten.berlin.de - Berliner Luftgütemessnetz / 25.07.2026"')) {
     fwrite(STDERR, "History CSV export regression test failed.\n");
     exit(1);
 }
@@ -109,6 +111,7 @@ $end = (new DateTimeImmutable('2026-07-22 23:59:59', new DateTimeZone('Europe/Be
     'start'                 => $start,
     'end'                   => $end,
     'generatedAt'           => $end + 3600,
+    'blumeRetrievedAt'      => [$retrievedAt],
     'stationCount'          => 2,
     'dataPointCount'        => 48,
     'worstStations'         => ['042 Neukölln'],
@@ -148,6 +151,20 @@ if ($reportFilename !== 'LMNB_Berlin_DailyReport_20260722.csv'
     || !str_contains($reportCsv, '"Unavailable pollutants";Benzene')) {
     fwrite(STDERR, "Report CSV export regression test failed.\n");
     exit(1);
+}
+
+foreach ([$historyCsv, $reportCsv] as $csv) {
+    foreach ([
+        'luftdaten.berlin.de - Berliner Luftgütemessnetz / 25.07.2026',
+        'https://daten.berlin.de/datensaetze/luftdaten-berlin',
+        'Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)',
+        'Data processed by LMNB'
+    ] as $marker) {
+        if (!str_contains($csv, $marker)) {
+            fwrite(STDERR, "Missing CSV source marker: {$marker}\n");
+            exit(1);
+        }
+    }
 }
 
 $formulaSafe = SymconCsvExportHelper::safeText('=1+1');

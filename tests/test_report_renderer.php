@@ -174,11 +174,13 @@ final class ReportRendererFixture
 $fixture = new ReportRendererFixture();
 $start = (new DateTimeImmutable('2026-07-22 00:00:00', new DateTimeZone('Europe/Berlin')))->getTimestamp();
 $end = (new DateTimeImmutable('2026-07-22 23:59:59', new DateTimeZone('Europe/Berlin')))->getTimestamp();
+$retrievedAt = (new DateTimeImmutable('2026-07-24T22:30:00+00:00'))->getTimestamp();
 
 $report = [
     'start'                 => $start,
     'end'                   => $end,
     'generatedAt'           => $end + 3600,
+    'blumeRetrievedAt'      => [$retrievedAt, $start, $retrievedAt],
     'stationCount'          => 2,
     'dataPointCount'        => 48,
     'worstStations'         => ['042 Neukölln'],
@@ -212,6 +214,20 @@ $report = [
 
 $html = $fixture->render($report);
 $nativeHtml = $fixture->renderNative($report);
+
+foreach ([$html, $nativeHtml] as $renderedReport) {
+    foreach ([
+        'luftdaten.berlin.de - Berliner Luftgütemessnetz / 22.07.2026, 25.07.2026',
+        'href="https://daten.berlin.de/datensaetze/luftdaten-berlin"',
+        'href="https://www.govdata.de/dl-de/by-2-0"',
+        'Data processed by LMNB'
+    ] as $marker) {
+        if (!str_contains($renderedReport, $marker)) {
+            fwrite(STDERR, "Missing report source marker: {$marker}\n");
+            exit(1);
+        }
+    }
+}
 
 $markers = [
     'Daily report',
@@ -254,6 +270,38 @@ if (str_contains($nativeHtml, '--ipsview-background:#fff')) {
 $placeholder = $fixture->render(['message' => 'No data']);
 if (!str_contains($placeholder, 'No data') || !str_contains($placeholder, 'No report data available.')) {
     fwrite(STDERR, "Report placeholder rendering failed.\n");
+    exit(1);
+}
+
+$resolveAlertUrl = new ReflectionMethod($fixture, 'blumeAlertUrl');
+$renderAlerts = new ReflectionMethod($fixture, 'buildAlertHtml');
+$fallbackUrl = 'https://luftdaten.berlin.de/api/alerts';
+$directUrl = 'https://luftdaten.berlin.de/lqi#notice';
+foreach (['', '//example.org/notice', 'https://example.org/notice', 'javascript:alert(1)'] as $url) {
+    if ($resolveAlertUrl->invoke($fixture, $url) !== $fallbackUrl) {
+        fwrite(STDERR, "Unexpected original notice fallback for {$url}\n");
+        exit(1);
+    }
+}
+
+$alert = [
+    'level'        => 'info',
+    'levelCaption' => 'Information',
+    'title'        => 'Test notice',
+    'summary'      => 'Short summary',
+    'body'         => 'The complete body contains < and >. End of the original notice.',
+    'originalUrl'  => $resolveAlertUrl->invoke($fixture, '/lqi#notice')
+];
+$alertHtml = $renderAlerts->invoke($fixture, [$alert], false, $retrievedAt);
+$alert['originalUrl'] = $fallbackUrl;
+$fallbackHtml = $renderAlerts->invoke($fixture, [$alert], true, $retrievedAt);
+if (!str_contains($alertHtml, 'href="' . $directUrl . '"')
+    || !str_contains($alertHtml, '>Original notice</a>')
+    || !str_contains($alertHtml, 'The complete body contains &lt; and &gt;. End of the original notice.')
+    || !str_contains($alertHtml, 'Berliner Luftgütemessnetz / 25.07.2026')
+    || !str_contains($fallbackHtml, 'href="' . $fallbackUrl . '"')
+    || !str_contains($fallbackHtml, '>Original notices (BLUME)</a>')) {
+    fwrite(STDERR, "Original notice rendering failed.\n");
     exit(1);
 }
 

@@ -21,6 +21,79 @@ require_once __DIR__ . '/../helper/DebugFlowHelper.php';
  */
 trait LMNBValueSupport
 {
+    private const BLUME_DATASET_URL = 'https://daten.berlin.de/datensaetze/luftdaten-berlin';
+    private const BLUME_LICENSE_URL = 'https://www.govdata.de/dl-de/by-2-0';
+    private const BLUME_LICENSE = 'Datenlizenz Deutschland – Namensnennung – Version 2.0';
+
+    /**
+     * blumeSource
+     *
+     * Formatiert den Namensvermerk des Berliner Datenbereitstellers.
+     *
+     * Verwendet die Berliner Kalendertage der gespeicherten API-Abrufe.
+     *
+     * @param int|list<int> $retrievedAt Zeitpunkte der Datenabrufe
+     * @return string Namensvermerk mit Abrufdatum
+     */
+    private function blumeSource(int|array $retrievedAt): string
+    {
+        $dates = [];
+        $timezone = new DateTimeZone('Europe/Berlin');
+        foreach ((array) $retrievedAt as $timestamp) {
+            if (is_int($timestamp) && $timestamp > 0) {
+                $date = (new DateTimeImmutable('@' . $timestamp))->setTimezone($timezone);
+                $dates[$date->format('Y-m-d')] = $date->format('d.m.Y');
+            }
+        }
+        ksort($dates);
+
+        return 'luftdaten.berlin.de - Berliner Luftgütemessnetz / '
+            . ($dates === [] ? $this->Translate('Retrieval date unavailable') : implode(', ', $dates));
+    }
+
+    /**
+     * blumeSourceHtml
+     *
+     * Rendert den BLUME-Quellenvermerk für HTML-Ausgaben.
+     *
+     * Verlinkt Datensatz und Lizenz und kennzeichnet bearbeitete Daten.
+     *
+     * @param int|list<int> $retrievedAt Zeitpunkte der Datenabrufe
+     * @param bool $processed Gibt an, ob LMNB die Daten aufbereitet hat
+     * @return string HTML-Quellenvermerk
+     */
+    private function blumeSourceHtml(int|array $retrievedAt, bool $processed = false): string
+    {
+        return '<footer class="lmnb-source"><small>'
+            . $this->escapeHtml($this->blumeSource($retrievedAt)) . ' · '
+            . '<a href="' . self::BLUME_DATASET_URL . '" target="_blank" rel="noopener noreferrer">'
+            . $this->escapeHtml($this->Translate('Dataset')) . '</a> · '
+            . '<a href="' . self::BLUME_LICENSE_URL . '" target="_blank" rel="noopener noreferrer">'
+            . self::BLUME_LICENSE . '</a>'
+            . ($processed ? ' · ' . $this->escapeHtml($this->Translate('Data processed by LMNB')) : '')
+            . '</small></footer>';
+    }
+
+    /**
+     * blumeSourceMetadata
+     *
+     * Liefert den vollständigen Quellenvermerk als Textfelder.
+     *
+     * Verwendet dieselben Angaben für Textvariablen und CSV-Dateien.
+     *
+     * @param int|list<int> $retrievedAt Zeitpunkte der Datenabrufe
+     * @return array<string, string> Feldnamen mit Quellenangaben
+     */
+    private function blumeSourceMetadata(int|array $retrievedAt): array
+    {
+        return [
+            $this->Translate('Data source')     => $this->blumeSource($retrievedAt),
+            $this->Translate('Dataset')         => self::BLUME_DATASET_URL,
+            $this->Translate('Data license')    => self::BLUME_LICENSE . ' (' . self::BLUME_LICENSE_URL . ')',
+            $this->Translate('Data processing') => $this->Translate('Data processed by LMNB')
+        ];
+    }
+
     /**
      * stringValue
      *

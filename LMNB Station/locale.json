@@ -1,6 +1,12 @@
 {
     "translations": {
         "de": {
+            "Retrieval date unavailable": "Abrufdatum nicht verfügbar",
+            "Dataset": "Datensatz",
+            "Data source": "Datenquelle",
+            "Data license": "Datenlizenz",
+            "Data processing": "Datenbearbeitung",
+            "Data processed by LMNB": "Daten von LMNB aufbereitet",
             "This instance is normally created using the LMNB configurator.": "Diese Instanz wird normalerweise über den LMNB Konfigurator angelegt.",
             "Station code": "Stationscode",
             "Update interval": "Aktualisierungsintervall",
