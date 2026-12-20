@@ -600,7 +600,7 @@ def validate_style_integration() -> None:
     ])
     validate_markers(ROOT / '.github/workflows/style.yml', [
         'name: Check Style',
-        'uses: Burki24/Symcon_ModuleCI/style@v1.0.0',
+        'uses: Burki24/Symcon_ModuleCI/style@v1.2.0',
     ])
 
     git_dir = ROOT / '.git'
@@ -724,7 +724,7 @@ def main() -> None:
             'style:',
             'name: style',
             'uses: actions/checkout@v6',
-            'uses: Burki24/Symcon_ModuleCI/style@v1.0.0',
+            'uses: Burki24/Symcon_ModuleCI/style@v1.2.0',
         ],
         '.github/workflows/update-library-metadata.yml': [
             'uses: actions/create-github-app-token@v3',
