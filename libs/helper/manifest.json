@@ -69,14 +69,14 @@
             ]
         },
         "IPSViewStyleHelper": {
-            "version": "1.6.10",
-            "sha256": "16773fc594ae3b6df9b7d352611ec79a02c4c7089466769c94b77b1f90cdc7d9",
+            "version": "1.6.11",
+            "sha256": "d7fa732aec1f73351b3aaf3b15aa6247cb9e10a9ec5c92bd1a851abd6001fc08",
             "path": "libs/helper/IPSViewStyleHelper.php",
-            "source_sha": "657dc31a23bf529cc019682c0099d48418f9acc1",
+            "source_sha": "363466020f6f2f35da356fe3e475b462d54c069a",
             "assets": [
                 {
                     "path": "libs/helper/translations/IPSViewStyleHelper.json",
-                    "sha256": "b1ad10c03c1e3baf0526b805862d49ac4ce65a05a40cd26ae8d81b77edbfd4fb"
+                    "sha256": "25e007387c1d1dcd9404a424a3b63f1d609a40da7870cdc44d10db31eecf7c1b"
                 }
             ],
             "dependencies": [
