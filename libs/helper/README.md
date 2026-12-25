@@ -14,7 +14,7 @@ Die Dateien in diesem Verzeichnis stammen aus dem gemeinsamen Repository
 | `IPSViewHTMLPageHelper.php` | 1.5.6 | `c5ac1aeaefa3b909ab3bfa07316322e9b3676dfb08a4e3a9adab63e495ba9c6b` |
 | `HelperTranslationHelper.php` | 1.0.2 | `7c0184b51923e3f4f78fb150d403ea092b0117b0b01fb5c04fdc4568b269ebdd` |
 | `VisualizationAssetHelper.php` | 1.1.5 | `cdb0525571bb004342dc061cf4641454b1815bb5fa32768edd4c3a16afec0bde` |
-| `IPSViewStyleHelper.php` | 1.6.10 | `16773fc594ae3b6df9b7d352611ec79a02c4c7089466769c94b77b1f90cdc7d9` |
+| `IPSViewStyleHelper.php` | 1.6.11 | `d7fa732aec1f73351b3aaf3b15aa6247cb9e10a9ec5c92bd1a851abd6001fc08` |
 | `IPSViewFontCatalogHelper.php` | 1.1.0 | `cddb6f51b2d4ceb76d8b291204d26fa17d7ccf4711c3f4f462ec7f73f5514c25` |
 | `IPSViewStylePresetHelper.php` | 1.0.1 | `770bfc48051a908b55e931f6d4eba6e8984ba73b4aa78cd987470006c7b3a9e7` |
 | `IPSViewStyleProfileHelper.php` | 1.0.1 | `eca6aa486d60b0db11cc7db0b486dc5b1723c49e26c23fe72465a33cf73f453d` |
