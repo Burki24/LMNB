@@ -98,6 +98,8 @@ Die öffentlichen PHP-Funktionen sind in den jeweiligen Modul-READMEs dokumentie
 * [LMNB Station](LMNB%20Station/README.md)
 * [LMNB Übersicht](LMNB%20Uebersicht/README.md)
 
+Station und Übersicht können passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang. Ohne Verknüpfung bleibt die Darstellung unverändert.
+
 ## Änderungen
 
 Die Versionshistorie steht in der [CHANGELOG.md](CHANGELOG.md).

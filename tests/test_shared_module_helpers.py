@@ -264,7 +264,9 @@ for relative in ['LMNB Station/module.php', 'LMNB Uebersicht/module.php']:
     for marker in [
         'use Burki24\\SymconModuleHelper\\IPSViewStyleHelper;',
         "require_once __DIR__ . '/../libs/helper/IPSViewStyleHelper.php';",
-        'use IPSViewStyleHelper;',
+        'use IPSViewStyleHelper, LMNBVisuToolkitStyle {',
+        'LMNBVisuToolkitStyle::IPSViewCustomStyle insteadof IPSViewStyleHelper;',
+        'IPSViewStyleHelper::IPSViewCustomStyle as private LocalIPSViewCustomStyle;',
         "$this->InsertVisualizationDesigners($form['elements'], $this->DesignerGuide(...));",
     ]:
         if marker not in source:

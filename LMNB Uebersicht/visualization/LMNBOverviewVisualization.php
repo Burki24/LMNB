@@ -1369,7 +1369,7 @@ trait LMNBOverviewVisualization
             $configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize();
             $configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root');
         } else {
-            $configuration['visualizationTheme'] = $this->VisualizationThemeCSS();
+            $configuration['visualizationTheme'] = $this->VisualizationThemeCSS() . $this->VisuToolkitStatusCSS();
         }
 
         return $this->RenderVisualizationHTMLPage($ipsView, $configuration);

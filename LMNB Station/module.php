@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/VisuToolkitHelper.php';
+
 require_once __DIR__ . '/../libs/helper/DebugFlowHelper.php';
 
 use Burki24\SymconModuleHelper\ConfigurationFormHelper;
@@ -29,6 +31,8 @@ require_once __DIR__ . '/visualization/LMNBStationVisualization.php';
 
 class LMNBStation extends IPSModuleStrict
 {
+    use \Burki24\SymconModuleHelper\VisuToolkitHelper;
+
     use LMNBDebugSupport;
 
     use LMNBStationVisualization;
@@ -42,8 +46,14 @@ class LMNBStation extends IPSModuleStrict
     use VisualizationAssetHelper;
     use HttpResponseHelper;
     use IPSViewHTMLPageHelper;
-    use IPSViewStyleHelper;
+    use IPSViewStyleHelper, LMNBVisuToolkitStyle {
+        LMNBVisuToolkitStyle::IPSViewCustomStyle insteadof IPSViewStyleHelper;
+        IPSViewStyleHelper::IPSViewCustomStyle as private LocalIPSViewCustomStyle;
+    }
     use VisualizationThemeConfigurationHelper;
+
+    protected const VISU_TOOLKIT_ROLES = ['info', 'ok', 'warning', 'error'];
+    protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['info', 'ok', 'warning', 'error'];
 
     protected const TILE_DESIGNER_AREAS = [
         'Text'        => [154, 52, 'Values and card text'],
@@ -290,6 +300,7 @@ class LMNBStation extends IPSModuleStrict
         $this->DebugFlowStart(__FUNCTION__, __LINE__);
         try {
             parent::Create();
+            $this->RegisterVisuToolkitProperties();
 
             $this->RegisterMessage(0, IPS_KERNELSTARTED);
             $this->RegisterMessage($this->InstanceID, FM_CONNECT);
@@ -426,6 +437,9 @@ class LMNBStation extends IPSModuleStrict
         $debugFlowFailed = false;
         $this->DebugFlowStart(__FUNCTION__, __LINE__, ['Quelle' => $SenderID, 'Nachricht' => $Message]);
         try {
+            if ($this->HandleVisuToolkitMessage($SenderID, $Message)) {
+                return;
+            }
             if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
                 $this->refreshIPSViewVisualizationPages();
 
@@ -490,6 +504,7 @@ class LMNBStation extends IPSModuleStrict
             $this->synchronizeHistoryPresetSelection();
 
             $this->RegisterMessage(0, IPS_KERNELSTARTED);
+            $this->ApplyVisuToolkit();
             $this->RegisterMessage($this->InstanceID, FM_CONNECT);
             $this->RegisterMessage($this->InstanceID, FM_DISCONNECT);
             $this->RegisterMessage($this->InstanceID, IM_CONNECT);
@@ -794,6 +809,7 @@ class LMNBStation extends IPSModuleStrict
             }
 
             try {
+                $form = $this->VisuToolkitForm($form);
                 return $debugFlowResult = $this->EncodeConfigurationForm($form);
             } catch (Throwable $exception) {
                 $this->DebugFlowException(__FUNCTION__, __LINE__, $exception);
@@ -4452,5 +4468,24 @@ class LMNBStation extends IPSModuleStrict
             $drawing,
             $ipsView ? static::IPSVIEW_DESIGNER_AREAS : static::TILE_DESIGNER_AREAS
         );
+    }
+
+    /**
+     * RefreshVisuToolkitPages
+     *
+     * Aktualisiert gespeicherte HTML-Ausgaben nach einer Farbänderung.
+     *
+     * Die interaktive Kachel empfängt ihre Farben über eine separate Nachricht.
+     *
+     * @param bool $tile Änderung der Kachelfarben.
+     * @param bool $ipsView Änderung der IPSView-Farben.
+     * @return void
+     */
+    private function RefreshVisuToolkitPages(bool $tile, bool $ipsView): void
+    {
+        if ($tile || $ipsView) {
+            $this->refreshStationInformationHtml();
+            $this->refreshHistoryHtmlDocument();
+        }
     }
 }

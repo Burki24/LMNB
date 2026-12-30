@@ -91,6 +91,8 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
+**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Information, Erfolg, Warnung und Fehler. Messwerte und Grenzwerte bleiben unverändert. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+
 Die Kachel zeigt die Messwerthistorie. Die Symcon-Farben gelten auch für die WebContent-Variablen mit Stationsdaten und Verlauf. Die IPSView-Ausgaben verwenden ihren eigenen Stil.
 
 Unter **Kachel-Designer → Farben** gelten standardmäßig die Symcon-Farben.

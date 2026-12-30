@@ -2,6 +2,8 @@
 
 ## Neu
 
+- Station und Übersicht können passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang.
+
 - Station und Übersicht bieten getrennte Designer mit Farbkarten für die Symcon- und IPSView-Ausgaben.
 
 - Stations- und Übersichtsansichten, Luftqualitätsberichte und CSV-Exporte nennen BLUME mit Abrufdatum, Datensatz und Lizenz. Meldungen zeigen den Volltext mit Link zum BLUME-Original.

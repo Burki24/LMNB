@@ -660,3 +660,21 @@ trait LMNBDebugSupport
         return true;
     }
 }
+
+/** Gemeinsame Farbübernahme für Station und Übersicht. */
+trait LMNBVisuToolkitStyle
+{
+    /**
+     * IPSViewCustomStyle
+     *
+     * Ermittelt die benutzerdefinierten Statusfarben.
+     *
+     * Ergänzt die lokalen Farben vor der Berechnung der abgeleiteten IPSView-Farben.
+     *
+     * @return array Zusammengeführte Farbwerte.
+     */
+    private function IPSViewCustomStyle(): array
+    {
+        return $this->VisuToolkitIPSViewStyle($this->LocalIPSViewCustomStyle());
+    }
+}

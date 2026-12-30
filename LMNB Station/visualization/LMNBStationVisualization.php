@@ -22,7 +22,7 @@ trait LMNBStationVisualization
         try {
             $content = $this->buildHistoryVisualizationContent();
 
-            return $debugFlowResult = $this->RenderVisualizationHTMLPage(false, [
+            return $debugFlowResult = $this->VisuToolkitTileHTML($this->RenderVisualizationHTMLPage(false, [
                 'templateAsset'      => 'history.html',
                 'styleAsset'         => 'history.css',
                 'scriptAsset'        => 'history.js',
@@ -41,7 +41,7 @@ trait LMNBStationVisualization
                     '{{HISTORY_CONTAINER_CLASS}}' => 'lmnb-history-tile',
                     '{{INITIAL_CONTENT}}'         => $content
                 ]
-            ]);
+            ]));
         } catch (\Throwable $debugFlowException) {
             $debugFlowFailed = true;
             $this->DebugFlowException(__FUNCTION__, __LINE__, $debugFlowException);
@@ -1553,7 +1553,7 @@ trait LMNBStationVisualization
             $configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize();
             $configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root');
         } else {
-            $configuration['visualizationTheme'] = $this->VisualizationThemeCSS();
+            $configuration['visualizationTheme'] = $this->VisualizationThemeCSS() . $this->VisuToolkitStatusCSS();
         }
 
         return $this->RenderVisualizationHTMLPage($ipsView, $configuration);
@@ -1598,7 +1598,7 @@ trait LMNBStationVisualization
             $configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize();
             $configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root');
         } else {
-            $configuration['visualizationTheme'] = $this->VisualizationThemeCSS();
+            $configuration['visualizationTheme'] = $this->VisualizationThemeCSS() . $this->VisuToolkitStatusCSS();
         }
 
         return $this->RenderVisualizationHTMLPage($ipsView, $configuration);

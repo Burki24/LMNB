@@ -33,7 +33,9 @@ def require(path: str, markers: list[str]) -> str:
 for module in ['LMNB Station', 'LMNB Uebersicht']:
     source = require(f'{module}/module.php', [
         'use IPSViewHTMLPageHelper;',
-        'use IPSViewStyleHelper;',
+        'use IPSViewStyleHelper, LMNBVisuToolkitStyle {',
+        'LMNBVisuToolkitStyle::IPSViewCustomStyle insteadof IPSViewStyleHelper;',
+        'IPSViewStyleHelper::IPSViewCustomStyle as private LocalIPSViewCustomStyle;',
         'use VisualizationThemeConfigurationHelper;',
         '$this->RegisterVisualizationThemeProperties();',
         '$this->InsertVisualizationDesigners(',

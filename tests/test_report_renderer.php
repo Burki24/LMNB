@@ -139,6 +139,20 @@ final class ReportRendererFixture
     }
 
     /**
+     * VisuToolkitStatusCSS
+     *
+     * Simuliert eine Ausgabe ohne Farberweiterung.
+     *
+     * Der isolierte Renderer benötigt keine Visu-Core-Instanz.
+     *
+     * @return string Leeres Stylesheet.
+     */
+    private function VisuToolkitStatusCSS(): string
+    {
+        return '';
+    }
+
+    /**
      * IPSViewStyleRootFontSize
      *
      * Liefert eine deterministische Schriftgröße für den isolierten Renderer-Test.
