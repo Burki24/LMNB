@@ -2,6 +2,8 @@
 
 ## Neu
 
+- Station und Übersicht bieten getrennte Designer mit Farbkarten für die Symcon- und IPSView-Ausgaben.
+
 - Stations- und Übersichtsansichten, Luftqualitätsberichte und CSV-Exporte nennen BLUME mit Abrufdatum, Datensatz und Lizenz. Meldungen zeigen den Volltext mit Link zum BLUME-Original.
 
 # 06.12.2026 - Version 3.43 (Beta)

@@ -80,6 +80,13 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
+Station und Übersicht besitzen getrennte Designer für Symcon und IPSView.
+
+Unter **Kachel-Designer → Farben** gelten standardmäßig die Symcon-Farben.
+Im **IPSView-Designer** findest du **Ausgabe und Verbindung** sowie
+**Stil, Farben und Schrift**. Die **Farbzuordnung** erläutert die Farben der
+jeweiligen Ausgabe. Messwerte und Warnschwellen bleiben unabhängig davon.
+
 Die Module verwenden native Symcon-Darstellungen sowie responsive, vollständige HTML-Dokumente. Die vorhandenen Webinhalt-Variablen übernehmen automatisch das Symcon-Design. In Station und Übersicht kann zusätzlich eine getrennte IPSView-Ausgabe aktiviert werden; erst dann werden eigene IPSView-Variablen mit gemeinsamem Stil, IPSView-Standardstil oder benutzerdefinierten Vorgaben angelegt. Native und IPSView-Ausgabe verwenden dieselben geladenen Daten und denselben zentralen HTML- und Bootstrap-Vertrag. CSV-Downloads stehen direkt in den entsprechenden Darstellungen zur Verfügung.
 
 ### 7. PHP-Befehlsreferenz

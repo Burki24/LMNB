@@ -46,7 +46,7 @@ __Konfigurationsseite__:
 Name | Beschreibung
 ---- | ------------
 Aktualisierungsintervall | Zyklus der berlinweiten Aktualisierung in Minuten
-IPSView | Optionale getrennte IPSView-Ausgabe sowie gemeinsame Stilquelle, Farben, Transparenz, Typografie, Rahmen und Effekte
+IPSView-Designer | Optionale getrennte IPSView-Ausgabe sowie gemeinsame Stilquelle, Farben, Transparenz, Typografie, Rahmen und Effekte
 Tages- und Monatsberichte | Aktivierung der Berichte und früheste Erzeugungsstunde
 Berlinweiter Schadstoffvergleich | Auswahl der zu vergleichenden Schadstoffe
 LQI-Warnungen | Aktivierung und auslösende LQI-Stufe
@@ -97,6 +97,13 @@ Name | Typ
 Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
+
+Die Einstellungen gelten für die WebContent-Ausgaben mit Hinweisen, Überschreitungen, Vergleichen, Komponentenkatalog und Berichten. Die Übersicht hat keine eigene HTML-SDK-Kachel.
+
+Unter **Kachel-Designer → Farben** gelten standardmäßig die Symcon-Farben.
+Im **IPSView-Designer** findest du **Ausgabe und Verbindung** sowie
+**Stil, Farben und Schrift**. Die **Farbzuordnung** erläutert die Farben der
+jeweiligen Ausgabe. Messwerte und Warnschwellen bleiben unabhängig davon.
 
 Die Übersicht stellt responsive Webinhalt-Darstellungen für Meldungen, Überschreitungen, Schadstoffvergleich, Komponenten-/Schadstoffkatalog sowie Tages- und Monatsbericht bereit. Die vorhandenen Variablen sind für die native Symcon-Visualisierung vorgesehen und übernehmen automatisch deren Hell-/Dunkel- und Farbschema. Die optionalen IPSView-Ausgaben ordnen View- und Seitenhintergrund, Primär-, Aktiv-, Inaktiv-, Label-, Sekundär- und Faint-Schrift sowie neutrale Icons verbindlich den zentralen Rollen zu.
 

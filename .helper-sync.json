@@ -39,6 +39,9 @@
         },
         "DebugFlowHelper": {
             "target": "libs/helper/DebugFlowHelper.php"
+        },
+        "VisualizationThemeConfigurationHelper": {
+            "target": "libs/helper/VisualizationThemeConfigurationHelper.php"
         }
     }
 }

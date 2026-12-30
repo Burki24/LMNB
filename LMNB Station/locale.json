@@ -227,7 +227,25 @@
             "The existing station information and history Web Content variables use the native Symcon design. Optional IPSView variables are created separately and use the shared IPSView style.": "Die vorhandenen Webinhalt-Variablen für Stationsinformationen und Historie verwenden das native Symcon-Design. Optionale IPSView-Variablen werden getrennt angelegt und verwenden den gemeinsamen IPSView-Stil.",
             "When enabled, separate IPSView variables are created for station information and historical measurement trends. The existing Web Content variables keep the native Symcon design.": "Bei Aktivierung werden getrennte IPSView-Variablen für Stationsinformationen und historische Messwertverläufe angelegt. Die vorhandenen Webinhalt-Variablen behalten das native Symcon-Design.",
             "IPSView station information": "IPSView-Stationsinformationen",
-            "IPSView historical measurement trends": "IPSView – Historische Messwertverläufe"
+            "IPSView historical measurement trends": "IPSView – Historische Messwertverläufe",
+            "Tile designer": "Kachel-Designer",
+            "The tile shows measurement history. Station details and history also use these colors in the corresponding WebContent outputs. Status thresholds remain unchanged.": "Die Kachel zeigt den Messverlauf. Stationsdaten und Verlauf verwenden diese Farben auch in den zugehörigen WebContent-Ausgaben. Schwellenwerte bleiben unverändert.",
+            "IPSView designer": "IPSView-Designer",
+            "Values and card text": "Messwerte und Kartentext",
+            "Background around the content": "Hintergrund um die Inhalte",
+            "History curve and selected period": "Verlaufskurve und gewählter Zeitraum",
+            "Data source links": "Links zur Datenquelle",
+            "Active station or current reading": "Aktive Station oder aktueller Messwert",
+            "Delayed or archived data": "Verzögerte oder archivierte Daten",
+            "Errors in station details": "Fehler in den Stationsdaten",
+            "Card surfaces": "Kartenflächen",
+            "Field labels": "Feldbezeichnungen",
+            "Card outlines": "Kartenrahmen",
+            "Chart grid and dividers": "Diagrammraster und Trennlinien",
+            "Card shadow": "Kartenschatten",
+            "Component cards in station details": "Komponentenkarten in den Stationsdaten",
+            "Selected history period": "Ausgewählter Zeitraum im Verlauf",
+            "Inactive controls and unknown status": "Inaktive Bedienelemente und unbekannter Status"
         }
     }
 }

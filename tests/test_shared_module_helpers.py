@@ -265,7 +265,7 @@ for relative in ['LMNB Station/module.php', 'LMNB Uebersicht/module.php']:
         'use Burki24\\SymconModuleHelper\\IPSViewStyleHelper;',
         "require_once __DIR__ . '/../libs/helper/IPSViewStyleHelper.php';",
         'use IPSViewStyleHelper;',
-        "$this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');",
+        "$this->InsertVisualizationDesigners($form['elements'], $this->DesignerGuide(...));",
     ]:
         if marker not in source:
             raise SystemExit(f'{relative} is missing central IPSViewStyleHelper integration: {marker}')

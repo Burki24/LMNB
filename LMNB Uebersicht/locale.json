@@ -298,7 +298,24 @@
             "IPSView Berlin-wide pollutant comparison": "IPSView – Berlinweiter Schadstoffvergleich",
             "IPSView component and pollutant catalog": "IPSView – Komponenten- und Schadstoffkatalog",
             "IPSView daily air quality report": "IPSView – Tagesbericht Luftqualität",
-            "IPSView monthly air quality report": "IPSView – Monatsbericht Luftqualität"
+            "IPSView monthly air quality report": "IPSView – Monatsbericht Luftqualität",
+            "Tile designer": "Kachel-Designer",
+            "WebContent for notices, exceedances, comparisons, component catalog and reports. The diagram does not change pollutant colors or thresholds.": "WebContent für Hinweise, Überschreitungen, Vergleiche, Komponentenkatalog und Berichte. Schadstofffarben und Schwellenwerte bleiben unabhängig.",
+            "IPSView designer": "IPSView-Designer",
+            "Values and card text": "Messwerte und Kartentext",
+            "Background around the content": "Hintergrund um die Inhalte",
+            "Report download button": "Schaltfläche zum Herunterladen von Berichten",
+            "Notice marker and source links": "Hinweismarkierung und Quellenlinks",
+            "Values within the permitted range": "Werte im zulässigen Bereich",
+            "Warning notices and approaching limits": "Warnhinweise und Annäherung an Grenzwerte",
+            "Errors and exceeded limits": "Fehler und überschrittene Grenzwerte",
+            "Card surfaces": "Kartenflächen",
+            "Field labels": "Feldbezeichnungen",
+            "Card outlines": "Kartenrahmen",
+            "Chart grid and dividers": "Diagrammraster und Trennlinien",
+            "Card shadow": "Kartenschatten",
+            "Background of progress bars": "Hintergrund der Fortschrittsbalken",
+            "Neutral status badges": "Neutrale Statusmarkierungen"
         }
     }
 }

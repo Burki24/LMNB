@@ -34,7 +34,10 @@ for module in ['LMNB Station', 'LMNB Uebersicht']:
     source = require(f'{module}/module.php', [
         'use IPSViewHTMLPageHelper;',
         'use IPSViewStyleHelper;',
-        'use VisualizationThemeHelper;',
+        'use VisualizationThemeConfigurationHelper;',
+        '$this->RegisterVisualizationThemeProperties();',
+        '$this->InsertVisualizationDesigners(',
+        '$this->VisualizationDesignerColorGuide(',
         '$this->RegisterIPSViewHTMLPageProperties();',
         '$this->RegisterIPSViewStyleProperties();',
         '$this->RegisterIPSViewStyleMediaMessages();',
@@ -45,14 +48,13 @@ for module in ['LMNB Station', 'LMNB Uebersicht']:
     form = json.loads((ROOT / module / 'form.json').read_text(encoding='utf-8'))
     panels = [
         element for element in form.get('elements', [])
-        if element.get('type') == 'ExpansionPanel' and element.get('caption') == 'IPSView'
+        if element.get('type') == 'ExpansionPanel' and element.get('name') == 'IPSViewSettings'
     ]
     if len(panels) != 1:
         raise SystemExit(f'{module}/form.json must contain exactly one IPSView expansion panel.')
     captions = [item.get('caption') for item in panels[0].get('items', [])]
     for marker in [
         'Configure optional IPSView HTML output.',
-        'Configure the shared IPSView style used by the standalone HTML page.',
     ]:
         if marker not in captions:
             raise SystemExit(f'{module}/form.json is missing visualization form marker: {marker}')

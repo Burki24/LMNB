@@ -12,7 +12,7 @@ use Burki24\SymconModuleHelper\IPSViewStyleHelper;
 use Burki24\SymconModuleHelper\VariableHelper;
 use Burki24\SymconModuleHelper\VariablePresentationHelper;
 use Burki24\SymconModuleHelper\VisualizationAssetHelper;
-use Burki24\SymconModuleHelper\VisualizationThemeHelper;
+use Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
 
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/helper/DateHelper.php';
@@ -22,7 +22,7 @@ require_once __DIR__ . '/../libs/helper/VisualizationAssetHelper.php';
 require_once __DIR__ . '/../libs/helper/HttpResponseHelper.php';
 require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
 require_once __DIR__ . '/../libs/helper/IPSViewStyleHelper.php';
-require_once __DIR__ . '/../libs/helper/VisualizationThemeHelper.php';
+require_once __DIR__ . '/../libs/helper/VisualizationThemeConfigurationHelper.php';
 require_once __DIR__ . '/../libs/export/SymconCsvExport.php';
 require_once __DIR__ . '/../libs/module/LMNBModuleSupport.php';
 require_once __DIR__ . '/visualization/LMNBStationVisualization.php';
@@ -43,7 +43,35 @@ class LMNBStation extends IPSModuleStrict
     use HttpResponseHelper;
     use IPSViewHTMLPageHelper;
     use IPSViewStyleHelper;
-    use VisualizationThemeHelper;
+    use VisualizationThemeConfigurationHelper;
+
+    protected const TILE_DESIGNER_AREAS = [
+        'Text'        => [154, 52, 'Values and card text'],
+        'Background'  => [424, 28, 'Background around the content'],
+        'Accent'      => [195, 249, 'History curve and selected period'],
+        'Information' => [139, 278, 'Data source links'],
+        'Success'     => [264, 121, 'Active station or current reading'],
+        'Warning'     => [322, 121, 'Delayed or archived data'],
+        'Danger'      => [380, 121, 'Errors in station details']
+    ];
+
+    protected const IPSVIEW_DESIGNER_AREAS = [
+        'Text'                    => [154, 52, 'Values and card text'],
+        'ViewBackground'          => [424, 28, 'Background around the content'],
+        'ControlBackground'       => [207, 89, 'Card surfaces'],
+        'LabelText'               => [72, 110, 'Field labels'],
+        'Border'                  => [25, 139, 'Card outlines'],
+        'Line'                    => [396, 216, 'Chart grid and dividers'],
+        'Shadow'                  => [449, 164, 'Card shadow'],
+        'ControlActiveBackground' => [409, 95, 'Component cards in station details'],
+        'TextActive'              => [267, 48, 'Selected history period'],
+        'TextInactive'            => [337, 49, 'Inactive controls and unknown status'],
+        'Accent'                  => [195, 249, 'History curve and selected period'],
+        'Information'             => [139, 278, 'Data source links'],
+        'Positive'                => [264, 121, 'Active station or current reading'],
+        'Warning'                 => [322, 121, 'Delayed or archived data'],
+        'Critical'                => [380, 121, 'Errors in station details']
+    ];
 
     private const DATA_ID_REQUEST = '{557422BE-DD43-4EFC-B878-BD306B54760C}';
     private const API_MODULE_ID = '{A2F92398-74FD-4796-888A-64C2837EC5BE}';
@@ -288,6 +316,7 @@ class LMNBStation extends IPSModuleStrict
             $this->RegisterPropertyString('HistoryComponents', '[]');
             $this->RegisterIPSViewHTMLPageProperties();
             $this->RegisterIPSViewStyleProperties();
+            $this->RegisterVisualizationThemeProperties();
 
             $this->RegisterAttributeString('StationMetadata', '{}');
             $this->RegisterAttributeString('ComponentMetadata', '[]');
@@ -761,7 +790,7 @@ class LMNBStation extends IPSModuleStrict
                         'When enabled, separate IPSView variables are created for station information and historical measurement trends. The existing Web Content variables keep the native Symcon design.'
                     )
                 );
-                $this->InsertIPSViewStyleFormItems($form['elements'], colorWidth: '220px');
+                $this->InsertVisualizationDesigners($form['elements'], $this->DesignerGuide(...));
             }
 
             try {
@@ -4387,4 +4416,41 @@ class LMNBStation extends IPSModuleStrict
         return is_int($value) || is_float($value) ? (float) $value : null;
     }
 
+    /**
+     * DesignerGuide
+     *
+     * Erzeugt die Farbzuordnung für die gewählte Ausgabe.
+     *
+     * Die Grafik verwendet Beispieldaten und die übersetzten Feldnamen des Formulars.
+     *
+     * @param bool $ipsView Ausgabe für IPSView wählen
+     * @param array $style Formularfelder der gewählten Ausgabe
+     * @return array Farbkarte mit nummerierter Legende
+     */
+    private function DesignerGuide(bool $ipsView, array $style): array
+    {
+        $drawing = <<<'SVG'
+        <rect x="10" y="12" width="460" height="297" rx="14" fill="#eaf1f7"/>
+        <path d="M37 52h123" stroke="#1b3959" stroke-width="12"/>
+        <rect x="30" y="82" width="420" height="84" rx="9" fill="#b4c3d1"/>
+        <rect x="25" y="78" width="420" height="84" rx="9" fill="white" stroke="#a3b8c5" stroke-width="2"/>
+        <path d="M45 110h86" stroke="#4c6484" stroke-width="9"/>
+        <rect x="25" y="183" width="420" height="109" rx="8" fill="#fff"/>
+        <path d="M42 216h382M42 249h382" stroke="#a9bbcc" stroke-width="2"/>
+        <text x="44" y="144" font-size="16" fill="#314865">PM10</text>
+        <rect x="240" y="94" width="180" height="53" rx="6" fill="#dbeaf3"/>
+        <circle cx="264" cy="121" r="13" fill="#208562"/><circle cx="322" cy="121" r="13" fill="#b37810"/><circle cx="380" cy="121" r="13" fill="#bc4046"/>
+        <path d="M42 259L124 233 195 248 251 205 302 234 412 201" fill="none" stroke="#2474ab" stroke-width="5"/>
+        <rect x="204" y="34" width="72" height="36" rx="7" fill="#b6def2"/>
+        <text x="216" y="58" font-size="15" fill="#284c66">24 h</text><text x="302" y="58" font-size="15" fill="#586b7a">7 d</text>
+        <path d="M46 278h91" stroke="#2562ad" stroke-width="5"/>
+        SVG;
+        return $this->VisualizationDesignerColorGuide(
+            $ipsView,
+            $style,
+            'The tile shows measurement history. Station details and history also use these colors in the corresponding WebContent outputs. Status thresholds remain unchanged.',
+            $drawing,
+            $ipsView ? static::IPSVIEW_DESIGNER_AREAS : static::TILE_DESIGNER_AREAS
+        );
+    }
 }

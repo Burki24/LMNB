@@ -51,7 +51,7 @@ Stationscode | API-Code der Messstation
 Aktualisierungsintervall | Abrufintervall der aktuellen Messwerte in Minuten
 Messwert-Aktualität | Altersgrenze, ab der Messwerte als verzögert gelten
 Messkomponenten | Auswahl der aktuellen Messwerte
-IPSView | Optionale getrennte IPSView-Ausgabe sowie gemeinsame Stilquelle, Farben, Transparenz, Typografie, Rahmen und Effekte
+IPSView-Designer | Optionale getrennte IPSView-Ausgabe sowie gemeinsame Stilquelle, Farben, Transparenz, Typografie, Rahmen und Effekte
 Benutzerdefinierte Warnungen | Datenstatuswarnungen, Schadstoffgrenzwerte, Hysterese, Erinnerung und Entwarnung
 Historische Messwertverläufe | Aktivierung, Standardzeitraum, Aktualisierungsintervall und Komponentenauswahl
 Erhaltene Variablen | Gezieltes Löschen nicht mehr verwendeter Messwertvariablen
@@ -91,7 +91,14 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
-Die Stationsinstanz stellt eine interaktive HTML-SDK-Kachel für historische Messwertverläufe bereit. Die vorhandenen Webinhalt-Variablen „Stationsinformationskarte“ und „Historische Messwertverläufe“ sind ebenfalls für die native Symcon-Visualisierung vorgesehen und übernehmen deren Hell-/Dunkel- und Farbschema. Die optionalen IPSView-Ausgaben ordnen View- und Seitenhintergrund, Primär-, Aktiv-, Inaktiv-, Label-, Sekundär- und Faint-Schrift sowie neutrale Icons verbindlich den zentralen Rollen zu.
+Die Kachel zeigt die Messwerthistorie. Die Symcon-Farben gelten auch für die WebContent-Variablen mit Stationsdaten und Verlauf. Die IPSView-Ausgaben verwenden ihren eigenen Stil.
+
+Unter **Kachel-Designer → Farben** gelten standardmäßig die Symcon-Farben.
+Im **IPSView-Designer** findest du **Ausgabe und Verbindung** sowie
+**Stil, Farben und Schrift**. Die **Farbzuordnung** erläutert die Farben der
+jeweiligen Ausgabe. Messwerte und Warnschwellen bleiben unabhängig davon.
+
+Die Stationsinstanz stellt eine interaktive HTML-SDK-Kachel für historische Messwertverläufe bereit. Die vorhandenen Webinhalt-Variablen „Stationsinformationskarte“ und „Historische Messwertverläufe“ sind ebenfalls für die native Symcon-Visualisierung vorgesehen und übernehmen standardmäßig deren Hell-/Dunkel- und Farbschema. Die optionalen IPSView-Ausgaben ordnen View- und Seitenhintergrund, Primär-, Aktiv-, Inaktiv-, Label-, Sekundär- und Faint-Schrift sowie neutrale Icons verbindlich den zentralen Rollen zu.
 
 Bei aktivierter Option „IPSView-HTML-Ausgabe bereitstellen“ werden zusätzlich die getrennten Variablen „IPSView-Stationsinformationen“ und „IPSView – Historische Messwertverläufe“ angelegt. Nur diese Ausgaben verwenden den konfigurierten IPSView-Standardstil, einen benutzerdefinierten Stil oder die hellen beziehungsweise dunklen Vorgaben. Beim Deaktivieren werden ausschließlich die zusätzlichen IPSView-Variablen entfernt; die nativen Symcon-Ausgaben bleiben erhalten.
 

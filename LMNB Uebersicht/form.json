@@ -14,8 +14,14 @@
         },
         {
             "type": "ExpansionPanel",
+            "name": "TileSettings",
+            "caption": "Tile designer",
+            "items": []
+        },
+        {
+            "type": "ExpansionPanel",
             "name": "IPSViewSettings",
-            "caption": "IPSView",
+            "caption": "IPSView designer",
             "expanded": false,
             "items": [
                 {
@@ -25,10 +31,6 @@
                 {
                     "type": "Label",
                     "caption": "Configure optional IPSView HTML output."
-                },
-                {
-                    "type": "Label",
-                    "caption": "Configure the shared IPSView style used by the standalone HTML page."
                 },
                 {
                     "type": "Label",
