@@ -21,7 +21,7 @@ Die Dateien in diesem Verzeichnis stammen aus dem gemeinsamen Repository
 | `ParentConnectionHelper.php` | 1.0.0 | `d4f01dee721aa32e64410979ca15b2795a0fcc59c0232c0ad69e4702d9ff573c` |
 | `VariableHelper.php` | 1.2.0 | `43b205a2ca87553a3a59a9e94f1c5c72fc4643cebedb080a9706139d98b30624` |
 | `VariablePresentationHelper.php` | 2.1.1 | `c3212189b2dffda2e582a59ab8ba5d7f2a563dc2f3ea841ec9e877e4400de650` |
-| `VisuToolkitHelper.php` | 1.2.0 | `1d910ac7d40a16e0f70a60ce757f283e3ce394aa794fc2f61ec0d7885f150be4` |
+| `VisuToolkitHelper.php` | 1.2.1 | `5a6f27943dfb754abb7afa8af990e97563b06453e055afde2c94bf0dfdccbecd` |
 | `VisualizationThemeConfigurationHelper.php` | 1.1.0 | `129dbba3d5346893c9f2d9cce5b1d43996c604b20c55d639018a27a9f654158b` |
 | `VisualizationThemeHelper.php` | 1.2.0 | `96e0683fa45b55de5731cf5c62710ef611dbea2bca211c9b3be2c2a5a3da27a3` |
 | `SVGPreviewHelper.php` | 1.0.0 | `14313a55020df27931e1ffe071fa599a39152493c6305ab2ef5322922981817b` |
