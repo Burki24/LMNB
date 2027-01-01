@@ -723,7 +723,7 @@ def main() -> None:
             'tests:',
             'name: tests',
             'uses: actions/checkout@v6',
-            'uses: Burki24/Symcon_ModuleCI/php-tests@v1.0.0',
+            'uses: Burki24/Symcon_ModuleCI/php-tests@v1.3.0',
         ],
         '.github/workflows/style.yml': [
             'name: Check Style',
@@ -735,7 +735,7 @@ def main() -> None:
         '.github/workflows/update-library-metadata.yml': [
             'uses: actions/create-github-app-token@v3',
             'permission-contents: write',
-            'uses: Burki24/Symcon_ModuleCI/php-tests@v1.0.0',
+            'uses: Burki24/Symcon_ModuleCI/php-tests@v1.3.0',
             '--base-version',
             'base_version=$(git show',
             'git config user.name "${APP_SLUG}[bot]"',

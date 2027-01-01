@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require_once (getenv('SYMCON_MODULE_CI_ROOT') ?: dirname(__DIR__, 2) . '/Symcon_ModuleCI') . '/php-tests/scripts/VisuToolkitCheck.php';
+VisuToolkitCheck::colors(dirname(__DIR__));
+
 // Offline kernel for the two real LMNB renderers. No gateway or external API.
 const IPS_KERNELSTARTED = 10001;
 const IM_CHANGESETTINGS = 10503;
@@ -227,6 +230,7 @@ foreach ([new LMNBStation(), new LMNBUebersicht()] as $module) {
         return $this->VisuToolkitForm($form);
     };
     $form = $build->call($module, $form);
+    VisuToolkitCheck::form($form['elements'], 8001);
     $fields = [];
     $collect = static function (array $items) use (&$fields, &$collect): void
     {
