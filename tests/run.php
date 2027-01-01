@@ -48,6 +48,7 @@ $commands = [
     ['Test variable presentations', $php . ' tests/test_variable_presentations.php'],
     ['Test date helper', $php . ' tests/test_date_helper.php'],
     ['Test visualization asset helper', $php . ' tests/test_visualization_asset_helper.php'],
+    ['Test Visu Toolkit integration', $php . ' tests/test_visu_toolkit.php'],
     ['Test HTTP response helper', $php . ' tests/test_http_response_helper.php'],
     ['Test PHPDoc', $php . ' tests/test_phpdoc.php'],
     ['Test duplicate methods', $php . ' tests/test_duplicate_methods.php'],

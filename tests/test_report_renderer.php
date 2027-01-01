@@ -139,6 +139,20 @@ final class ReportRendererFixture
     }
 
     /**
+     * VisuToolkitDesign
+     *
+     * Simuliert eine Ausgabe mit lokalen Kartenradien.
+     * Der Berichtstest hat keine verknüpfte Zentrale.
+     *
+     * @param bool $ipsView Ziel der Berichtsausgabe.
+     * @return array Leere Designvorgaben.
+     */
+    private function VisuToolkitDesign(bool $ipsView): array
+    {
+        return [];
+    }
+
+    /**
      * VisuToolkitStatusCSS
      *
      * Simuliert eine Ausgabe ohne Farberweiterung.

@@ -98,7 +98,19 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
-**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Information, Erfolg, Warnung und Fehler. Messwerte und Grenzwerte bleiben unverändert. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+**Gestaltungsquelle im Visu Toolkit**
+
+Wähle im Kachel-Designer und im IPSView-Designer bei Bedarf unterschiedliche Visu Zentralen. In IPSView gilt die Auswahl nur für den eigenen Stil. Vorlagen und Medien behalten ihre Gestaltung. Speichere mit **Übernehmen**.
+
+- **Eigene Gestaltung verwenden** aktiviert wieder deine gespeicherten Farben.
+- **Farben aus Visu Toolkit übernehmen** ordnet die Farbrollen automatisch zu. Violett liefert den Akzent.
+- **Vollständiges Design aus Visu Toolkit übernehmen** nutzt zusätzlich die verfügbaren Hintergrund- und Textfarben, den Eckenradius und bevorzugt den Designakzent. Dafür benötigt die Zentrale ein eigenes Kacheldesign und Visu Toolkit ab 1.5.
+
+Information, Erfolg, Warnung, Fehler und Neutral kennzeichnen Meldungen und Zustände. Die Gesamtzahl verwendet die Farbe für Alle, der Luftqualitätsbericht die Ereignisfarbe als Markierung. Die Aufgabenfarbe kann den Rahmen beim Überfahren des CSV-Downloads hervorheben. Der Designakzent hat Vorrang.
+
+Bei vollständigem Design erhalten die CSV-Schaltflächen in Symcon eine aufgehellte Akzentfläche, in IPSView die volle Akzentfarbe. **Textkontrast der Auswahl automatisch korrigieren** passt die Schrift darauf an. Die Option ist zunächst aus. Bei einem Kontrast unter 4,5 zu 1 wählt sie Schwarz oder Weiß.
+
+Bisherige Verknüpfungen für die vier Statusfarben funktionieren weiter. Dabei behalten eigene Farbabweichungen Vorrang. Die automatische Übernahme sperrt nur die von der Zentrale gelieferten Felder. Bei fehlenden Werten oder einem Ausfall gelten wieder die lokalen Einstellungen. Messwerte und Grenzwerte bleiben unverändert.
 
 Die Einstellungen gelten für die WebContent-Ausgaben mit Hinweisen, Überschreitungen, Vergleichen, Komponentenkatalog und Berichten. Die Übersicht hat keine eigene HTML-SDK-Kachel.
 

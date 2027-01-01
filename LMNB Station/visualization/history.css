@@ -15,21 +15,25 @@
     --sv-border: var(--symc-border);
     --sv-grid: var(--symc-border);
     --sv-shadow: none;
-    --sv-accent: var(--symc-accent);
-    --sv-accent-soft: var(--symc-accent-soft);
+    --sv-accent: var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent)));
+    --sv-accent-soft: color-mix(in srgb, var(--sv-accent) 18%, transparent);
     --sv-accent-contrast: var(--symc-text);
-    --sv-info: var(--symc-info);
-    --sv-success: var(--symc-success);
-    --sv-warning: var(--symc-warning);
-    --sv-danger: var(--symc-danger);
-    --sv-neutral: var(--symc-muted);
-    --sv-notice-background: var(--symc-warning-soft);
-    --sv-notice-border: color-mix(in srgb, var(--symc-warning) 42%, transparent);
+    --sv-info: var(--visu-toolkit-info, var(--symc-info));
+    --sv-success: var(--visu-toolkit-ok, var(--symc-success));
+    --sv-warning: var(--visu-toolkit-warning, var(--symc-warning));
+    --sv-danger: var(--visu-toolkit-error, var(--symc-danger));
+    --sv-neutral: var(--visu-toolkit-neutral, var(--symc-muted));
+    --sv-notice-background: color-mix(in srgb, var(--sv-warning) 18%, transparent);
+    --sv-notice-border: color-mix(in srgb, var(--sv-warning) 42%, transparent);
     --sv-radius-small: var(--symc-radius-small);
     --sv-radius: var(--symc-radius-medium);
     --sv-radius-large: var(--symc-radius-large);
     --sv-font-family: var(--symc-font-family);
     --sv-disabled-opacity: .62;
+}
+
+html.lmnb-design-radius {
+    --lmnb-design-radius: var(--sv-radius);
 }
 
 html.ipsview-mode {
@@ -49,14 +53,14 @@ html.ipsview-mode {
     --sv-border: var(--ipsview-role-border);
     --sv-grid: var(--ipsview-role-line);
     --sv-shadow: var(--ipsview-role-shadow);
-    --sv-accent: var(--ipsview-role-accent);
+    --sv-accent: var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--ipsview-role-accent)));
     --sv-accent-soft: var(--ipsview-role-accent-soft);
     --sv-accent-contrast: var(--ipsview-role-accent-contrast);
-    --sv-info: var(--ipsview-role-information);
-    --sv-success: var(--ipsview-role-positive);
-    --sv-warning: var(--ipsview-role-warning);
-    --sv-danger: var(--ipsview-role-critical);
-    --sv-neutral: var(--ipsview-role-text-inactive);
+    --sv-info: var(--visu-toolkit-info, var(--ipsview-role-information));
+    --sv-success: var(--visu-toolkit-ok, var(--ipsview-role-positive));
+    --sv-warning: var(--visu-toolkit-warning, var(--ipsview-role-warning));
+    --sv-danger: var(--visu-toolkit-error, var(--ipsview-role-critical));
+    --sv-neutral: var(--visu-toolkit-neutral, var(--ipsview-role-text-inactive));
     --sv-notice-background: var(--ipsview-role-warning-soft);
     --sv-notice-border: var(--ipsview-role-warning);
     --sv-radius-small: calc(var(--ipsview-role-radius) * .66);
@@ -216,7 +220,7 @@ body {
 .lmnb-history-period-button {
     appearance: none;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--lmnb-design-radius, 8px);
     padding: 6px 9px;
     background: var(--surface);
     color: var(--text);
@@ -228,6 +232,10 @@ body {
     transition: background .15s, border-color .15s, transform .15s;
 }
 
+.lmnb-history-download-button {
+    border-color: var(--visu-toolkit-task, var(--border));
+}
+
 .lmnb-history-period-button:hover {
     border-color: var(--accent);
     transform: translateY(-1px);
@@ -235,8 +243,16 @@ body {
 
 .lmnb-history-period-button.active {
     border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--text-active);
+    background: var(--visu-toolkit-selection, var(--accent-soft));
+    color: var(--visu-toolkit-selection-text, var(--text-active));
+}
+
+html.symcon-mode {
+    --symc-focus-ring: 0 0 0 2px color-mix(in srgb, var(--sv-accent) 42%, transparent);
+}
+
+.lmnb-history :is(button, input, select, a):focus-visible {
+    outline-color: var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, revert));
 }
 
 .lmnb-history-period-button:disabled,
@@ -255,10 +271,10 @@ body {
     min-width: 0;
     max-width: 320px;
     border: 1px solid var(--border);
-    border-radius: 9px;
+    border-radius: var(--lmnb-design-radius, 9px);
     padding: 8px 30px 8px 10px;
-    background: var(--surface);
-    color: var(--text);
+    background: var(--visu-toolkit-selection, var(--surface));
+    color: var(--visu-toolkit-selection-text, var(--text));
     font: inherit;
     font-weight: 650;
 }
@@ -288,7 +304,7 @@ body {
     margin-top: 9px;
     padding: 10px;
     border: 1px solid var(--border);
-    border-radius: 11px;
+    border-radius: var(--lmnb-design-radius, 11px);
     background: var(--surface);
     text-align: left;
 }
@@ -311,7 +327,7 @@ body {
     width: 100%;
     min-width: 0;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--lmnb-design-radius, 8px);
     padding: 7px 8px;
     background: color-mix(in srgb, var(--surface) 86%, var(--border));
     color: var(--text);
@@ -329,10 +345,10 @@ body {
 .lmnb-history-custom-apply {
     appearance: none;
     border: 1px solid var(--accent);
-    border-radius: 8px;
+    border-radius: var(--lmnb-design-radius, 8px);
     padding: 8px 11px;
     background: var(--accent);
-    color: var(--sv-accent-contrast);
+    color: var(--visu-toolkit-on-accent, var(--sv-accent-contrast));
     font: inherit;
     font-size: .8rem;
     font-weight: 700;
@@ -353,7 +369,7 @@ body {
     margin: -4px 0 12px;
     padding: 9px 11px;
     border: 1px solid var(--notice-border);
-    border-radius: 10px;
+    border-radius: var(--lmnb-design-radius, 10px);
     background: var(--notice-bg);
     font-size: .84rem;
 }
@@ -369,7 +385,7 @@ body {
     min-width: 0;
     overflow: hidden;
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: var(--lmnb-design-radius, 14px);
     padding: clamp(10px, 1.15vw, 14px);
     background: var(--surface);
     box-shadow: var(--sv-shadow);
@@ -407,9 +423,10 @@ body {
 }
 
 .lmnb-history-stats div {
+    box-shadow: inset 0 -2px var(--visu-toolkit-all, transparent);
     min-width: 0;
     padding: 7px 8px;
-    border-radius: 9px;
+    border-radius: var(--lmnb-design-radius, 9px);
     background: color-mix(in srgb, var(--surface) 70%, var(--border));
 }
 
@@ -438,7 +455,7 @@ body {
     width: 100%;
     min-width: 0;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: var(--lmnb-design-radius, 10px);
     background: color-mix(in srgb, var(--surface) 82%, var(--border));
     margin-top: 4px;
 }
@@ -490,7 +507,7 @@ body {
 }
 
 .lmnb-history-latest-point {
-    fill: var(--accent) !important;
+    fill: var(--visu-toolkit-event, var(--accent)) !important;
     stroke: var(--surface) !important;
     stroke-width: 3;
     vector-effect: non-scaling-stroke;
@@ -507,7 +524,7 @@ body {
     place-items: center;
     min-height: 120px;
     text-align: center;
-    color: var(--muted);
+    color: var(--visu-toolkit-neutral, var(--muted));
 }
 
 /* Actual tile-width classes are assigned by ResizeObserver. */
