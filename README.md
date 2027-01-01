@@ -98,7 +98,37 @@ Die öffentlichen PHP-Funktionen sind in den jeweiligen Modul-READMEs dokumentie
 * [LMNB Station](LMNB%20Station/README.md)
 * [LMNB Übersicht](LMNB%20Uebersicht/README.md)
 
-Station und Übersicht können für Symcon und IPSView getrennt Farben oder das vollständige Design aus Pittis Visu Toolkit übernehmen. Wähle im jeweiligen Designer die **Gestaltungsquelle** und speichere mit **Übernehmen**. Bei IPSView gilt die Auswahl nur für den eigenen Stil. Die automatische Kontrastkorrektur ist optional und zunächst ausgeschaltet. Bestehende Verknüpfungen für Statusfarben behalten ihre bisherige Wirkung. Ohne Verknüpfung bleibt die Darstellung unverändert.
+## Visu Toolkit
+
+Wähle die Quelle für [Station](LMNB%20Station/README.md) und [Übersicht](LMNB%20Uebersicht/README.md) jeweils im Designer der Instanz.
+
+Mit dem [Visu Toolkit von Heiko (pitti)](https://community.symcon.de/t/modul-visu-toolkit-html-kacheln-ohne-flackern/145216) kann eine **Visu Zentrale** die Farben mehrerer Ansichten steuern. Die Farben werden automatisch zugeordnet. Die eigene Gestaltung funktioniert auch ohne Toolkit.
+
+1. Richte im Visu Toolkit eine **Visu Zentrale** ein. Für das vollständige Design brauchst du Visu Toolkit ab Version 1.5 und eine Kachelvisualisierung mit eigenem Design. Wähle diese Visualisierung in der Zentrale aus.
+2. Öffne den Designer der gewünschten Ausgabe. Wähle unter **Gestaltungsquelle** die Zentrale und den gewünschten Umfang. Bei mehreren Zentralen helfen Name und Instanz-ID bei der Auswahl.
+3. Speichere mit **Übernehmen**. Prüfe danach im Designer, welche Farben die Zentrale liefert.
+
+| Gestaltungsquelle | Wirkung |
+| --- | --- |
+| **Eigene Gestaltung verwenden** | Das ist die Voreinstellung. Mit dieser Wahl gelten wieder die gespeicherten lokalen Einstellungen. |
+| **Farben aus Visu Toolkit übernehmen** | Die Ansicht übernimmt die passenden Palettenfarben und Farbrollen. |
+| **Vollständiges Design aus Visu Toolkit übernehmen** | Zusätzlich gelten die passenden Designwerte der Kachelvisualisierung, etwa für Hintergrund, Text und Akzent. |
+
+**Farbrollen** beschreiben, wofür eine Farbe steht. Das Toolkit unterscheidet Information (`info`), Erfolg (`ok`), Warnung (`warning`), Fehler (`error`), Ereignis (`event`), Aufgabe (`task`), Neutral (`neutral`) und Alle (`all`). Jede Ansicht nutzt die für sie passenden Rollen.
+
+Der Design-Akzent hebt beispielsweise den gewählten Zeitraum der Station oder die CSV-Schaltflächen der Übersicht hervor.
+
+Beim vollständigen Design hat die **Design-Akzentfarbe** für Auswahl und Fokus Vorrang. Fehlt sie, gilt die bisherige Farbzuordnung.
+
+**Textkontrast der Auswahl automatisch korrigieren (Design-Akzentfarbe)** ist standardmäßig aus. Schalte die Option ein, wenn der Auswahltext auf der übernommenen Akzentfarbe schwer lesbar ist. Bei einem Kontrast unter 4,5:1 wechselt die Schrift zu Schwarz oder Weiß. Die gespeicherten Farben bleiben erhalten.
+
+**Wenn die Auswahl oder Farben fehlen**
+
+- Ohne kompatible Zentrale und ohne gespeicherte Zuordnung bleibt die Auswahl ausgeblendet.
+- Beim vollständigen Design bedeutet **16/16**, dass die Zentrale alle 16 Designparameter liefert. Welche davon die Ansicht verwendet, hängt vom Modul ab.
+- Fehlt das eigene Design, bleiben die verfügbaren Toolkit-Farben aktiv. Für fehlende Werte und bei Ausfall der Zentrale gelten die bisherigen Einstellungen.
+
+Kachel und IPSView haben jeweils eine eigene **Gestaltungsquelle**. In IPSView gilt die Übernahme nur für den eigenen Stil. Vorlagen und Medien behalten ihre Gestaltung. Bestehende Verknüpfungen für Statusfarben behalten ihre bisherige Wirkung.
 
 ## Änderungen
 

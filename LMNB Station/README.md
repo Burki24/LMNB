@@ -91,7 +91,7 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
-**Gestaltungsquelle im Visu Toolkit**
+[Visu Toolkit einrichten und Gestaltungsquelle wählen](../README.md#visu-toolkit)
 
 Wähle im Kachel-Designer und im IPSView-Designer bei Bedarf unterschiedliche Visu Zentralen. In IPSView gilt die Auswahl nur für den eigenen Stil. Vorlagen und Medien behalten ihre Gestaltung. Speichere mit **Übernehmen**.
 
