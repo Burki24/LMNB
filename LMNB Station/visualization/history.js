@@ -14,6 +14,11 @@ const lmnbHistoryRequestError = typeof lmnbHistoryTranslations.requestError === 
     ? lmnbHistoryTranslations.requestError
     : 'The history request could not be sent.';
 
+// A missing design restores the original LMNB corner sizes, including after a live update.
+window.addEventListener('visu-toolkit-design', event => {
+    document.documentElement.classList.toggle('lmnb-design-radius', Number.isInteger(event.detail?.borderRadius));
+});
+
 function handleMessage(message) {
     let data = message;
 

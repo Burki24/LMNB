@@ -91,7 +91,19 @@ Keine klassischen Variablenprofile | -
 
 ### 6. Visualisierung
 
-**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Information, Erfolg, Warnung und Fehler. Messwerte und Grenzwerte bleiben unverändert. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+**Gestaltungsquelle im Visu Toolkit**
+
+Wähle im Kachel-Designer und im IPSView-Designer bei Bedarf unterschiedliche Visu Zentralen. In IPSView gilt die Auswahl nur für den eigenen Stil. Vorlagen und Medien behalten ihre Gestaltung. Speichere mit **Übernehmen**.
+
+- **Eigene Gestaltung verwenden** aktiviert wieder deine gespeicherten Farben.
+- **Farben aus Visu Toolkit übernehmen** ordnet die Farbrollen automatisch zu. Violett liefert den Akzent.
+- **Vollständiges Design aus Visu Toolkit übernehmen** nutzt zusätzlich die verfügbaren Hintergrund- und Textfarben, den Eckenradius und bevorzugt den Designakzent. Dafür benötigt die Zentrale ein eigenes Kacheldesign und Visu Toolkit ab 1.5.
+
+Die Verlaufskurve erhält den Akzent. Der letzte Messpunkt verwendet die Ereignisfarbe, der CSV-Rahmen die Aufgabenfarbe und die Statistik die Farbe für Alle. Aktuelle, verspätete und fehlende Werte sowie Fehler und archivierte Stationen behalten ihre jeweilige Statusbedeutung.
+
+Bei vollständigem Design verwendet der gewählte Zeitraum in Symcon eine aufgehellte Akzentfläche, in IPSView die volle Akzentfarbe. **Textkontrast der Auswahl automatisch korrigieren** passt auch die Schrift auf der Schaltfläche für den freien Zeitraum an. Die Option ist zunächst aus. Bei einem Kontrast unter 4,5 zu 1 wählt sie Schwarz oder Weiß.
+
+Bisherige Verknüpfungen für die vier Statusfarben funktionieren weiter. Dabei behalten eigene Farbabweichungen Vorrang. Die automatische Übernahme sperrt nur die von der Zentrale gelieferten Felder. Bei fehlenden Werten oder einem Ausfall gelten wieder die lokalen Einstellungen. Messwerte und Grenzwerte bleiben unverändert.
 
 Die Kachel zeigt die Messwerthistorie. Die Symcon-Farben gelten auch für die WebContent-Variablen mit Stationsdaten und Verlauf. Die IPSView-Ausgaben verwenden ihren eigenen Stil.
 

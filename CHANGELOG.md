@@ -2,7 +2,7 @@
 
 ## Neu
 
-- Station und Übersicht können passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang.
+- Station und Übersicht übernehmen auf Wunsch Farben oder das vollständige Design einer Visu Zentrale getrennt für Symcon und IPSView. Der Designakzent hat Vorrang vor Violett. Die automatische Textkontrastkorrektur ist zunächst ausgeschaltet. Bestehende Statusverknüpfungen und lokale Einstellungen bleiben erhalten.
 
 - Station und Übersicht bieten getrennte Designer mit Farbkarten für die Symcon- und IPSView-Ausgaben.
 

@@ -1365,9 +1365,12 @@ trait LMNBOverviewVisualization
             ]
         ];
 
+        if (isset($this->VisuToolkitDesign($ipsView)['borderRadius'])) {
+            $configuration['classes'][] = 'lmnb-design-radius';
+        }
         if ($ipsView) {
             $configuration['rootFontSize'] = $this->IPSViewStyleRootFontSize();
-            $configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root');
+            $configuration['ipsViewStyle'] = $this->IPSViewStyleCSSVariables(':root') . $this->VisuToolkitStatusCSS(true);
         } else {
             $configuration['visualizationTheme'] = $this->VisualizationThemeCSS() . $this->VisuToolkitStatusCSS();
         }

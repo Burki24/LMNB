@@ -664,10 +664,24 @@ trait LMNBDebugSupport
 /** Gemeinsame Farbübernahme für Station und Übersicht. */
 trait LMNBVisuToolkitStyle
 {
+    protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile', 'ipsview'];
+    protected const VISU_TOOLKIT_SELECTION_OUTPUTS = ['tile', 'ipsview'];
+    protected const VISU_TOOLKIT_BINDINGS = [
+        'info'    => ['VisualizationThemeInformationColor', 'IPSViewStyleInformationColor'],
+        'ok'      => ['VisualizationThemeSuccessColor', 'IPSViewStylePositiveColor'],
+        'warning' => ['VisualizationThemeWarningColor', 'IPSViewStyleWarningColor'],
+        'error'   => ['VisualizationThemeDangerColor', 'IPSViewStyleCriticalColor'],
+        'violet'  => ['VisualizationThemeAccentColor', 'IPSViewStyleAccentColor'],
+        'neutral' => [],
+        'event'   => [],
+        'task'    => [],
+        'all'     => []
+    ];
+
     /**
      * IPSViewCustomStyle
      *
-     * Ermittelt die benutzerdefinierten Statusfarben.
+     * Ermittelt die Statusfarben und den Akzent für den eigenen IPSView-Stil.
      *
      * Ergänzt die lokalen Farben vor der Berechnung der abgeleiteten IPSView-Farben.
      *

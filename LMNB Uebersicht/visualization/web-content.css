@@ -15,20 +15,24 @@
     --sv-border: var(--symc-border);
     --sv-grid: var(--symc-border);
     --sv-shadow: none;
-    --sv-accent: var(--symc-accent);
-    --sv-accent-soft: var(--symc-accent-soft);
-    --sv-info: var(--symc-info);
-    --sv-success: var(--symc-success);
-    --sv-warning: var(--symc-warning);
-    --sv-danger: var(--symc-danger);
-    --sv-neutral: var(--symc-muted);
-    --sv-notice-background: var(--symc-warning-soft);
-    --sv-notice-border: color-mix(in srgb, var(--symc-warning) 42%, transparent);
+    --sv-accent: var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent)));
+    --sv-accent-soft: color-mix(in srgb, var(--sv-accent) 18%, transparent);
+    --sv-info: var(--visu-toolkit-info, var(--symc-info));
+    --sv-success: var(--visu-toolkit-ok, var(--symc-success));
+    --sv-warning: var(--visu-toolkit-warning, var(--symc-warning));
+    --sv-danger: var(--visu-toolkit-error, var(--symc-danger));
+    --sv-neutral: var(--visu-toolkit-neutral, var(--symc-muted));
+    --sv-notice-background: color-mix(in srgb, var(--sv-warning) 18%, transparent);
+    --sv-notice-border: color-mix(in srgb, var(--sv-warning) 42%, transparent);
     --sv-radius-small: var(--symc-radius-small);
     --sv-radius: var(--symc-radius-medium);
     --sv-radius-large: var(--symc-radius-large);
     --sv-font-family: var(--symc-font-family);
     --sv-disabled-opacity: .62;
+}
+
+html.lmnb-design-radius {
+    --lmnb-design-radius: var(--sv-radius);
 }
 
 html.ipsview-mode {
@@ -48,13 +52,13 @@ html.ipsview-mode {
     --sv-border: var(--ipsview-role-border);
     --sv-grid: var(--ipsview-role-line);
     --sv-shadow: var(--ipsview-role-shadow);
-    --sv-accent: var(--ipsview-role-accent);
+    --sv-accent: var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--ipsview-role-accent)));
     --sv-accent-soft: var(--ipsview-role-accent-soft);
-    --sv-info: var(--ipsview-role-information);
-    --sv-success: var(--ipsview-role-positive);
-    --sv-warning: var(--ipsview-role-warning);
-    --sv-danger: var(--ipsview-role-critical);
-    --sv-neutral: var(--ipsview-role-text-inactive);
+    --sv-info: var(--visu-toolkit-info, var(--ipsview-role-information));
+    --sv-success: var(--visu-toolkit-ok, var(--ipsview-role-positive));
+    --sv-warning: var(--visu-toolkit-warning, var(--ipsview-role-warning));
+    --sv-danger: var(--visu-toolkit-error, var(--ipsview-role-critical));
+    --sv-neutral: var(--visu-toolkit-neutral, var(--ipsview-role-text-inactive));
     --sv-notice-background: var(--ipsview-role-warning-soft);
     --sv-notice-border: var(--ipsview-role-warning);
     --sv-radius-small: calc(var(--ipsview-role-radius) * .66);
@@ -124,7 +128,7 @@ body {
     align-items: baseline;
     gap: 5px;
     padding: 7px 11px;
-    border-color: var(--sv-border);
+    border-color: var(--visu-toolkit-all, var(--sv-border));
     border-radius: 999px;
     background: var(--sv-surface);
     white-space: nowrap;
@@ -150,7 +154,7 @@ body {
 .lmnb-card {
     position: relative;
     overflow: hidden;
-    border-radius: 14px;
+    border-radius: var(--lmnb-design-radius, 14px);
     padding: 15px;
 }
 .lmnb-card::before {
@@ -190,7 +194,7 @@ body {
     place-items: center;
     width: 34px;
     height: 34px;
-    border-radius: 10px;
+    border-radius: var(--lmnb-design-radius, 10px);
     background: color-mix(in srgb, var(--lmnb-neutral) 13%, transparent);
     color: var(--lmnb-neutral);
     font-size: 1.05rem;
@@ -240,7 +244,7 @@ body {
 .lmnb-explainer {
     margin-bottom: 14px;
     border-left: 4px solid var(--lmnb-info);
-    border-radius: 12px;
+    border-radius: var(--lmnb-design-radius, 12px);
     padding: 12px 14px;
     background: color-mix(in srgb, var(--lmnb-info) 8%, transparent);
 }
@@ -255,7 +259,7 @@ body {
 }
 .lmnb-limit-group {
     border: 1px solid var(--sv-border);
-    border-radius: 16px;
+    border-radius: var(--lmnb-design-radius, 16px);
     padding: 14px;
     background: var(--sv-surface);
 }
@@ -307,7 +311,7 @@ body {
 }
 .lmnb-metric {
     min-width: 0;
-    border-radius: 12px;
+    border-radius: var(--lmnb-design-radius, 12px);
     padding: 11px 12px;
 }
 .lmnb-metric strong {
@@ -366,7 +370,7 @@ body {
     display: flex;
     align-items: center;
     gap: 12px;
-    border-radius: 14px;
+    border-radius: var(--lmnb-design-radius, 14px);
     padding: 17px;
 }
 .lmnb-empty-icon {
@@ -391,7 +395,7 @@ body {
 }
 .lmnb-comparison-group {
     border: 1px solid var(--sv-border);
-    border-radius: 16px;
+    border-radius: var(--lmnb-design-radius, 16px);
     padding: 14px;
     background: var(--sv-surface);
 }
@@ -461,7 +465,7 @@ body {
 }
 .lmnb-comparison-note {
     margin: -3px 0 14px;
-    border-radius: 10px;
+    border-radius: var(--lmnb-design-radius, 10px);
     padding: 9px 11px;
     background: color-mix(in srgb, var(--lmnb-warning) 9%, transparent);
     color: var(--sv-text-secondary);
@@ -473,7 +477,7 @@ body {
 }
 .lmnb-catalog-group {
     border: 1px solid var(--sv-border);
-    border-radius: 16px;
+    border-radius: var(--lmnb-design-radius, 16px);
     padding: 14px;
     background: var(--sv-surface);
 }
@@ -531,7 +535,7 @@ body {
     font-weight: 650;
 }
 .lmnb-catalog-card code {
-    border-radius: 5px;
+    border-radius: var(--lmnb-design-radius, 5px);
     padding: 1px 5px;
     background: var(--sv-surface-inactive);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -596,7 +600,7 @@ body {
     overflow-wrap: anywhere;
 }
 .lmnb-report-lqi { margin-bottom: 14px; }
-.lmnb-report-lqi-card::before { background: var(--lmnb-info); }
+.lmnb-report-lqi-card::before { background: var(--visu-toolkit-event, var(--lmnb-info)); }
 .lmnb-report-lqi-maximum {
     display: grid;
     gap: 2px;
@@ -610,7 +614,7 @@ body {
 .lmnb-report-chart {
     overflow: hidden;
     margin: 8px 0 10px;
-    border-radius: 12px;
+    border-radius: var(--lmnb-design-radius, 12px);
     padding: 6px;
     background: var(--sv-surface);
 }
@@ -655,7 +659,7 @@ body {
 }
 .lmnb-report-values > div {
     min-width: 0;
-    border-radius: 10px;
+    border-radius: var(--lmnb-design-radius, 10px);
     padding: 9px 10px;
     background: var(--sv-surface);
 }
@@ -705,10 +709,10 @@ body {
     flex: 0 0 auto;
     min-height: 34px;
     border: 1px solid var(--sv-accent);
-    border-radius: 9px;
+    border-radius: var(--lmnb-design-radius, 9px);
     padding: 6px 11px;
-    background: color-mix(in srgb, var(--sv-accent) 12%, transparent);
-    color: var(--sv-accent);
+    background: var(--visu-toolkit-selection, color-mix(in srgb, var(--sv-accent) 12%, transparent));
+    color: var(--visu-toolkit-selection-text, var(--sv-accent));
     font: inherit;
     font-size: .8rem;
     font-weight: 700;
@@ -718,7 +722,11 @@ body {
     cursor: pointer;
 }
 .lmnb-report-download:hover {
-    background: color-mix(in srgb, var(--sv-accent) 20%, transparent);
+    background: var(--visu-toolkit-selection, color-mix(in srgb, var(--sv-accent) 20%, transparent));
+    border-color: var(--visu-toolkit-design-accent, var(--visu-toolkit-task, var(--sv-accent)));
+}
+.lmnb-web a:focus-visible {
+    outline-color: var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, revert));
 }
 @media (max-width: 520px) {
     .lmnb-report-header {
